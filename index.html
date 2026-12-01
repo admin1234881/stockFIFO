@@ -19783,6 +19783,338 @@ window.renderLGMatchTable = function() {
 })();
 /* ===== จบ TAG-DLG-V2 ===== */
 (function () {
+    if (window.__tagDlgV3) return; window.__tagDlgV3 = true;
+    var isEn = function () { try { return sessionStorage.getItem('currentLanguage') === 'en'; } catch (e) { return false; } };
+    var TX = {
+        th: { mixLink: 'แบ่งขนาดเอง (กล่อง/แร็คไม่เท่ากัน)', mixLast: 'ใช้ล่าสุด:', mixPh: 'ขนาด x จำนวนใบ เช่น 100x3, 60x2', mixOff: 'ใช้แบบเดิม', mixTok: 'อ่านไม่ออก: ', mixBad: 'แบ่งเอง ', mixTags: 'ใบ', mixTot: 'รวม', mixMatch: 'ตรงกับแพลน', mixDiff: 'ไม่ตรงแพลน', mixLess: 'ขาด', mixMore: 'เกิน', mixMis: 'รายการ ยอดที่แบ่งเองไม่เท่ากับแพลน (ยังออกแท็กได้)', sub: 'เลือกวันที่ส่ง · เลือกรอบเวลา · ตรวจจำนวนต่อกล่อง · กดออกเลขแล้วปริ้นได้เลย', date: 'วันที่ส่งงาน', rem: 'ใบสุดท้ายใช้จำนวนเศษ', all: 'แสดงทุกลูกค้า', last: 'พิมพ์ชุดล่าสุดซ้ำ', go: 'ออกเลข + ปริ้นแท็ก', close: 'ปิด',
+            rounds: 'รอบเวลา', allRounds: 'ทั้งหมด', rows: 'รายการ', pcs: 'ชิ้น', tags: 'แท็ก', pages: 'หน้า A4', numNote: 'เลขแท็กรันต่อให้อัตโนมัติตามวันที่ส่ง · ไม่ซ้ำแม้ออกคนละรอบ',
+            note: 'เลขท้าย QR นับต่อกันตามวันที่ส่งงาน ไม่ซ้ำ (ออกทีละรอบก็ได้ เลขจะรันต่อจากที่เคยออกไปแล้ว) · เมื่อกดปริ้นแล้วเลขจะถูกใช้ไปเลย ถ้าปริ้นพลาดให้กด "พิมพ์ชุดล่าสุดซ้ำ" (เลขเดิม)',
+            noperm: 'ไม่มีสิทธิ์', nopermT: 'ต้องมีสิทธิ์จัดการแผนการจัดส่ง หรือสิทธิ์ปริ้นแท็ก', none: 'ไม่พบแผนส่งของ', noneCus: 'ของลูกค้าที่ชื่อมีคำว่า', noneDay: 'ในวันที่เลือก', noneHint: 'ถ้าชื่อลูกค้าในแผนไม่มีคำนี้ ให้เปิด "แสดงทุกลูกค้า"', noneRound: 'ไม่มีรายการในรอบที่เลือก',
+            plan: 'ยอดแพลน (ชิ้น)', pb: 'จำนวน / กล่อง', cnt: 'จำนวนแท็ก', needPb: 'ยังไม่มีจำนวนต่อกล่อง · กรอกก่อน', issued: 'ออกแล้ว', issuedU: 'ใบ', issuedHint: '(เครื่องนี้) ติ๊กเองถ้าจะออกซ้ำ',
+            badFill: 'กรอกจำนวนต่อกล่อง/จำนวนแท็กของ', badSel: 'ยังไม่ได้เลือกรายการ', badMax: 'ออกได้ไม่เกิน 300 ใบต่อครั้ง', badPipe: 'รหัสสินค้ามีตัวอักษร | ไม่ได้: ',
+            wait: '⏳ กำลังออกเลขแท็ก กรุณารอสักครู่...', popup: 'เบราว์เซอร์บล็อกป๊อปอัพ กรุณาอนุญาตป๊อปอัพ แล้วกด "พิมพ์ชุดล่าสุดซ้ำ"', popupT: 'เปิดหน้าต่างไม่สำเร็จ',
+            qrNo: 'ตัวสร้าง QR ยังไม่พร้อม (ยังไม่ได้ออกเลขแท็ก) กรุณารีเฟรชหน้าเว็บแล้วลองใหม่', srvBad: 'เซิร์ฟเวอร์ตอบกลับไม่ครบ (ยังไม่ปริ้น) กรุณาตรวจชีตเก็บเลขแท็ก',
+            failA: 'ออกแท็กไม่สำเร็จ: ', failB: 'ออกเลขแท็กแล้วแต่แสดงผลไม่สำเร็จ — กดปุ่ม "พิมพ์ชุดล่าสุดซ้ำ" ได้ (', noLast: 'ยังไม่มีชุดล่าสุด', noLastT: 'เครื่องนี้ยังไม่เคยออกแท็ก', reFail: 'พิมพ์ซ้ำไม่สำเร็จ',
+            gsOld: 'Google Script ยังไม่ได้อัปเดต (ยังไม่รู้จักคำสั่งออกแท็ก) ให้วางโค้ด Google Script แล้ว Deploy เวอร์ชันใหม่ก่อน', pTitle: 'ปริ้นแท็ก HANON', busy: 'กำลังออกเลข...', noPrint: 'ยังไม่ได้วางแพตช์ตัวพิมพ์แท็กของลูกค้านี้' },
+        en: { mixLink: 'Custom split (mixed box/rack sizes)', mixLast: 'Use last:', mixPh: 'size x tags e.g. 100x3, 60x2', mixOff: 'Back to normal', mixTok: 'Cannot read: ', mixBad: 'Custom split ', mixTags: 'tags', mixTot: 'total', mixMatch: 'matches plan', mixDiff: 'vs plan', mixLess: 'short', mixMore: 'over', mixMis: 'item(s): custom split differs from plan (you can still issue)', sub: 'Pick delivery date · pick rounds · check qty per box · issue numbers and print', date: 'Delivery date', rem: 'Last tag uses remaining qty', all: 'Show all customers', last: 'Reprint last batch', go: 'Issue numbers + print', close: 'Close',
+            rounds: 'Rounds', allRounds: 'All', rows: 'items', pcs: 'pcs', tags: 'tags', pages: 'A4 pages', numNote: 'Tag numbers run automatically per delivery date · never repeat, even across rounds',
+            note: 'The QR suffix runs per delivery date and never repeats (you can issue one round at a time; numbers continue from what was issued). Once you print, the numbers are used. If a print fails, press "Reprint last batch" (same numbers).',
+            noperm: 'No permission', nopermT: 'You need delivery-plan or print-tag permission', none: 'No delivery plan found', noneCus: 'for customers named', noneDay: 'on the selected date', noneHint: 'If the customer name differs, turn on "Show all customers"', noneRound: 'No items in the selected rounds',
+            plan: 'Plan qty (pcs)', pb: 'Qty / box', cnt: 'Tags', needPb: 'No qty per box yet · enter it', issued: 'Issued', issuedU: 'tags', issuedHint: '(this device) tick to issue again',
+            badFill: 'Enter qty per box / number of tags for', badSel: 'Nothing selected', badMax: 'Max 300 tags per run', badPipe: 'Part No cannot contain "|": ',
+            wait: '⏳ Issuing tag numbers, please wait...', popup: 'Pop-up blocked. Allow pop-ups, then press "Reprint last batch"', popupT: 'Could not open window',
+            qrNo: 'QR generator not ready (no numbers used). Refresh the page and try again.', srvBad: 'Incomplete server reply (not printed). Check the tag log sheet',
+            failA: 'Could not issue tags: ', failB: 'Numbers were issued but display failed — press "Reprint last batch" (', noLast: 'No previous batch', noLastT: 'No tags have been issued on this device', reFail: 'Reprint failed',
+            gsOld: 'Google Script is not updated (unknown tag command). Paste the Google Script code and deploy a new version first.', pTitle: 'Print HANON tags', busy: 'Issuing...', noPrint: 'The print patch for this customer is not installed' }
+    };
+    var T = function (k) { return TX[isEn() ? 'en' : 'th'][k]; };
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    function isT(v) { return v === true || String(v).toUpperCase() === 'TRUE'; }
+    function canUse() { var u = currentUser; return !!u && (u.username === 'admin' || u.role === 'admin' || isT(u.canManageDeliveryPlan) || isT(u.printTags)); }
+    function dmy8(ymd) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(ymd || ''); return m ? (m[3] + m[2] + m[1]) : String(ymd || ''); }
+    function dmyShow(ymd) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(ymd || ''); if (!m) return ymd; var mo = isEn() ? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] : ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.']; return (+m[3]) + ' ' + mo[+m[2] - 1] + ' ' + (isEn() ? m[1] : (+m[1] + 543)); }
+    function dateOf(p) { return typeof window.formatDate === 'function' ? window.formatDate(p.date) : String(p.date || '').split('T')[0]; }
+    function timeOf(p) { var t = typeof window.formatTimeDisplay === 'function' ? window.formatTimeDisplay(p.time) : String(p.time || ''); return String(t || '').replace(/^'+/, '').trim() || '-'; }
+    function perBoxOf(partNo) {
+        var p = (db.products || []).find(function (x) { return String(x.id).trim() === String(partNo).trim(); });
+        var n = p ? parseInt(p.fullBoxQuantity, 10) : 0; return n > 0 ? n : 0;
+    }
+    /* ---- HANON-MIX: แบ่งขนาดเอง เช่น 100x3, 60x2 ---- */
+    function parseMix(s) {
+        s = String(s == null ? '' : s).replace(/[×*]/g, 'x').replace(/\s*[xX]\s*/g, 'x').trim();
+        if (!s) return { list: [], bad: null };
+        var list = [], bad = null;
+        s.split(/[,;+\s]+/).forEach(function (tok) {
+            if (!tok || bad) return;
+            var m = /^(\d+)(?:x(\d+))?$/.exec(tok);
+            if (!m) { bad = T('mixTok') + tok; return; }
+            var q = parseInt(m[1], 10), n = m[2] === undefined ? 1 : parseInt(m[2], 10);
+            if (!(q > 0) || !(n > 0)) { bad = T('mixTok') + tok; return; }
+            if (list.length + n > 300) { bad = T('badMax'); return; }
+            for (var i = 0; i < n; i++) list.push(q);
+        });
+        return { list: bad ? [] : list, bad: bad };
+    }
+    function memAll() { try { return JSON.parse(localStorage.getItem('hanonMix_v1') || '{}') || {}; } catch (e) { return {}; } }
+    function memGet(pn) { return String(memAll()[pn] || ''); }
+    function memSet(pn, v) { try { var m = memAll(); m[pn] = v; localStorage.setItem('hanonMix_v1', JSON.stringify(m)); } catch (e) { } }
+    function mixSum(l) { return l.reduce(function (a, b) { return a + b; }, 0); }
+    function mixStatus(r, qty) {
+        var p = parseMix(r.mix);
+        if (p.bad) return '<span class="mxs e">' + esc(p.bad) + '</span>';
+        if (!p.list.length) return '<span class="mxs"></span>';
+        var s = mixSum(p.list), d = s - qty, base = p.list.length + ' ' + T('mixTags') + ' · ' + T('mixTot') + ' ' + s;
+        return d === 0 ? '<span class="mxs ok">✓ ' + base + ' · ' + T('mixMatch') + '</span>'
+            : '<span class="mxs w">⚠ ' + base + ' · ' + T('mixDiff') + ' ' + qty + ' (' + (d < 0 ? T('mixLess') : T('mixMore')) + ' ' + Math.abs(d) + ')</span>';
+    }
+    function qtyList(qty, pb, cnt, useRem) {
+        var arr = []; for (var i = 0; i < cnt; i++) arr.push(pb);
+        if (useRem && cnt === Math.ceil(qty / pb) && qty % pb !== 0) arr[cnt - 1] = qty % pb;
+        return arr;
+    }
+    function addQr(tags) {
+        var holder = document.createElement('div'); holder.style.cssText = 'position:fixed;left:-9999px'; document.body.appendChild(holder);
+        try {
+            tags.forEach(function (t) {
+                var d = document.createElement('div'); holder.appendChild(d); safeCreateQRCode(d, t.qr);
+                var cv = d.querySelector('canvas'); t.qrUrl = cv ? cv.toDataURL('image/png') : '';
+            });
+        } finally { document.body.removeChild(holder); }
+    }
+    /* ---- พิมพ์แท็ก HANON: A4 แนวตั้ง 10 ใบ/หน้า (2 x 5) ---- */
+    function renderHanon(tags, w, dateYmd) {
+        if (!w) { Swal.fire(T('popupT'), T('popup'), 'warning'); return; }
+        var d8 = dmy8(dateYmd);
+        var card = function (t) {
+            return '<div class="tg"><div class="tt"><span class="co">A TECH AUTOMOTIVE CO.,LTD.</span><span class="ti">Production Tag</span><span class="sq">No. <b>' + esc(t.serial) + '</b></span></div>'
+                + '<div class="r"><div class="a">Part No.</div><div class="b pn">' + esc(t.partNo) + '</div><div class="c h">Production Date</div></div>'
+                + '<div class="r"><div class="a">Part Name</div><div class="b nm">' + esc(t.productName || '') + '</div><div class="c v">' + esc(d8) + '</div></div>'
+                + '<div class="r q"><div class="a">QR Code</div><div class="b qc"><img src="' + t.qrUrl + '"></div><div class="ql">Qty</div><div class="c v qv">' + esc(t.qtyPerPack) + '</div></div></div>';
+        };
+        var pages = '';
+        for (var p = 0; p < tags.length; p += 10) pages += '<div class="pg">' + tags.slice(p, p + 10).map(card).join('') + '</div>';
+        w.document.open();
+        w.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>' + T('pTitle') + '</title><style>'
+            + '*{box-sizing:border-box}@page{size:A4;margin:8mm}body{font-family:Arial,Helvetica,sans-serif;margin:0;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
+            + '.pg{display:grid;grid-template-columns:95mm 95mm;grid-template-rows:repeat(5,52mm);gap:5mm 4mm;width:194mm;height:280mm;page-break-after:always}.pg:last-child{page-break-after:auto}'
+            + '.tg{border:.45mm solid #000;display:grid;grid-template-rows:8mm 11mm 11mm 1fr;overflow:hidden;background:#fff}'
+            + '.tt{display:flex;justify-content:space-between;align-items:center;padding:0 2.5mm;border-bottom:.35mm solid #000}.ti{font-size:14pt}.co{font-size:5pt;color:#333;width:24mm;line-height:1.2}.sq{font-size:7pt;width:24mm;text-align:right}.sq b{font-size:10pt}'
+            + '.r{min-height:0;display:grid;grid-template-columns:26% 1fr 29%;border-bottom:.35mm solid #000}.r:last-child{border-bottom:0}'
+            + '.r>div{display:flex;align-items:center;justify-content:center;font-size:9.5pt;border-right:.35mm solid #000;text-align:center;overflow:hidden;padding:0 1mm}.r>div:last-child{border-right:0}'
+            + '.pn{font-weight:bold;font-size:10.5pt!important}.nm{font-size:8.5pt!important;line-height:1.15}.h{font-size:9pt!important}.v{font-size:10.5pt!important}'
+            + '.q{grid-template-columns:26% 1fr 9% 29%}.qc{padding:0!important}.qc img{width:21mm;height:21mm;display:block}.ql{font-size:7.5pt!important}.qv{font-size:14pt!important;font-weight:bold}'
+            + '@media print{.tg{page-break-inside:avoid}}</style></head><body>' + pages
+            + '<script>window.onload=function(){setTimeout(function(){window.print()},300)};<\/script></body></html>');
+        w.document.close();
+    }
+    var CFG = {
+        hanon: { key: 'hanon', label: 'HANON', re: /hanon/i, c: '#0f766e', soft: '#ccfbf1', gs: 'issueHanonTags', last: 'hanonLastBatch_v1', perPage: 10,
+            print: function (tags, w, date) { addQr(tags); renderHanon(tags, w, date); },
+            reprint: function () {
+                var b = null; try { b = JSON.parse(localStorage.getItem('hanonLastBatch_v1') || 'null'); } catch (e) { }
+                if (!b || !b.tags || !b.tags.length) { Swal.fire(T('noLast'), T('noLastT'), 'info'); return; }
+                var w = window.open('', '_blank'); try { addQr(b.tags); renderHanon(b.tags, w, b.date); } catch (e) { if (w) w.close(); Swal.fire(T('reFail'), e.message, 'error'); }
+            } },
+        brose: { key: 'brose', label: 'BROSE THAILAND', re: /brose/i, c: '#1d4ed8', soft: '#dbeafe', gs: 'issueBroseTags', last: 'broseLastBatch_v1', perPage: 3,
+            print: function (tags, w, date) { if (typeof window.__broseTagPrint !== 'function') throw new Error(T('noPrint')); window.__broseTagPrint(tags, date, w); },
+            reprint: function () { if (typeof window.__broseReprintLast === 'function') window.__broseReprintLast(); else Swal.fire(T('noLast'), T('noPrint'), 'info'); } }
+    };
+    var css = document.createElement('style'); css.id = 'tgd-css3';
+    css.textContent = ''
+        + '.tgd-pop{padding:0!important;border-radius:22px!important;overflow:hidden;width:min(1000px,96vw)!important;box-shadow:0 24px 70px rgba(15,23,42,.35)!important}'
+        + '.tgd-pop .swal2-html-container{margin:0!important;padding:0!important;text-align:left!important;overflow:visible!important}'
+        + '.tgd{--c:#0f766e;--s:#ccfbf1;font-family:inherit;color:#0f172a}'
+        + '.tgd *{box-sizing:border-box}'
+        + '.tgd .hd{display:flex;gap:14px;align-items:center;padding:18px 24px;border-bottom:1px solid #eef1f6;background:linear-gradient(180deg,var(--s),#fff)}'
+        + '.tgd .ic{width:44px;height:44px;border-radius:14px;background:var(--c);color:#fff;display:grid;place-items:center;font-size:21px;flex:0 0 44px}'
+        + '.tgd .hd h3{margin:0;font-size:1.25rem;font-weight:800}.tgd .hd p{margin:2px 0 0;font-size:.8rem;color:#64748b}'
+        + '.tgd .x{margin-left:auto;width:34px;height:34px;border-radius:10px;background:#f1f5f9;border:0;color:#64748b;cursor:pointer;flex:0 0 34px}.tgd .x:hover{background:#e2e8f0}'
+        + '.tgd .bar{display:flex;gap:10px;align-items:center;padding:12px 24px 6px;flex-wrap:wrap}'
+        + '.tgd .pill{display:flex;align-items:center;gap:8px;border:1.5px solid #dbe3ee;border-radius:12px;padding:5px 10px;font-weight:600;background:#fff;font-size:.85rem}'
+        + '.tgd .pill small{color:#94a3b8;font-weight:500}.tgd .pill input{border:0;outline:0;font:inherit;font-weight:700;background:transparent;color:#0f172a}'
+        + '.tgd .tg{display:flex;align-items:center;gap:7px;font-size:.8rem;color:#475569;padding:7px 10px;border-radius:10px;background:#f8fafc;cursor:pointer;user-select:none}'
+        + '.tgd .sw{width:30px;height:17px;border-radius:99px;background:#cbd5e1;position:relative;transition:.15s;flex:0 0 30px}.tgd .sw::after{content:"";position:absolute;left:2px;top:2px;width:13px;height:13px;border-radius:50%;background:#fff;transition:.15s}.tgd .tg.on .sw{background:var(--c)}.tgd .tg.on .sw::after{left:15px}'
+        + '.tgd .ghost{margin-left:auto;border:1.5px solid #dbe3ee;border-radius:12px;padding:8px 14px;font-size:.82rem;font-weight:700;color:#475569;background:#fff;cursor:pointer}.tgd .ghost:hover{background:#f8fafc}'
+        + '.tgd .rd{display:flex;gap:8px;align-items:center;padding:6px 24px 8px;flex-wrap:wrap}.tgd .rd .lb{font-size:.75rem;font-weight:700;color:#64748b;margin-right:2px}'
+        + '.tgd .rc{border:1.5px solid #dbe3ee;background:#fff;border-radius:999px;padding:5px 13px;font-size:.82rem;font-weight:700;color:#334155;cursor:pointer}.tgd .rc small{color:#94a3b8;font-weight:600;margin-left:4px}'
+        + '.tgd .rc.on{background:var(--c);border-color:var(--c);color:#fff}.tgd .rc.on small{color:#ffffffcc}'
+        + '.tgd .list{padding:4px 24px 6px;display:flex;flex-direction:column;gap:9px;max-height:min(380px,48vh);overflow:auto}'
+        + '.tgd .row{display:grid;grid-template-columns:28px 1.5fr 100px 150px 150px;gap:14px;align-items:center;border:1.5px solid #e5e9f2;border-radius:16px;padding:11px 16px;background:#fff}'
+        + '.tgd .row.sel{border-color:var(--s);background:#fcfffe;box-shadow:inset 3px 0 0 var(--c)}.tgd .row.warn{border-color:#fcd34d;background:#fffbeb}'
+        + '.tgd .ck{width:22px;height:22px;border-radius:7px;border:2px solid #cbd5e1;background:#fff;display:grid;place-items:center;color:#fff;font-size:13px;cursor:pointer;padding:0}.tgd .row.sel .ck{background:var(--c);border-color:var(--c)}'
+        + '.tgd .pn{font-weight:800;font-size:.98rem}.tgd .nm{font-size:.78rem;color:#64748b;margin-top:1px}'
+        + '.tgd .tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}.tgd .tagp{font-size:.68rem;border-radius:6px;padding:1px 8px;background:#e0f2fe;color:#0369a1;font-weight:600}.tgd .tagp.t{background:#ede9fe;color:#6d28d9}.tgd .tagp.w{background:#fef3c7;color:#92400e}.tgd .tagp.i{background:#e2e8f0;color:#475569}'
+        + '.tgd .pl b{font-size:1.15rem;display:block}.tgd .pl small{color:#94a3b8;font-size:.68rem}'
+        + '.tgd .st label{display:block;font-size:.68rem;color:#64748b;font-weight:700;margin-bottom:2px}'
+        + '.tgd .stp{display:flex;align-items:center;border:1.5px solid #dbe3ee;border-radius:11px;overflow:hidden;height:38px;background:#fff}.tgd .stp.w{border-color:#fbbf24}'
+        + '.tgd .stp button{width:34px;border:0;background:#f8fafc;color:#475569;font-weight:800;font-size:1rem;cursor:pointer;height:100%;padding:0}.tgd .stp button:hover{background:#eef2f7}'
+        + '.tgd .stp input{flex:1;min-width:0;width:100%;border:0;outline:0;text-align:center;font-weight:800;font-size:1rem;background:transparent;-moz-appearance:textfield}.tgd .stp input::-webkit-outer-spin-button,.tgd .stp input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}'
+        + '.tgd .empty{border:1.5px dashed #cbd5e1;border-radius:14px;padding:22px;text-align:center;color:#64748b;font-size:.9rem}.tgd .empty small{display:block;color:#94a3b8;margin-top:4px}'
+        + '.tgd .err{margin:6px 24px 0;padding:9px 12px;border-radius:10px;background:#fef2f2;color:#b91c1c;font-size:.82rem;font-weight:600;display:none}.tgd .err.on{display:block}'
+        + '.tgd .ft{display:flex;align-items:center;gap:18px;padding:14px 24px;border-top:1px solid #eef1f6;background:#f8fafc;margin-top:10px;flex-wrap:wrap}'
+        + '.tgd .sum{display:flex;gap:22px;align-items:flex-end;flex-wrap:wrap}.tgd .sum div{font-size:.7rem;color:#64748b}.tgd .sum b{display:block;font-size:1.45rem;color:#0f172a;line-height:1.1}.tgd .sum .nn{max-width:230px;line-height:1.3;font-size:.72rem;color:#94a3b8}'
+        + '.tgd .acts{margin-left:auto;display:flex;gap:10px;align-items:center}'
+        + '.tgd .b1{background:var(--c);color:#fff;border:0;border-radius:13px;padding:12px 22px;font-weight:800;font-size:.95rem;cursor:pointer;box-shadow:0 8px 20px rgba(0,0,0,.14)}.tgd .b1[disabled]{opacity:.55;cursor:wait}'
+        + '.tgd .b2{border:0;border-radius:13px;padding:12px 18px;background:#eef1f6;color:#475569;font-weight:700;cursor:pointer}'
+        + '.tgd .note{padding:8px 24px 14px;font-size:.72rem;color:#94a3b8}'
+        + '@media(max-width:760px){.tgd .row{grid-template-columns:28px 1fr 1fr}.tgd .row .pl{display:none}.tgd .row>div:nth-child(2){grid-column:2/4}}';
+        css.textContent += '.tgd .row .mx{grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:-2px}'
+        + '.tgd .mxl{border:1.5px dashed #cbd5e1;background:#fff;color:#475569;border-radius:10px;padding:4px 11px;font-size:.75rem;font-weight:700;cursor:pointer}.tgd .mxl:hover{background:#f8fafc;border-color:var(--c)}'
+        + '.tgd .mxl.m{border-style:solid;color:#0f766e;background:#f0fdfa}'
+        + '.tgd .mxi{flex:0 1 340px;min-width:190px;border:1.5px solid var(--c);border-radius:10px;padding:6px 11px;font-weight:700;font-size:.9rem;outline:0;background:#fff}'
+        + '.tgd .mxs{font-size:.78rem;font-weight:700}.tgd .mxs.ok{color:#15803d}.tgd .mxs.w{color:#b45309}.tgd .mxs.e{color:#b91c1c}'
+        + '.tgd .row.mixon .st{opacity:.4;pointer-events:none}';
+    document.head.appendChild(css);
+ 
+    function openDlg(cfg) {
+        if (!canUse()) { Swal.fire(T('noperm'), T('nopermT'), 'warning'); return; }
+        var v = document.getElementById('view-plan-date');
+        var S = { cfg: cfg, date: (v && v.value) || new Date().toISOString().slice(0, 10), rounds: {}, allCus: false, rem: true, rows: {}, busy: false };
+        function issuedMap() { try { return (JSON.parse(localStorage.getItem('tagIssued_v1') || '{}')[cfg.key + '|' + S.date]) || {}; } catch (e) { return {}; } }
+        function plans() {
+            return (db.deliveryPlans || []).filter(function (p) {
+                if (!p || dateOf(p) !== S.date) return false;
+                if (!p.productId || p.productId === '-') return false;
+                if (p.jobType === 'Pickup' || p.jobType === 'Other') return false;
+                return S.allCus || cfg.re.test(String(p.customer || ''));
+            });
+        }
+        function rowsNow() {
+            var iss = issuedMap();
+            return plans().map(function (p) {
+                var id = String(p.id), qty = parseInt(p.quantity, 10) || 0, pn = String(p.productId).trim();
+                var r = S.rows[S.date + '|' + id];
+                if (!r) {
+                    var pb = perBoxOf(pn), cnt = pb ? Math.ceil(qty / pb) : 0;
+                    r = S.rows[S.date + '|' + id] = { id: id, pb: pb, cnt: cnt, touched: false, on: !!pb && !iss[id] };
+                }
+                return { r: r, p: p, id: id, qty: qty, pn: pn, time: timeOf(p), iss: iss[id] };
+            });
+        }
+        function visible() { var any = Object.keys(S.rounds).length > 0; return rowsNow().filter(function (x) { return !any || S.rounds[x.time]; }); }
+        function collect() {
+            var tags = [], bad = null;
+            visible().forEach(function (x) {
+                if (!x.r.on) return;
+                if (x.pn.indexOf('|') !== -1) { bad = bad || (T('badPipe') + x.pn); return; }
+                var pmx = cfg.key === 'hanon' ? parseMix(x.r.mix) : { list: [], bad: null };
+                if (pmx.bad) { bad = bad || (T('mixBad') + x.pn + ' — ' + pmx.bad); return; }
+                var qlist;
+                if (pmx.list.length) qlist = pmx.list;
+                else {
+                    if (!(x.r.pb > 0) || !(x.r.cnt > 0)) { bad = bad || (T('badFill') + ' ' + x.pn); return; }
+                    qlist = qtyList(x.qty, x.r.pb, x.r.cnt, S.rem);
+                }
+                qlist.forEach(function (q) {
+                    tags.push({ partNo: x.pn, qtyPerPack: q, invoiceNumber: x.p.invoiceNumber || '', planId: x.id, customer: x.p.customer, productName: x.p.productName, time: x.time });
+                });
+            });
+            return { tags: tags, bad: bad };
+        }
+        function $(sel) { return document.querySelector('.tgd ' + sel); }
+        function drawRounds() {
+            var all = rowsNow(), cnt = {}; all.forEach(function (x) { cnt[x.time] = (cnt[x.time] || 0) + 1; });
+            var times = Object.keys(cnt).sort(), any = Object.keys(S.rounds).length > 0;
+            $('.rd').innerHTML = '<span class="lb">' + T('rounds') + '</span><button type="button" class="rc ' + (any ? '' : 'on') + '" data-t="*">' + T('allRounds') + '<small>' + all.length + '</small></button>'
+                + times.map(function (t) { return '<button type="button" class="rc ' + (S.rounds[t] ? 'on' : '') + '" data-t="' + esc(t) + '">' + esc(t) + '<small>' + cnt[t] + '</small></button>'; }).join('');
+        }
+        function mixHtml(x) {
+            if (cfg.key !== 'hanon') return '';
+            var r = x.r, has = !!String(r.mix || '').trim(), last = memGet(x.pn);
+            if (!has && !r.mixOpen) return '<div class="mx"><button type="button" class="mxl" data-a="mxo">✂ ' + T('mixLink') + '</button>'
+                + (last ? '<button type="button" class="mxl m" data-a="mxu" data-v="' + esc(last) + '">' + T('mixLast') + ' <b>' + esc(last) + '</b></button>' : '') + '</div>';
+            return '<div class="mx open"><input type="text" class="mxi" data-f="mix" value="' + esc(r.mix || '') + '" placeholder="' + esc(T('mixPh')) + '" autocomplete="off">'
+                + mixStatus(r, x.qty) + '<button type="button" class="mxl" data-a="mxc">' + T('mixOff') + '</button></div>';
+        }
+        function drawList() {
+            var vis = visible(), all = rowsNow();
+            if (!all.length) { $('.list').innerHTML = '<div class="empty">' + T('none') + (S.allCus ? '' : ' ' + T('noneCus') + ' <b>' + esc(cfg.label.split(' ')[0]) + '</b>') + ' ' + T('noneDay') + (S.allCus ? '' : '<small>' + T('noneHint') + '</small>') + '</div>'; return; }
+            if (!vis.length) { $('.list').innerHTML = '<div class="empty">' + T('noneRound') + '</div>'; return; }
+            $('.list').innerHTML = vis.map(function (x) {
+                var hasMix = cfg.key === 'hanon' && parseMix(x.r.mix).list.length > 0, warn = !(x.r.pb > 0) && !hasMix, cls = (x.r.on ? 'sel' : (warn ? 'warn' : '')) + (hasMix ? ' mixon' : '');
+                return '<div class="row ' + cls + '" data-id="' + esc(x.id) + '"><button type="button" class="ck" data-a="ck">' + (x.r.on ? '✓' : '') + '</button>'
+                    + '<div><div class="pn">' + esc(x.pn) + '</div><div class="nm">' + esc(x.p.productName || '') + '</div><div class="tags"><span class="tagp">' + esc(x.p.customer || '') + '</span><span class="tagp t">🕐 ' + esc(x.time) + '</span>'
+                    + (x.p.invoiceNumber ? '<span class="tagp i">' + esc(x.p.invoiceNumber) + '</span>' : '') + (warn ? '<span class="tagp w">' + T('needPb') + '</span>' : '')
+                    + (x.iss ? '<span class="tagp w">' + T('issued') + ' ' + x.iss.n + ' ' + T('issuedU') + ' ' + esc(x.iss.at || '') + ' ' + T('issuedHint') + '</span>' : '') + '</div></div>'
+                    + '<div class="pl"><b>' + x.qty + '</b><small>' + T('plan') + '</small></div>'
+                    + '<div class="st"><label>' + T('pb') + '</label><div class="stp ' + (warn ? 'w' : '') + '"><button type="button" data-a="pb-">−</button><input type="number" min="1" data-f="pb" value="' + (x.r.pb || '') + '"><button type="button" data-a="pb+">+</button></div></div>'
+                    + '<div class="st"><label>' + T('cnt') + '</label><div class="stp"><button type="button" data-a="cnt-">−</button><input type="number" min="1" max="300" data-f="cnt" value="' + (x.r.cnt || '') + '"><button type="button" data-a="cnt+">+</button></div></div>' + mixHtml(x) + '</div>';
+            }).join('');
+        }
+        function drawSum() {
+            var c = collect(), pcs = c.tags.reduce(function (a, t) { return a + t.qtyPerPack; }, 0), pages = Math.ceil(c.tags.length / cfg.perPage), mm = 0;
+            if (cfg.key === 'hanon') visible().forEach(function (x) { if (!x.r.on) return; var p = parseMix(x.r.mix); if (p.list.length && mixSum(p.list) !== x.qty) mm++; });
+            $('.sum').innerHTML = '<div><b>' + c.tags.length + '</b>' + T('tags') + '</div><div><b>' + pcs + '</b>' + T('pcs') + '</div><div><b>' + pages + '</b>' + T('pages') + '</div>' + (mm ? '<div class="nn" style="color:#b45309;font-weight:700">⚠ ' + mm + ' ' + T('mixMis') + '</div>' : '<div class="nn">' + T('numNote') + '</div>');
+            var e = $('.err'); if (c.bad) { e.textContent = c.bad; e.classList.add('on'); } else if (!S.busy) { e.classList.remove('on'); }
+        }
+        function drawAll() { drawRounds(); drawList(); drawSum(); }
+        function showErr(m) { var e = $('.err'); e.textContent = m; e.classList.add('on'); }
+        async function go() {
+            if (S.busy) return;
+            var c = collect();
+            if (c.bad || !c.tags.length) { showErr(c.bad || T('badSel')); return; }
+            if (c.tags.length > 300) { showErr(T('badMax')); return; }
+            S.busy = true; var btn = $('.b1'); btn.disabled = true; var old = btn.innerHTML; btn.textContent = T('busy'); $('.err').classList.remove('on');
+            var w = window.open('', '_blank'), issued = false;
+            if (w) w.document.write('<html><body style="font-family:sans-serif;text-align:center;padding:60px;font-size:18px;">' + T('wait') + '</body></html>');
+            try {
+                try { var _t = document.createElement('div'); safeCreateQRCode(_t, 'test'); if (!_t.querySelector('canvas')) throw new Error('no canvas'); } catch (qe) { throw new Error(T('qrNo')); }
+                var res = await callAppsScript(cfg.gs, { deliveryDate: S.date, printedBy: (currentUser && currentUser.username) || '', tags: c.tags });
+                if (!res || !res.tags || res.tags.length !== c.tags.length) throw new Error(T('srvBad'));
+                var out = c.tags.map(function (t, i) { return Object.assign({}, t, { serial: res.tags[i].serial, qr: res.tags[i].qr }); });
+                issued = true;
+                try { visible().forEach(function (x) { if (cfg.key === 'hanon' && x.r.on && String(x.r.mix || '').trim() && !parseMix(x.r.mix).bad) memSet(x.pn, String(x.r.mix).trim()); }); } catch (e) { }
+                try { localStorage.setItem(cfg.last, JSON.stringify({ date: S.date, tags: out })); } catch (e) { }
+                try {
+                    var all = JSON.parse(localStorage.getItem('tagIssued_v1') || '{}'), k = cfg.key + '|' + S.date, hh = new Date(), at = String(hh.getHours()).padStart(2, '0') + ':' + String(hh.getMinutes()).padStart(2, '0');
+                    all[k] = all[k] || {}; out.forEach(function (t) { var o = all[k][t.planId] || { n: 0 }; o.n++; o.at = at; all[k][t.planId] = o; });
+                    localStorage.setItem('tagIssued_v1', JSON.stringify(all));
+                } catch (e) { }
+                cfg.print(out, w, S.date);
+                Swal.close();
+            } catch (e) {
+                if (w && !issued) w.close();
+                var m = String((e && e.message) || e);
+                if (/ไม่รู้จัก|unknown|Invalid action|action/i.test(m)) m = T('gsOld');
+                showErr((issued ? T('failB') : T('failA')) + m + (issued ? ')' : ''));
+                S.busy = false; btn.disabled = false; btn.innerHTML = old; drawAll();
+            }
+        }
+        var hex = cfg.c;
+        Swal.fire({
+            showConfirmButton: false, showCancelButton: false, showCloseButton: false, allowOutsideClick: function () { return !S.busy; }, customClass: { popup: 'tgd-pop' }, width: 1000, padding: 0, focusConfirm: false,
+            html: '<div class="tgd" style="--c:' + hex + ';--s:' + cfg.soft + '"><div class="hd"><div class="ic"><i class="bi bi-qr-code"></i></div><div><h3>' + (isEn() ? 'Issue ' : 'ออกแท็กชิ้นงาน ') + esc(cfg.label) + (isEn() ? ' part tags' : '') + '</h3><p>' + T('sub') + '</p></div><button type="button" class="x" data-a="close"><i class="bi bi-x-lg"></i></button></div>'
+                + '<div class="bar"><label class="pill"><i class="bi bi-calendar3"></i><small>' + T('date') + '</small><input type="date" id="tgd-date"></label>'
+                + '<div class="tg on" data-a="rem"><span class="sw"></span>' + T('rem') + '</div><div class="tg" data-a="all"><span class="sw"></span>' + T('all') + '</div>'
+                + '<button type="button" class="ghost" data-a="last"><i class="bi bi-arrow-repeat"></i> ' + T('last') + '</button></div>'
+                + '<div class="rd"></div><div class="list"></div><div class="err"></div>'
+                + '<div class="ft"><div class="sum"></div><div class="acts"><button type="button" class="b2" data-a="close">' + T('close') + '</button><button type="button" class="b1" data-a="go"><i class="bi bi-printer-fill"></i> ' + T('go') + '</button></div></div>'
+                + '<div class="note">' + T('note') + '</div></div>',
+            didOpen: function () {
+                var root = document.querySelector('.tgd'), di = document.getElementById('tgd-date'); di.value = S.date; drawAll();
+                di.addEventListener('change', function () { if (!di.value) return; S.date = di.value; S.rounds = {}; drawAll(); });
+                root.addEventListener('click', function (e) {
+                    var rc = e.target.closest('.rc'); if (rc) { var t = rc.getAttribute('data-t'); if (t === '*') S.rounds = {}; else { if (S.rounds[t]) delete S.rounds[t]; else S.rounds[t] = 1; } drawAll(); return; }
+                    var b = e.target.closest('[data-a]'); if (!b) return; var a = b.getAttribute('data-a');
+                    if (a === 'close') { if (!S.busy) Swal.close(); return; }
+                    if (a === 'go') { go(); return; }
+                    if (a === 'last') { cfg.reprint(); return; }
+                    if (a === 'rem') { S.rem = !S.rem; b.classList.toggle('on', S.rem); drawSum(); return; }
+                    if (a === 'all') { S.allCus = !S.allCus; b.classList.toggle('on', S.allCus); S.rounds = {}; drawAll(); return; }
+                    var row = b.closest('.row'); if (!row) return; var rr = S.rows[S.date + '|' + row.getAttribute('data-id')]; if (!rr) return;
+                    if (a === 'ck') { rr.on = !rr.on; drawList(); drawSum(); return; }
+                    if (a === 'mxo') { rr.mixOpen = true; drawList(); var mi = document.querySelector('.tgd .row[data-id="' + row.getAttribute('data-id') + '"] .mxi'); if (mi) mi.focus(); return; }
+                    if (a === 'mxu') { rr.mix = b.getAttribute('data-v') || ''; rr.mixOpen = true; if (parseMix(rr.mix).list.length) rr.on = true; drawList(); drawSum(); return; }
+                    if (a === 'mxc') { rr.mix = ''; rr.mixOpen = false; drawList(); drawSum(); return; }
+                    var pl = rowsNow().filter(function (x) { return x.id === row.getAttribute('data-id'); })[0], qty = pl ? pl.qty : 0;
+                    if (a === 'pb-' || a === 'pb+') { rr.pb = Math.max(1, (rr.pb || 0) + (a === 'pb+' ? 1 : -1)); if (!rr.touched) rr.cnt = Math.ceil(qty / rr.pb); if (!rr.on && rr.pb > 0) rr.on = true; }
+                    if (a === 'cnt-' || a === 'cnt+') { rr.cnt = Math.min(300, Math.max(1, (rr.cnt || 0) + (a === 'cnt+' ? 1 : -1))); rr.touched = true; }
+                    drawList(); drawSum();
+                });
+                root.addEventListener('input', function (e) {
+                    var f = e.target.getAttribute && e.target.getAttribute('data-f'); if (!f) return;
+                    if (f === 'mix') {
+                        var rowM = e.target.closest('.row'), rm = S.rows[S.date + '|' + rowM.getAttribute('data-id')], plM = rowsNow().filter(function (x) { return x.id === rowM.getAttribute('data-id'); })[0];
+                        rm.mix = e.target.value; var pm = parseMix(rm.mix); if (pm.list.length) rm.on = true;
+                        rowM.classList.toggle('mixon', pm.list.length > 0); rowM.classList.toggle('sel', !!rm.on); rowM.classList.remove('warn');
+                        var ck = rowM.querySelector('.ck'); if (ck) ck.textContent = rm.on ? '✓' : '';
+                        var old = rowM.querySelector('.mxs'); if (old) old.outerHTML = mixStatus(rm, plM ? plM.qty : 0);
+                        drawSum(); return;
+                    }
+                    var row = e.target.closest('.row'), rr = S.rows[S.date + '|' + row.getAttribute('data-id')], n = parseInt(e.target.value, 10) || 0;
+                    if (f === 'pb') { rr.pb = n; if (!rr.touched && n > 0) { var q = parseInt(((rowsNow().filter(function (x) { return x.id === row.getAttribute('data-id'); })[0]) || {}).qty, 10) || 0; rr.cnt = Math.ceil(q / n); var ci = row.querySelector('[data-f=cnt]'); if (ci) ci.value = rr.cnt; } if (n > 0 && !rr.on) { rr.on = true; row.classList.add('sel'); row.classList.remove('warn'); row.querySelector('.ck').textContent = '✓'; } }
+                    else { rr.cnt = n; rr.touched = true; }
+                    drawSum();
+                });
+            }
+        });
+    }
+    // ใช้ป๊อบอัพใหม่แทนของเดิม (ตั้งหลังโหลดหน้า เพื่อให้ทับฟังก์ชันเดิมของ BROSE / HANON ไม่ว่าวางแพตช์ลำดับไหน)
+    window.openHanonTagDialogV3 = function () { openDlg(CFG.hanon); };
+    var __n = 0, __iv = setInterval(function () { if (window.openHanonTagDialog !== window.openHanonTagDialogV3) window.openHanonTagDialog = window.openHanonTagDialogV3; if (++__n >= 60) clearInterval(__iv); }, 500);   // ทับตัวเก่า (V2) ที่ตั้งทับหลังโหลดหน้า
+})();
+// ===== จบ HANON-MIX-V3 =====
+(function () {
     if (window.__hanonHistV1) return; window.__hanonHistV1 = true;
     var isEn = function () { try { return sessionStorage.getItem('currentLanguage') === 'en'; } catch (e) { return false; } };
     var TX = {
