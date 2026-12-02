@@ -47014,6 +47014,514 @@ return (_acc && _d.get ? _d.get.call(window) : _plain).apply(this, arguments);
     }, 0);
 })();
 // ===== จบ VEHICLE-DASH-B =====
+(function () {
+    if (window.__dash3d) return; window.__dash3d = true;
+ 
+    // ---------- ข้อความสองภาษา ----------
+    const TX = {
+        th: { norm: 'ธรรมดา', d3: '3 มิติ', tip: 'เลือกรูปแบบการแสดงผลแดชบอร์ด (จำค่าไว้ในเครื่องนี้)', none: 'ไม่มีรถวิ่งงานตอนนี้', park: 'จอดที่เอเทค', veh: 'คัน', soon: 'ใกล้ถึง', late: 'เกินเวลา', run: 'กำลังวิ่ง', parts: 'ดูรายการพาร์ทของรถคันนี้ได้เมื่อวางเมาส์บนรถ' },
+        en: { norm: 'Normal', d3: '3D', tip: 'Choose the dashboard style (remembered on this device)', none: 'No vehicles on the road now', park: 'Parked at A-TECH', veh: 'veh.', soon: 'Arriving', late: 'Overdue', run: 'On the way', parts: 'Hover a truck to see its parts' }
+    };
+    const lang = () => { try { return ((typeof currentLanguage !== 'undefined' && currentLanguage) || sessionStorage.getItem('currentLanguage')) === 'en' ? 'en' : 'th'; } catch (e) { return 'th'; } };
+    const t = (k) => (TX[lang()] || TX.th)[k];
+    const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+ 
+    // ---------- จำค่าที่เลือก (ต่อเครื่อง) ----------
+    const KEY = { lg: 'atech_dash3d_lg', veh: 'atech_dash3d_veh' };
+    const is3d = (w) => { try { return localStorage.getItem(KEY[w]) === '3d'; } catch (e) { return false; } };
+    const save3d = (w, on) => { try { localStorage.setItem(KEY[w], on ? '3d' : 'n'); } catch (e) { } };
+ 
+    // ---------- สไตล์ ----------
+    const css = `
+.d3bar{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin:0 0 6px;font-size:.78rem;color:#6b7a90}
+.d3bar .d3seg{display:inline-flex;background:#e9edf5;border-radius:999px;padding:3px;box-shadow:inset 0 1px 2px rgba(20,40,80,.18)}
+.d3bar .d3seg button{border:0;background:transparent;border-radius:999px;padding:4px 14px;font-weight:800;font-size:.8rem;color:#52607a;cursor:pointer;font-family:inherit;line-height:1.4}
+.d3bar .d3seg button.on{background:#fff;color:#1d4ed8;box-shadow:0 2px 0 #c9d3ea,0 4px 8px -2px rgba(37,56,120,.35)}
+.d3bar .d3seg button i{margin-right:4px}
+ 
+/* ===== LG: การ์ดลอย (ทับด้วย CSS ล้วน ไม่แตะข้อมูล) ===== */
+#view-dash-lg.d3-on{background:linear-gradient(180deg,#e8eeff 0,#f4f7ff 40%,#fafbff 100%);border-radius:26px;padding:16px 16px 22px}
+#view-dash-lg.d3-on .lgd-card{background:linear-gradient(180deg,#fff,#f8faff)!important;border:0!important;border-radius:22px!important;box-shadow:0 7px 0 #cdd7ee,0 22px 32px -14px rgba(37,56,120,.42)!important;margin-bottom:10px;transition:transform .18s,box-shadow .18s}
+#view-dash-lg.d3-on .lgd-card:hover{transform:translateY(-3px);box-shadow:0 10px 0 #cdd7ee,0 28px 38px -14px rgba(37,56,120,.45)!important}
+#view-dash-lg.d3-on .lgd-k{border-radius:18px!important;box-shadow:0 7px 0 rgba(0,0,0,.24),0 18px 24px -10px rgba(20,40,90,.5)!important;margin-bottom:8px;transition:transform .18s;position:relative}
+#view-dash-lg.d3-on .lgd-k:hover{transform:translateY(-4px)}
+#view-dash-lg.d3-on .lgd-k::after{content:"";position:absolute;left:10px;right:10px;top:3px;height:38%;border-radius:14px 14px 40px 40px;background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,0));pointer-events:none}
+#view-dash-lg.d3-on .lgd-k .ic{box-shadow:0 3px 0 rgba(0,0,0,.18)}
+#view-dash-lg.d3-on .lgd-ring svg circle{filter:drop-shadow(0 6px 0 rgba(30,64,175,.28)) drop-shadow(0 14px 10px rgba(30,64,175,.22))}
+#view-dash-lg.d3-on .lgd-bar{height:13px!important;border-radius:13px!important;background:#dfe6f3!important;box-shadow:inset 0 2px 4px rgba(20,40,80,.28),0 1px 0 #fff!important;overflow:hidden}
+#view-dash-lg.d3-on .lgd-bar>i{background-image:linear-gradient(180deg,rgba(255,255,255,.55) 0,rgba(255,255,255,0) 55%,rgba(0,0,0,.14) 100%)!important;background-blend-mode:normal;box-shadow:inset 0 -3px 0 rgba(0,0,0,.2)!important}
+#view-dash-lg.d3-on .lgd-chip,#view-dash-lg.d3-on .lgd-st,#view-dash-lg.d3-on .lgd-mod,#view-dash-lg.d3-on .lgd-l2,#view-dash-lg.d3-on .lgd-fc,#view-dash-lg.d3-on .lgr-tab{box-shadow:0 3px 0 rgba(20,40,90,.16)!important}
+#view-dash-lg.d3-on .lgd-fc.on,#view-dash-lg.d3-on .lgr-tab.on{box-shadow:0 4px 0 rgba(0,0,0,.28)!important;transform:translateY(-1px)}
+#view-dash-lg.d3-on table.lgd-t{border-collapse:separate!important;border-spacing:0 9px!important}
+#view-dash-lg.d3-on table.lgd-t thead th{background:linear-gradient(180deg,#f8faff,#e7edf9)!important;box-shadow:0 3px 0 #cdd7ee}
+#view-dash-lg.d3-on table.lgd-t tbody td{background:#fff!important;border:0!important;box-shadow:0 5px 0 #d6def0;transition:background .15s}
+#view-dash-lg.d3-on table.lgd-t tbody tr.od td{background:#fff1f2!important;box-shadow:0 5px 0 #f3b8c0}
+#view-dash-lg.d3-on table.lgd-t tbody td:first-child{border-radius:14px 0 0 14px}
+#view-dash-lg.d3-on table.lgd-t tbody td:last-child{border-radius:0 14px 14px 0}
+#view-dash-lg.d3-on table.lgd-t tbody tr:hover td{background:#f3f7ff!important;transform:none}
+#view-dash-lg.d3-on .lgd-tw{padding:6px 8px 14px}
+#view-dash-lg.d3-on .lgd-head h2{text-shadow:0 2px 0 #f3b4bf,0 6px 10px rgba(200,16,46,.22)}
+ 
+/* ===== รถ: แผนที่ไอโซเมตริก + การ์ดลอย ===== */
+#view-dash-vehicle.d3-on{background:linear-gradient(180deg,#e8eeff 0,#f4f7ff 45%,#fafbff 100%);border-radius:26px;padding:16px 16px 22px}
+#view-dash-vehicle.d3-on{display:flex;flex-direction:column}
+#view-dash-vehicle.d3-on.d-none{display:none!important}
+#view-dash-vehicle.d3-on #vhB-root{display:contents}
+#view-dash-vehicle.d3-on .d3bar{order:0;align-self:stretch}
+#view-dash-vehicle.d3-on #vhB-root .vh-head{order:1}
+#view-dash-vehicle.d3-on #d3v-panel{order:2}
+#view-dash-vehicle.d3-on #vhB-root .vh-three{order:3}
+#view-dash-vehicle.d3-on #vhB-root .vh-top{display:none!important}
+#view-dash-vehicle:not(.d3-on) #d3v-panel{display:none!important}
+#d3v-panel{margin-bottom:16px}
+#d3v-panel .d3k{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:14px}
+#d3v-panel .d3k div{border-radius:18px;padding:12px 16px;color:#fff;position:relative;box-shadow:0 7px 0 rgba(0,0,0,.24),0 16px 22px -10px rgba(20,40,90,.5)}
+#d3v-panel .d3k div::after{content:"";position:absolute;left:10px;right:10px;top:3px;height:38%;border-radius:14px 14px 40px 40px;background:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,0));pointer-events:none}
+#d3v-panel .d3k b{display:block;font-size:2rem;line-height:1.05;font-weight:800}
+#d3v-panel .d3k span{font-size:.78rem;font-weight:700;opacity:.92}
+#d3v-panel .d3k .a0{background:linear-gradient(135deg,#3b4a6b,#0b1b33)}
+#d3v-panel .d3k .a1{background:linear-gradient(135deg,#aab4c3,#7b8798)}
+#d3v-panel .d3k .a2{background:linear-gradient(135deg,#fcd34d,#f59e0b);color:#3b2a00}
+#d3v-panel .d3k .a3{background:linear-gradient(135deg,#4ade80,#16a34a)}
+#d3v-panel .d3k .a4{background:linear-gradient(135deg,#fb7185,#dc2626)}
+#d3v-panel .d3m{position:relative;background:linear-gradient(180deg,#fff,#f4f7ff);border-radius:24px;box-shadow:0 8px 0 #cdd7ee,0 26px 36px -16px rgba(37,56,120,.42);padding:10px 12px 8px;overflow:hidden}
+#d3v-panel .d3m svg{width:100%;height:auto;max-height:560px;display:block}
+#d3v-panel .d3m svg text{font-family:inherit}
+#d3v-panel .d3none{position:absolute;left:0;right:0;top:44%;text-align:center;color:#8a97ab;font-weight:800}
+#d3v-panel .d3hint{font-size:.72rem;color:#8a97ab;text-align:right;margin:6px 8px 0}
+#d3v-tip{position:fixed;z-index:99999;width:300px;background:#fff;border-radius:14px;box-shadow:0 18px 40px rgba(0,0,0,.28);padding:12px 14px;display:none;pointer-events:none;font-size:.82rem}
+#d3v-tip .timeline-part-item{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid #eef1f6}
+#d3v-tip .timeline-part-name{font-weight:800}#d3v-tip .timeline-part-code{color:#8a97ab;font-size:.72rem}#d3v-tip .timeline-part-qty{font-weight:800;white-space:nowrap}
+#d3v-tip .timeline-parts-header{font-weight:800;margin-bottom:4px}
+#d3v-tip .timeline-parts-footer{display:flex;justify-content:space-between;border-top:1px solid #e3e8f0;margin-top:6px;padding-top:6px;color:#6b7a90}
+#view-dash-vehicle.d3-on #vhB-root .vh-card{border:0;border-radius:22px;background:linear-gradient(180deg,#fff,#f8faff);box-shadow:0 7px 0 #cdd7ee,0 22px 32px -14px rgba(37,56,120,.42);transition:transform .18s}
+#view-dash-vehicle.d3-on #vhB-root .vh-card:hover{transform:translateY(-3px)}
+#view-dash-vehicle.d3-on #vhB-root .vh-li,#view-dash-vehicle.d3-on #vhB-root .vh-pc span{border:0;background:#fff;border-radius:14px;margin:8px 4px;padding:10px 12px;box-shadow:0 5px 0 #d6def0,0 12px 16px -10px rgba(37,56,120,.4)}
+#view-dash-vehicle.d3-on #vhB-root .vh-li.over{background:#fff1f2;box-shadow:0 5px 0 #f3b8c0,0 12px 16px -10px rgba(190,30,50,.4)}
+#view-dash-vehicle.d3-on #vhB-root .vh-chip,#view-dash-vehicle.d3-on #vhB-root .vh-flag,#view-dash-vehicle.d3-on #vhB-root .vh-cn{box-shadow:0 3px 0 rgba(20,40,90,.16)}
+#view-dash-vehicle.d3-on #vhB-root .vh-btn{box-shadow:0 5px 0 #040a14,0 10px 14px -6px rgba(0,0,0,.45)}
+#view-dash-vehicle.d3-on #vhB-root .vh-live{box-shadow:0 4px 0 #d6def0}
+#view-dash-vehicle.d3-on #vhB-root .vh-head h2{text-shadow:0 2px 0 #cfd9f3,0 6px 10px rgba(37,56,120,.2)}
+`;
+    function injectCss() {
+        if (document.getElementById('d3-style')) return;
+        const st = document.createElement('style'); st.id = 'd3-style'; st.textContent = css; document.head.appendChild(st);
+    }
+ 
+    // ---------- แถบสวิตช์ ----------
+    function barHtml(w) {
+        const on = is3d(w);
+        return '<div class="d3bar" data-w="' + w + '" title="' + esc(t('tip')) + '"><div class="d3seg">' +
+            '<button type="button" data-m="n" class="' + (on ? '' : 'on') + '"><i class="bi bi-layout-text-window"></i>' + esc(t('norm')) + '</button>' +
+            '<button type="button" data-m="3" class="' + (on ? 'on' : '') + '"><i class="bi bi-box"></i>' + esc(t('d3')) + '</button></div></div>';
+    }
+    function ensureBar(w, view, before) {
+        if (!view) return;
+        let bar = view.querySelector(':scope > .d3bar[data-w="' + w + '"]');
+        if (!bar) {
+            const tmp = document.createElement('div'); tmp.innerHTML = barHtml(w); bar = tmp.firstChild;
+            if (before && before.parentNode === view) view.insertBefore(bar, before); else view.insertBefore(bar, view.firstChild);
+        } else {
+            const on = is3d(w), b = bar.querySelectorAll('button');
+            if (b[0]) { b[0].className = on ? '' : 'on'; b[0].lastChild.textContent = t('norm'); }
+            if (b[1]) { b[1].className = on ? 'on' : ''; b[1].lastChild.textContent = t('d3'); }
+            bar.title = t('tip');
+        }
+        view.classList.toggle('d3-on', is3d(w));
+    }
+    document.addEventListener('click', (e) => {
+        const b = e.target && e.target.closest && e.target.closest('.d3bar button[data-m]');
+        if (!b) return;
+        e.stopPropagation();
+        const w = b.closest('.d3bar').getAttribute('data-w');
+        save3d(w, b.getAttribute('data-m') === '3');
+        tick(true);
+    }, true);
+ 
+    // ---------- แดชบอร์ดรถ: แผนที่ไอโซเมตริก ----------
+    const S = 56, KX = 0.9, KY = 0.34;
+    function P(x, y, z, o) { return [o.x + (x - y) * KX * S, o.y + (x + y) * KY * S - z]; }
+    function shade(hex, f) {
+        const m = /^#?([0-9a-f]{6})$/i.exec(hex); if (!m) return hex;
+        const n = parseInt(m[1], 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+        const c = (v) => Math.max(0, Math.min(255, Math.round(v * f)));
+        return '#' + [c(r), c(g), c(b)].map((v) => v.toString(16).padStart(2, '0')).join('');
+    }
+    function poly(pts, fill, extra) { return '<polygon points="' + pts.map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ') + '" fill="' + fill + '" ' + (extra || '') + '/>'; }
+    function box(x, y, z0, dx, dy, dz, col, o, extra) {
+        const top = poly([P(x, y, z0 + dz, o), P(x + dx, y, z0 + dz, o), P(x + dx, y + dy, z0 + dz, o), P(x, y + dy, z0 + dz, o)], shade(col, 1.12), extra);
+        const right = poly([P(x + dx, y, z0, o), P(x + dx, y + dy, z0, o), P(x + dx, y + dy, z0 + dz, o), P(x + dx, y, z0 + dz, o)], shade(col, .86), extra);
+        const left = poly([P(x, y + dy, z0, o), P(x + dx, y + dy, z0, o), P(x + dx, y + dy, z0 + dz, o), P(x, y + dy, z0 + dz, o)], shade(col, .98), extra);
+        return left + right + top;
+    }
+    const SZ = { ok: '#16a34a', run: '#2a78d6', late: '#dc2626' };
+ 
+    function readVehicles() {
+        const root = document.getElementById('vhB-root'); if (!root) return null;
+        const out = { rows: [], k: [], park: 0 };
+        root.querySelectorAll('.timeline-row-wrap').forEach((w) => {
+            const tr = w.querySelector('.vh-tr'); if (!tr) return;
+            const pl = tr.querySelector('.vh-pl'), fill = tr.querySelector('.vh-fill'), eta = tr.querySelector('.vh-eta');
+            const sm = pl && pl.querySelector('small');
+            let cust = '';
+            if (sm) { for (const n of sm.childNodes) { if (n.nodeType === 3 && n.textContent.trim()) { cust = n.textContent.trim(); break; } } }
+            const first = cust.split(',')[0].trim() || '-';
+            const dot = tr.querySelector('.vh-dot');
+            out.rows.push({
+                plate: pl && pl.firstChild ? String(pl.firstChild.textContent || '').trim() : '',
+                cust: first, pct: fill ? (parseFloat(fill.style.width) || 0) : 0, over: !!(fill && fill.classList.contains('over')),
+                eta: eta && eta.querySelector('span') ? eta.querySelector('span').textContent.trim() : '',
+                sub: eta && eta.querySelector('small') ? eta.querySelector('small').textContent.trim() : '',
+                bg: dot ? dot.style.background : '', pop: w.querySelector('.timeline-parts-popup')
+            });
+        });
+        root.querySelectorAll('.vh-k').forEach((k) => { const b = k.querySelector('b'), s = k.querySelector('span'); out.k.push({ v: b ? b.textContent.trim() : '0', l: s ? s.textContent.trim() : '' }); });
+        const cn = root.querySelectorAll('.vh-three .vh-card');
+        if (cn[2]) { const c = cn[2].querySelector('.vh-cn'); out.park = c ? parseInt(c.textContent, 10) || 0 : 0; }
+        out.parkLabel = cn[2] && cn[2].querySelector('h3') ? Array.from(cn[2].querySelector('h3').childNodes).filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').trim() : '';
+        return out;
+    }
+ 
+    function mapSvg(d) {
+        const lanes = [], cntL = {};
+        d.rows.forEach((r) => { if (lanes.indexOf(r.cust) < 0) lanes.push(r.cust); cntL[r.cust] = (cntL[r.cust] || 0) + 1; });
+        const empty = !lanes.length;
+        if (empty) { lanes.push('', '', ''); }
+        const SLOT = 0.85, LGAP = 1.0;
+        const laneY = [], laneW = []; let yy = 0, maxSlots = 1;
+        lanes.forEach((nm, i) => { const k = Math.max(1, cntL[nm] || 1); maxSlots = Math.max(maxSlots, k); const w = SLOT * k + 0.45; laneY.push(yy); laneW.push(w); yy += w + LGAP; });
+        const yMax = yy - LGAP + 0.5, XM = 12, zTop = 70 + 44 * (maxSlots - 1);
+        const o = { x: 0, y: 0 }, pad = 40;
+        const xs = [P(0, yMax, 0, o)[0], P(XM, 0, 0, o)[0]], ys = [P(0, 0, zTop + 30, o)[1], P(XM, yMax, 0, o)[1] + 20];
+        const minX = Math.min.apply(null, xs) - pad, maxX = Math.max.apply(null, xs) + pad, minY = Math.min.apply(null, ys) - pad, maxY = Math.max.apply(null, ys) + pad;
+        o.x = -minX; o.y = -minY;
+        const W = maxX - minX, H = maxY - minY;
+        const items = [];
+        let ground = poly([P(-0.3, -0.5, 0, o), P(XM + .3, -0.5, 0, o), P(XM + .3, yMax + .4, 0, o), P(-0.3, yMax + .4, 0, o)], '#eaf0fb', 'stroke="#d3dcf0" stroke-width="2"');
+        lanes.forEach((nm, i) => {
+            const y = laneY[i], h = laneW[i];
+            ground += poly([P(1.7, y, 0, o), P(XM - 1.6, y, 0, o), P(XM - 1.6, y + h, 0, o), P(1.7, y + h, 0, o)], '#5b6679');
+            const a = P(1.8, y + h / 2, 0, o), b = P(XM - 1.7, y + h / 2, 0, o);
+            ground += '<line x1="' + a[0].toFixed(1) + '" y1="' + a[1].toFixed(1) + '" x2="' + b[0].toFixed(1) + '" y2="' + b[1].toFixed(1) + '" stroke="#e8ecf5" stroke-width="2.2" stroke-dasharray="9 9" opacity=".8"/>';
+        });
+        // อาคารเอเทค (คลังยาวคลุมทุกเลน)
+        const bY0 = -0.1, bDy = yMax - 0.3, bp = P(0.95, bY0 + bDy / 2, 62, o);
+        items.push({ k: 0.1 + yMax * 0.1, s: box(0.1, bY0, 0, 1.5, bDy, 62, '#1d4ed8', o) +
+            '<text x="' + bp[0].toFixed(1) + '" y="' + (bp[1] - 44).toFixed(1) + '" text-anchor="middle" font-size="21" font-weight="800" fill="#1d3a8a" stroke="#fff" stroke-width="5" paint-order="stroke">A-TECH</text>' +
+            '<text x="' + bp[0].toFixed(1) + '" y="' + (bp[1] - 18).toFixed(1) + '" text-anchor="middle" font-size="12.5" font-weight="700" fill="#51627a" stroke="#fff" stroke-width="4" paint-order="stroke">' + esc(t('park')) + ' ' + d.park + ' ' + esc(t('veh')) + '</text>' });
+        // ปลายทางลูกค้า
+        lanes.forEach((nm, i) => {
+            if (!nm) return;
+            const y = laneY[i] + Math.max(0, (laneW[i] - 1.5) / 2), c = ['#7c3aed', '#0e7490', '#c2410c', '#be123c', '#4d7c0f', '#0369a1'][i % 6];
+            const p = P(XM - 0.9, y + .7, 66, o);
+            items.push({ k: XM - 1 + y, s: box(XM - 1.5, y, 0, 1.3, 1.5, 38, c, o) + '<text x="' + p[0].toFixed(1) + '" y="' + (p[1] - 12).toFixed(1) + '" text-anchor="middle" font-size="15" font-weight="800" fill="#2b3a55" stroke="#fff" stroke-width="4" paint-order="stroke">' + esc(nm.length > 14 ? nm.slice(0, 13) + '…' : nm) + '</text>' });
+        });
+        // รถ (แต่ละคันมีช่องของตัวเองในเลนเดียวกัน)
+        const slotOf = {};
+        d.rows.forEach((r, idx) => {
+            const li = lanes.indexOf(r.cust), sl = (slotOf[li] = (slotOf[li] || 0)); slotOf[li]++;
+            const x = 1.95 + Math.max(0, Math.min(100, r.pct)) * (XM - 3.2 - 1.95) / 100;
+            const y = laneY[li] + 0.22 + sl * SLOT;
+            const col = r.over ? SZ.late : (r.pct >= 80 ? SZ.ok : SZ.run);
+            const lab = P(x + .6, y + .3, 66 + sl * 44, o);
+            const txt = r.plate.length > 16 ? r.plate.slice(0, 15) + '…' : r.plate;
+            const wBox = Math.max(104, txt.length * 9.4 + 22);
+            const base = P(x + .65, y + .3, 0, o);
+            const g = '<g class="d3t" data-i="' + idx + '" style="cursor:pointer">' +
+                '<ellipse cx="' + base[0].toFixed(1) + '" cy="' + (base[1] + 4).toFixed(1) + '" rx="42" ry="8" fill="rgba(20,30,60,.22)"/>' +
+                box(x, y, 3, .95, .56, 26, col, o) + box(x + .95, y + .06, 3, .38, .44, 17, '#2b3a55', o) +
+                '<g transform="translate(' + (lab[0] - wBox / 2).toFixed(1) + ',' + (lab[1] - 40).toFixed(1) + ')"><rect width="' + wBox.toFixed(0) + '" height="38" rx="10" fill="#fff" stroke="' + col + '" stroke-width="2"/>' +
+                '<text x="' + (wBox / 2).toFixed(0) + '" y="16" text-anchor="middle" font-size="13" font-weight="800" fill="#1b2a41">' + esc(txt) + '</text>' +
+                '<text x="' + (wBox / 2).toFixed(0) + '" y="31" text-anchor="middle" font-size="11.5" font-weight="700" fill="' + col + '">' + esc(r.eta || '') + '</text></g></g>';
+            items.push({ k: x + y + 1 + sl * 0.01, s: g });
+        });
+        items.sort((a, b) => a.k - b.k);
+        return { svg: '<svg viewBox="0 0 ' + W.toFixed(0) + ' ' + H.toFixed(0) + '" xmlns="http://www.w3.org/2000/svg">' + ground + items.map((i) => i.s).join('') + '</svg>', empty: empty };
+    }
+ 
+    let vSig = '';
+    function buildVeh(force) {
+        const view = document.getElementById('view-dash-vehicle'), root = document.getElementById('vhB-root');
+        if (!view || !root) return;
+        ensureBar('veh', view, root);
+        let panel = document.getElementById('d3v-panel');
+        if (!is3d('veh')) { return; }
+        if (!panel) { panel = document.createElement('div'); panel.id = 'd3v-panel'; root.parentNode.insertBefore(panel, root.nextSibling); }
+        // ให้แผนที่อยู่ใต้หัวเรื่อง (.vh-head) และเหนือการ์ดล่าง: ย้ายหัวเรื่องไม่ได้เพราะถูกวาดใหม่ จึงวางแผงไว้เหนือ root ถ้าไม่มีหัวเรื่อง
+        if (panel.parentNode !== root.parentNode || panel.nextSibling !== root) root.parentNode.insertBefore(panel, root);
+        const d = readVehicles(); if (!d || !d.k.length) return;
+        const sig = lang() + '|' + d.rows.map((r) => r.plate + r.pct + r.eta + r.sub).join(',') + '|' + d.k.map((k) => k.v).join(',') + '|' + d.park;
+        if (!force && sig === vSig && panel.firstChild) return;
+        vSig = sig;
+        const m = mapSvg(d);
+        const kcls = ['a0', 'a1', 'a2', 'a3', 'a4'];
+        panel.innerHTML = '<div class="d3k">' + d.k.slice(0, 5).map((k, i) => '<div class="' + kcls[i] + '"><b>' + esc(k.v) + '</b><span>' + esc(k.l) + '</span></div>').join('') + '</div>' +
+            '<div class="d3m">' + m.svg + (m.empty ? '<div class="d3none">' + esc(t('none')) + '</div>' : '') + '</div>' +
+            '<div class="d3hint">' + esc(t('parts')) + '</div>';
+        panel._rows = d.rows;
+        panel.querySelectorAll('.d3t').forEach((g) => {
+            g.addEventListener('mouseenter', (e) => showTip(panel._rows[+g.getAttribute('data-i')], g));
+            g.addEventListener('mouseleave', hideTip);
+        });
+    }
+    function showTip(r, g) {
+        if (!r || !r.pop) return;
+        let tip = document.getElementById('d3v-tip'); if (!tip) { tip = document.createElement('div'); tip.id = 'd3v-tip'; document.body.appendChild(tip); }
+        tip.innerHTML = r.pop.innerHTML; tip.style.display = 'block';
+        const b = g.getBoundingClientRect(), th = tip.offsetHeight || 200;
+        tip.style.left = Math.max(8, Math.min(window.innerWidth - 316, b.left + b.width / 2 - 150)) + 'px';
+        tip.style.top = (b.top - th - 8 > 8 ? b.top - th - 8 : b.bottom + 8) + 'px';
+    }
+    function hideTip() { const tip = document.getElementById('d3v-tip'); if (tip) tip.style.display = 'none'; }
+ 
+    // ---------- หน้า LG ----------
+    function buildLg() {
+        const view = document.getElementById('view-dash-lg'); if (!view) return;
+        ensureBar('lg', view, view.querySelector('.lgd-head'));
+    }
+ 
+    // ---------- รูปบันทึก/ก็อป LG แบบ 3 มิติ (ใช้เฉพาะตอนเลือก 3 มิติ; โหมดธรรมดาเรียกของเดิมตรงๆ) ----------
+    function rgb(s) { const m = /rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.]+))?/.exec(s || ''); return m ? [+m[1], +m[2], +m[3], m[4] === undefined ? 1 : +m[4]] : null; }
+    function dk(c, f) { return 'rgb(' + [0, 1, 2].map((i) => Math.max(0, Math.round(c[i] * f))).join(',') + ')'; }
+    function skin(root) {
+        if (!root || root.getAttribute('data-d3')) return; root.setAttribute('data-d3', '1');
+        root.style.background = 'linear-gradient(180deg,#e6edff 0,#f5f8ff 34%,#ffffff 100%)';
+        // วงแหวน: เงาด้านล่าง + แสงสะท้อน
+        root.querySelectorAll('svg').forEach((svg) => {
+            const cs = svg.querySelectorAll('circle'); if (!cs.length) return;
+            const vb = (svg.getAttribute('viewBox') || '').split(/\s+/).map(Number), h = parseFloat(svg.getAttribute('height')) || 0;
+            if (vb.length !== 4 || !h) return;
+            cs.forEach((c) => {
+                const col = rgb(c.getAttribute('stroke')) || [200, 205, 220, 1], sw = parseFloat(c.getAttribute('stroke-width')) || 10, r = parseFloat(c.getAttribute('r')) || 40;
+                const tr = c.getAttribute('transform') || '', sh = c.cloneNode(false);
+                sh.setAttribute('stroke', dk(col, c.getAttribute('stroke-dasharray') ? .62 : .86)); sh.setAttribute('transform', 'translate(0 5) ' + tr);
+                c.parentNode.insertBefore(sh, c);
+                if (c.getAttribute('stroke-dasharray')) {
+                    const gl = c.cloneNode(false), r2 = r - sw * .22, k = r2 / r;
+                    gl.setAttribute('r', r2.toFixed(2)); gl.setAttribute('stroke', '#ffffff'); gl.setAttribute('stroke-opacity', '.38'); gl.setAttribute('stroke-width', (sw * .28).toFixed(2));
+                    gl.setAttribute('stroke-dasharray', (parseFloat(c.getAttribute('stroke-dasharray')) * k).toFixed(2));
+                    gl.setAttribute('stroke-dashoffset', (parseFloat(c.getAttribute('stroke-dashoffset') || 0) * k).toFixed(2));
+                    c.parentNode.insertBefore(gl, c.nextSibling);
+                }
+            });
+            svg.setAttribute('viewBox', vb[0] + ' ' + vb[1] + ' ' + vb[2] + ' ' + (vb[3] + 8)); svg.setAttribute('height', String(h + 8));
+        });
+        const all = Array.prototype.slice.call(root.querySelectorAll('div,span,th'));
+        all.forEach((el) => {
+            if (el.closest('svg')) return;
+            const cs = getComputedStyle(el), r = parseFloat(cs.borderTopLeftRadius) || 0, h = el.offsetHeight, bg = rgb(cs.backgroundColor);
+            if (el.tagName === 'TH') { el.style.background = 'linear-gradient(180deg,#f9fbff,#e5ecf8)'; el.style.borderBottom = '3px solid #cdd7ee'; return; }
+            if (cs.overflow === 'hidden' && h <= 16 && r >= 3 && el.children.length) {            // หลอดความคืบหน้า
+                el.style.borderBottom = '1px solid #fff'; el.style.borderTop = '1px solid #b9c3d8';
+                Array.prototype.forEach.call(el.children, (ch) => {
+                    const c = rgb(getComputedStyle(ch).backgroundColor); if (!c) return;
+                    ch.style.boxSizing = 'border-box'; ch.style.borderBottom = '3px solid ' + dk(c, .72);
+                    ch.style.backgroundImage = 'linear-gradient(180deg,rgba(255,255,255,.5) 0,rgba(255,255,255,0) 60%)';
+                });
+                return;
+            }
+            if (r >= 8 && h >= 22 && el.tagName === 'DIV') {
+                const lum = bg ? (bg[0] * .3 + bg[1] * .59 + bg[2] * .11) : 255, solid = bg && bg[3] > .9, tint = bg ? (Math.max(bg[0], bg[1], bg[2]) - Math.min(bg[0], bg[1], bg[2])) : 0;
+                const bw = parseFloat(cs.borderTopWidth) || 0;
+                if (solid && (lum < 238 || tint > 9)) { el.style.borderBottom = '6px solid ' + dk(bg, .74); }
+                else if (bw > 0 || (solid && lum >= 238)) { el.style.background = '#fff'; el.style.border = '1px solid #e3e8f0'; el.style.borderBottom = '6px solid #cdd7ee'; }
+                return;
+            }
+            if (el.tagName === 'SPAN' && r >= 8 && h <= 28 && h >= 14 && bg && bg[3] > .9) { el.style.borderBottom = '3px solid ' + dk(bg, .8); }
+        });
+        // หัวเรื่อง
+        all.forEach((el) => { if (el.children.length === 0 && getComputedStyle(el).fontSize === '24px' && getComputedStyle(el).fontWeight >= 700) el.style.textShadow = '0 2px 0 #f3b4bf, 0 6px 8px rgba(200,16,46,.22)'; });
+        // ตาราง: ห่อเป็นการ์ดลอย
+        root.querySelectorAll('table').forEach((tb) => {
+            const w = document.createElement('div'); w.style.cssText = 'background:#fff;border-radius:16px;padding:8px 10px 6px;border:1px solid #e3e8f0;border-bottom:6px solid #cdd7ee;margin:2px 0 14px;';
+            tb.parentNode.insertBefore(w, tb); w.appendChild(tb);
+        });
+    }
+    // ครอบ html2canvas: ทำงานเฉพาะตอนเลือก 3 มิติ และเป็นรูปรายงาน LG (#lgd-report) เท่านั้น
+    (function () {
+        let real = window.html2canvas;
+        const wrap = function (el) {
+            try { if (is3d('lg') && el && el.id === 'lgd-report') skin(el); } catch (e) { console.warn('DASH-3D skin', e); }
+            return real.apply(this, arguments);
+        };
+        try {
+            Object.defineProperty(window, 'html2canvas', {
+                configurable: true, enumerable: true,
+                get: function () { return typeof real === 'function' ? wrap : real; },
+                set: function (v) { real = v; }
+            });
+        } catch (e) { console.warn('DASH-3D: เชื่อม html2canvas ไม่ได้', e); }
+    })();
+ 
+    // ---------- ตัวคุมหลัก ----------
+    let moVeh = null, moEl = null, timer = null;
+    function tick(force) {
+        try { injectCss(); } catch (e) { }
+        try { buildLg(); } catch (e) { console.warn('DASH-3D lg', e); }
+        try { buildVeh(force); } catch (e) { console.warn('DASH-3D veh', e); }
+        const root = document.getElementById('vhB-root');
+        if (root && root !== moEl) {
+            if (moVeh) moVeh.disconnect();
+            moEl = root;
+            moVeh = new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(() => { try { buildVeh(false); } catch (e) { } }, 120); });
+            moVeh.observe(root, { childList: true });
+        }
+    }
+    setInterval(() => tick(false), 1500);
+    if (typeof window.setLanguage === 'function') {
+        const _sl = window.setLanguage;
+        window.setLanguage = function () { const r = _sl.apply(this, arguments); setTimeout(() => tick(true), 50); return r; };
+    }
+    tick(true);
+})();
+// ===== จบ DASH-3D =====
+(function () {
+    if (window.__dash3dDp2) return; window.__dash3dDp2 = true;
+ 
+    const TX = {
+        th: { norm: 'ธรรมดา', d3: '3 มิติ', tip: 'เลือกรูปแบบหน้าแผนการจัดส่ง (จำค่าไว้ในเครื่องนี้)' },
+        en: { norm: 'Normal', d3: '3D', tip: 'Choose the Delivery plan style (remembered on this device)' }
+    };
+    const lang = () => { try { return ((typeof currentLanguage !== 'undefined' && currentLanguage) || sessionStorage.getItem('currentLanguage')) === 'en' ? 'en' : 'th'; } catch (e) { return 'th'; } };
+    const t = (k) => (TX[lang()] || TX.th)[k];
+    const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const KEY = 'atech_dash3d_dp2';
+    const is3d = () => { try { return localStorage.getItem(KEY) === '3d'; } catch (e) { return false; } };
+    const save3d = (on) => { try { localStorage.setItem(KEY, on ? '3d' : 'n'); } catch (e) { } };
+ 
+    // ---------- สไตล์หน้าแผนการจัดส่ง (CSS ล้วน ทับของเดิมตอนมีคลาส d3q-on) ----------
+    const R = '#dpB-root.d3q-on ';
+    const css = `
+.d3barq{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin:0 8px 6px 0;font-size:.78rem;color:#6b7a90}
+.d3barq .d3seg{display:inline-flex;background:#e6e1f6;border-radius:999px;padding:3px;box-shadow:inset 3px 3px 6px #cbc4e4,inset -3px -3px 6px #fbf9ff}
+.d3barq .d3seg button{border:0;background:transparent;border-radius:999px;padding:4px 14px;font-weight:800;font-size:.8rem;color:#52607a;cursor:pointer;font-family:inherit;line-height:1.4}
+.d3barq .d3seg button.on{background:linear-gradient(145deg,#8a7bf5,#5b47d6);color:#fff;box-shadow:3px 4px 8px rgba(91,71,214,.45),inset 1px 1px 2px rgba(255,255,255,.45)}
+.d3barq .d3seg button i{margin-right:4px}
+.d3barp{display:none!important}
+#dpB-root.d3q-on{background:linear-gradient(135deg,#efe9ff,#e4f0ff 55%,#fdeaf3);border-radius:30px;padding:18px 18px 26px}
+${R}.top h1{color:#3b2f7a;text-shadow:3px 3px 6px rgba(120,100,180,.3),-2px -2px 4px #fff}
+${R}.top .sub{color:#7b70b0}
+${R}.dpB-btn,${R}.dn,${R}.srch,${R}.chip{background:#f1edff!important;border:0!important;border-radius:99px!important;color:#3b2f7a!important;box-shadow:7px 8px 16px rgba(120,100,180,.28),-6px -6px 14px #fff,inset 1px 1px 0 #fff!important;transition:transform .12s,box-shadow .12s}
+${R}.dpB-btn:hover,${R}.chip:hover{transform:translateY(-2px)}
+${R}.dpB-btn:active,${R}.chip:active{transform:translateY(2px);box-shadow:inset 4px 4px 9px #cbc4e4,inset -4px -4px 9px #fff!important}
+${R}.dn b,${R}.dn button,${R}.srch input,${R}.srch i{background:transparent!important;color:#3b2f7a}
+${R}.dn button.t{background:linear-gradient(145deg,#8a7bf5,#5b47d6)!important;color:#fff!important;border-radius:99px!important}
+${R}.chip.on,${R}.tgm-bt{background:linear-gradient(145deg,#8a7bf5,#5b47d6)!important;color:#fff!important;box-shadow:7px 8px 16px rgba(91,71,214,.45),-4px -4px 10px rgba(255,255,255,.7),inset 2px 2px 4px rgba(255,255,255,.4),inset -3px -4px 8px rgba(40,20,120,.35)!important}
+${R}.chip.on *,${R}.tgm-bt *{color:#fff!important;background:transparent!important;box-shadow:none!important}
+${R}.qa{border-radius:36px!important;background:linear-gradient(145deg,#5b47d6,#3b2f9a)!important;box-shadow:12px 14px 28px rgba(91,71,214,.45),-8px -8px 18px #fff,inset 3px 3px 8px rgba(255,255,255,.3),inset -6px -8px 16px rgba(20,10,80,.4)!important}
+${R}.qa .qb{border-radius:99px!important;box-shadow:5px 6px 12px rgba(0,0,0,.35),inset 2px 2px 4px rgba(255,255,255,.45),inset -3px -4px 7px rgba(10,40,140,.4)!important;transition:transform .12s}
+${R}.qa .qb:active{transform:translateY(3px)}
+${R}.col{background:#e6e1f6!important;border:0!important;border-radius:38px!important;box-shadow:inset 8px 8px 18px #cbc4e4,inset -8px -8px 18px #fbf9ff!important;padding:16px!important}
+${R}.ch{background:transparent!important}
+${R}.ch h4,${R}.ch .p{color:#3b2f7a}
+${R}.ch .n{box-shadow:3px 4px 8px rgba(0,0,0,.25),inset 2px 2px 3px rgba(255,255,255,.5)}
+${R}.cd{border-top:0!important;border-radius:32px!important;background:color-mix(in srgb,var(--c,#94a3b8) 13%,#fff)!important;box-shadow:10px 12px 22px rgba(120,100,180,.32),-8px -8px 16px rgba(255,255,255,.95),inset 3px 3px 5px rgba(255,255,255,.95),inset -5px -7px 12px color-mix(in srgb,var(--c,#94a3b8) 22%,transparent)!important;padding:16px 18px!important;transition:transform .18s}
+${R}.cd:hover{transform:translateY(-4px) scale(1.01)}
+${R}.cd .jb,${R}.cd .pp span{border-radius:99px;box-shadow:2px 3px 5px rgba(120,100,180,.25),inset 1px 1px 2px #fff}
+${R}.cd .b{border-radius:99px!important;transition:transform .12s,box-shadow .12s}
+${R}.cd .b:active{transform:translateY(3px) scale(.98)}
+${R}.cd .b.go{box-shadow:5px 6px 12px rgba(37,99,235,.4),inset 2px 2px 4px rgba(255,255,255,.5),inset -3px -4px 7px rgba(10,40,140,.35)!important}
+${R}.cd .b.ok{box-shadow:5px 6px 12px rgba(5,150,105,.4),inset 2px 2px 4px rgba(255,255,255,.5),inset -3px -4px 7px rgba(0,80,50,.35)!important}
+${R}.cd .b.ic,${R}.cd .b.g,${R}.cd .b.x{background:#f1edff!important;box-shadow:4px 5px 9px rgba(120,100,180,.3),-3px -3px 7px #fff!important}
+`;
+    function injectCss() { if (document.getElementById('d3q-style')) return; const st = document.createElement('style'); st.id = 'd3q-style'; st.textContent = css; document.head.appendChild(st); }
+ 
+    // ---------- แถบสวิตช์ ----------
+    function barHtml() {
+        const on = is3d();
+        return '<div class="d3barq" title="' + esc(t('tip')) + '"><div class="d3seg">' +
+            '<button type="button" data-m="n" class="' + (on ? '' : 'on') + '"><i class="bi bi-layout-text-window"></i>' + esc(t('norm')) + '</button>' +
+            '<button type="button" data-m="3" class="' + (on ? 'on' : '') + '"><i class="bi bi-box"></i>' + esc(t('d3')) + '</button></div></div>';
+    }
+    function build() {
+        const root = document.getElementById('dpB-root'); if (!root || !root.parentNode) return;
+        let bar = root.parentNode.querySelector(':scope > .d3barq');
+        if (!bar) { const tmp = document.createElement('div'); tmp.innerHTML = barHtml(); bar = tmp.firstChild; root.parentNode.insertBefore(bar, root); }
+        else {
+            const on = is3d(), b = bar.querySelectorAll('button');
+            if (b[0]) { b[0].className = on ? '' : 'on'; b[0].lastChild.textContent = t('norm'); }
+            if (b[1]) { b[1].className = on ? 'on' : ''; b[1].lastChild.textContent = t('d3'); }
+            bar.title = t('tip');
+        }
+        root.classList.toggle('d3q-on', is3d());
+    }
+    document.addEventListener('click', (e) => {
+        const b = e.target && e.target.closest && e.target.closest('.d3barq button[data-m]');
+        if (!b) return;
+        e.stopPropagation();
+        save3d(b.getAttribute('data-m') === '3');
+        tick();
+    }, true);
+ 
+    // ---------- รูปแผนการจัดส่งแบบ 3 มิติ (ใช้เฉพาะตอนเลือก 3 มิติ; โหมดธรรมดาเรียกของเดิมตรงๆ) ----------
+    function rgb(s) { const m = /rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.]+))?/.exec(s || ''); return m ? [+m[1], +m[2], +m[3], m[4] === undefined ? 1 : +m[4]] : null; }
+    function dk(c, f) { return 'rgb(' + [0, 1, 2].map((i) => Math.max(0, Math.round(c[i] * f))).join(',') + ')'; }
+    function skin(root) {
+        if (!root || root.getAttribute('data-d3q')) return; root.setAttribute('data-d3q', '1');
+        root.style.background = 'linear-gradient(135deg,#efe9ff 0,#e9f1ff 45%,#fdeff6 100%)';
+        const all = Array.prototype.slice.call(root.querySelectorAll('div,span,th,td,h1'));
+        all.forEach((el) => {
+            const cs = getComputedStyle(el), r = parseFloat(cs.borderTopLeftRadius) || 0, h = el.offsetHeight, bg = rgb(cs.backgroundColor);
+            if (el.tagName === 'H1') { el.style.textShadow = '0 2px 0 #fff, 0 5px 8px rgba(91,71,214,.28)'; return; }
+            if (el.tagName === 'TH') {
+                if (bg && bg[3] > .9) { const lum = bg[0] * .3 + bg[1] * .59 + bg[2] * .11; el.style.backgroundImage = 'linear-gradient(180deg,rgba(255,255,255,' + (lum < 170 ? '.26' : '.7') + ') 0,rgba(255,255,255,0) 100%)'; }
+                return;
+            }
+            if (el.tagName === 'TD') return;
+            if (r >= 3 && h <= 16 && el.children.length && cs.overflow === 'hidden') {                     // หลอดความคืบหน้า
+                el.style.borderTop = '1px solid #b9c3d8';
+                Array.prototype.forEach.call(el.children, (ch) => {
+                    const c = rgb(getComputedStyle(ch).backgroundColor); if (!c) return;
+                    ch.style.boxSizing = 'border-box'; ch.style.borderBottom = '3px solid ' + dk(c, .72);
+                    ch.style.backgroundImage = 'linear-gradient(180deg,rgba(255,255,255,.5) 0,rgba(255,255,255,0) 60%)';
+                });
+                return;
+            }
+            if (el.tagName === 'DIV' && r >= 8 && h >= 22) {
+                const lum = bg ? (bg[0] * .3 + bg[1] * .59 + bg[2] * .11) : 255, solid = bg && bg[3] > .9, tint = bg ? (Math.max(bg[0], bg[1], bg[2]) - Math.min(bg[0], bg[1], bg[2])) : 0, bw = parseFloat(cs.borderTopWidth) || 0;
+                if (solid && (lum < 238 || tint > 9)) el.style.borderBottom = '6px solid ' + dk(bg, .74);
+                else if (bw > 0 || solid) { el.style.background = '#fff'; el.style.border = '1px solid #e2dcf3'; el.style.borderBottom = '6px solid #cbc4e4'; }
+                return;
+            }
+            if (el.tagName === 'SPAN' && r >= 6 && h <= 30 && h >= 12 && bg && bg[3] > .9) el.style.borderBottom = '3px solid ' + dk(bg, .8);
+        });
+        // ตารางหลัก: ห่อเป็นการ์ดลอย (เฉพาะตารางที่มีหัวตาราง)
+        root.querySelectorAll(':scope > table').forEach((tb) => {
+            if (!tb.querySelector('thead')) return;
+            const w = document.createElement('div'); w.style.cssText = 'background:#fff;border-radius:16px;padding:8px 8px 6px;border:1px solid #e2dcf3;border-bottom:7px solid #cbc4e4;margin:2px 0 14px;';
+            tb.parentNode.insertBefore(w, tb); w.appendChild(tb);
+        });
+    }
+    function isPlanReport(el) { return !!(el && el.nodeType === 1 && el.querySelector && el.querySelector('h1') && /DAILY DELIVERY PLAN SUMMARY/.test(el.textContent || '')); }
+    (function () {
+        let real = window.html2canvas;
+        const wrap = function (el) {
+            try { if (is3d() && isPlanReport(el)) skin(el); } catch (e) { console.warn('DASH-3D-DP2 skin', e); }
+            return real.apply(this, arguments);
+        };
+        try {
+            Object.defineProperty(window, 'html2canvas', {
+                configurable: true, enumerable: true,
+                get: function () { return typeof real === 'function' ? wrap : real; },
+                set: function (v) { real = v; }
+            });
+        } catch (e) { console.warn('DASH-3D-DP2: เชื่อม html2canvas ไม่ได้', e); }
+    })();
+ 
+    function defuseOld() {                                    // ถ้าเคยวางแพตช์ DASH-3D-DP รุ่นแรกไว้ → ปิดตัวเก่า ไม่ให้ซ้อนกัน
+        try { localStorage.setItem('atech_dash3d_dp', 'n'); } catch (e) { }
+        const o = document.getElementById('d3dp-style'); if (o && o.textContent) o.textContent = '';
+        const r = document.getElementById('dpB-root'); if (r) r.classList.remove('d3dp-on');
+    }
+    function tick() { try { defuseOld(); injectCss(); build(); } catch (e) { console.warn('DASH-3D-DP2', e); } }
+    setInterval(tick, 1500);
+    if (typeof window.setLanguage === 'function') {
+        const _sl = window.setLanguage;
+        window.setLanguage = function () { const r = _sl.apply(this, arguments); setTimeout(tick, 50); return r; };
+    }
+    tick();
+})();
+// ===== จบ DASH-3D-DP2 =====
 // ===== LG-RETURN-CHECK: หลังคืนแท็ก → ซิงก์ชีตทันที + ตรวจว่าชีตลบแถวจริงหรือไม่ + เตือนถ้า Google Script ยังเป็นเวอร์ชันเก่า =====
 // After a tag return: re-sync from the sheet, verify the rows were really removed, and warn if the deployed Google Script is stale.
 // วางแพตช์นี้ต่อจากแพตช์ "คืนแท็ก" (เหนือบรรทัดเดิม) — ลบแพตช์นี้ออก = กลับเป็นเหมือนเดิม
