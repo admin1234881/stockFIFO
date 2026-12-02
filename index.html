@@ -47783,6 +47783,86 @@ ${R}.cd .b.ic,${R}.cd .b.g,${R}.cd .b.x{background:#f1edff!important;box-shadow:
     if (!hook()) { let n = 0; const iv = setInterval(() => { if (hook() || ++n > 120) clearInterval(iv); }, 500); }
 })();
 // ===== จบ LG-SPLIT-DAY =====
+(function () {
+    if (window.__lockPad) return; window.__lockPad = true;
+    const $ = (s) => document.querySelector(s);
+    const bi = (th, en) => '<span class="lkp-th">' + th + '</span><span class="lkp-en">' + en + '</span>';
+    const CSS = `
+.lkp-en{display:none}body.lang-en .lkp-th{display:none}body.lang-en .lkp-en{display:inline}
+#lock-screen-overlay.lkp-on .lock-screen-card{max-width:330px}
+#lock-screen-overlay.lkp-on .lock-screen-avatar{width:68px;height:68px;margin-bottom:8px}
+#lock-screen-overlay.lkp-on .lock-screen-subtitle{margin-bottom:6px;font-size:.88rem}
+#lock-screen-overlay.lkp-on:not(.lkp-letters) #lock-screen-password,
+#lock-screen-overlay.lkp-on:not(.lkp-letters) #lock-screen-unlock-btn{display:none!important}
+#lock-screen-overlay.lkp-on.lkp-letters .lkp-dots,#lock-screen-overlay.lkp-on.lkp-letters .lkp-pad{display:none!important}
+#lock-screen-overlay .lkp-dots{display:flex;justify-content:center;gap:13px;margin:12px 0 4px;min-height:18px}
+#lock-screen-overlay .lkp-dots i{width:15px;height:15px;border-radius:50%;border:2px solid #cbd5e1;background:#fff;transition:all .15s}
+#lock-screen-overlay .lkp-dots i.on{background:#c8102e;border-color:#c8102e;transform:scale(1.08)}
+#lock-screen-overlay .lkp-dots.shake{animation:lkpShake .45s}
+@keyframes lkpShake{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
+#lock-screen-overlay .lock-screen-error{min-height:20px;margin:2px 0 6px}
+#lock-screen-overlay .lkp-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 16px;width:min(270px,100%);margin:0 auto 6px}
+#lock-screen-overlay .lkp-k{height:58px;width:58px;border-radius:50%;border:0;justify-self:center;background:#f1f5f9;box-shadow:0 3px 0 #d5deea;color:#0f172a;font-size:23px;font-weight:700;font-family:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform .06s;-webkit-tap-highlight-color:transparent;user-select:none}
+#lock-screen-overlay .lkp-k:hover{background:#e8eef6}
+#lock-screen-overlay .lkp-k:active{transform:translateY(3px);box-shadow:0 0 0 #d5deea}
+#lock-screen-overlay .lkp-k.fn{background:transparent;box-shadow:none;font-size:21px;color:#64748b}
+#lock-screen-overlay .lkp-k.ok{background:linear-gradient(135deg,#dc2626,#c8102e);color:#fff;box-shadow:0 3px 0 #8f0c20;font-size:21px}
+#lock-screen-overlay .lkp-alt{display:block;margin:0 auto;border:0;background:transparent;color:#94a3b8;font-size:12.5px;cursor:pointer;padding:4px 10px}
+#lock-screen-overlay .lkp-alt:hover{color:#475569}
+`;
+    function build() {
+        const ov = $('#lock-screen-overlay'), pw = $('#lock-screen-password'), btn = $('#lock-screen-unlock-btn'), err = $('#lock-screen-error');
+        if (!ov || !pw || !btn || !err) return false;
+        if (ov.dataset.lkp) return true; ov.dataset.lkp = '1';
+        const st = document.createElement('style'); st.id = 'lkp-style'; st.textContent = CSS; document.head.appendChild(st);
+        ov.classList.add('lkp-on');
+        pw.setAttribute('inputmode', 'none');
+        const dots = document.createElement('div'); dots.className = 'lkp-dots';
+        const pad = document.createElement('div'); pad.className = 'lkp-pad';
+        const k = (v, c, h) => '<button type="button" class="lkp-k ' + (c || '') + '" data-k="' + v + '" aria-label="' + v + '">' + (h || v) + '</button>';
+        let h = ''; for (let i = 1; i <= 9; i++) h += k(i);
+        pad.innerHTML = h + k('b', 'fn', '<i class="bi bi-backspace"></i>') + k(0) + k('ok', 'ok', '<i class="bi bi-unlock-fill"></i>');
+        const alt = document.createElement('button'); alt.type = 'button'; alt.className = 'lkp-alt';
+        alt.innerHTML = bi('ใช้รหัสผ่านตัวอักษร', 'Use a text password');
+        pw.insertAdjacentElement('beforebegin', dots); pw.insertAdjacentElement('beforebegin', pad);
+        btn.insertAdjacentElement('afterend', alt);
+ 
+        const letters = () => ov.classList.contains('lkp-letters');
+        const shown = () => ov.style.display !== 'none';
+        function draw() {
+            const n = Math.max(6, pw.value.length); let s = '';
+            for (let i = 0; i < n; i++) s += '<i class="' + (i < pw.value.length ? 'on' : '') + '"></i>';
+            dots.innerHTML = s;
+        }
+        function press(key) {
+            if (key === 'b') pw.value = pw.value.slice(0, -1);
+            else if (key === 'ok') { if (pw.value) btn.click(); return; }
+            else pw.value += key;
+            draw();
+        }
+        pad.addEventListener('mousedown', (e) => { if (e.target.closest('.lkp-k')) e.preventDefault(); });
+        pad.addEventListener('click', (e) => { const b = e.target.closest('.lkp-k'); if (b) press(b.dataset.k); });
+        alt.onclick = () => {
+            const on = !letters(); ov.classList.toggle('lkp-letters', on);
+            pw.setAttribute('inputmode', on ? 'text' : 'none'); if (on) setTimeout(() => pw.focus(), 30);
+        };
+        document.addEventListener('keydown', (e) => {
+            if (!shown() || letters() || e.ctrlKey || e.metaKey || e.altKey) return;
+            if (e.key.length === 1 && e.key !== ' ') { press(e.key); e.preventDefault(); }
+            else if (e.key === 'Backspace') { press('b'); e.preventDefault(); }
+            else if (e.key === 'Enter') { press('ok'); e.preventDefault(); }
+        }, true);
+        // เปิดหน้าจอล็อกใหม่ → กลับโหมดแป้น + ล้างจุด | ใส่รหัสผิด → จุดสั่น (โค้ดเดิมล้างช่องรหัสให้เอง)
+        new MutationObserver(() => { if (shown()) { ov.classList.remove('lkp-letters'); pw.setAttribute('inputmode', 'none'); draw(); } }).observe(ov, { attributes: true, attributeFilter: ['style'] });
+        new MutationObserver(() => {
+            draw();
+            if (err.textContent.trim()) { dots.classList.remove('shake'); void dots.offsetWidth; dots.classList.add('shake'); }
+        }).observe(err, { childList: true, characterData: true, subtree: true });
+        draw(); return true;
+    }
+    if (!build()) { let n = 0; const iv = setInterval(() => { if (build() || ++n > 40) clearInterval(iv); }, 250); }
+})();
+// ===== จบ LOCK-PAD =====
 // ===== LG-RETURN-CHECK: หลังคืนแท็ก → ซิงก์ชีตทันที + ตรวจว่าชีตลบแถวจริงหรือไม่ + เตือนถ้า Google Script ยังเป็นเวอร์ชันเก่า =====
 // After a tag return: re-sync from the sheet, verify the rows were really removed, and warn if the deployed Google Script is stale.
 // วางแพตช์นี้ต่อจากแพตช์ "คืนแท็ก" (เหนือบรรทัดเดิม) — ลบแพตช์นี้ออก = กลับเป็นเหมือนเดิม
