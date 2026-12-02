@@ -47665,6 +47665,124 @@ ${R}.cd .b.ic,${R}.cd .b.g,${R}.cd .b.x{background:#f1edff!important;box-shadow:
     if (!build()) { let n = 0; const iv = setInterval(() => { if (build() || ++n > 40) clearInterval(iv); }, 250); }
 })();
 // ===== จบ LOGIN-PAD =====
+(function () {
+    if (window.__lgSplitDay) return; window.__lgSplitDay = true;
+    const up = (s) => String(s == null ? '' : s).trim().toUpperCase();
+    const kOf = (p) => up(p.WO) + '|' + up(p.partNo);
+    const same = (a, b) => a === b || (a && b && a.id != null && b.id != null && String(a.id) === String(b.id));
+    const pad = (n) => String(n).padStart(2, '0');
+    const dayOf = (t) => { const d = new Date(t); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+    function ms(v) {
+        if (!v) return null;
+        if (v instanceof Date) return isNaN(v) ? null : v.getTime();
+        const s = String(v).trim(), t = new Date(s).getTime();
+        if (!isNaN(t) && /^\d{4}-\d{2}-\d{2}/.test(s)) return t;
+        const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[ ,T]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+        if (m) { let y = +m[3]; if (y > 2400) y -= 543; return new Date(y, +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)).getTime(); }
+        return isNaN(t) ? null : t;
+    }
+    const planDay = (p) => (typeof lgPlanDateOf === 'function' ? lgPlanDateOf(p) : String(p.planDate || '').slice(0, 10));
+    const last = (a) => (a && a.length ? a[a.length - 1] : null);
+ 
+    let C = null, CT = 0;
+    function ctx() {
+        const P = db.lgPlan || [], S = db.lgScanLog || [], R = db.lgReceiveLog || [], now = Date.now();
+        if (C && now - CT < 1500 && C.n[0] === P.length && C.n[1] === S.length && C.n[2] === R.length && C.l[0] === last(P) && C.l[1] === last(S) && C.l[2] === last(R)) return C;
+        const sibs = new Map();
+        P.forEach((p, i) => { if (p && !p.planCancelledAt) { const k = kOf(p); let a = sibs.get(k); if (!a) sibs.set(k, a = []); a.push({ p, i }); } });
+        sibs.forEach((a) => {
+            if (a.length < 2) return;
+            a.sort((x, y) => {
+                const dx = planDay(x.p), dy = planDay(y.p);
+                if (dx !== dy) return dx < dy ? -1 : 1;
+                const sx = parseFloat(x.p.sortOrder), sy = parseFloat(y.p.sortOrder);
+                return (isNaN(sx) ? x.i / 1e6 : sx) - (isNaN(sy) ? y.i / 1e6 : sy) || x.i - y.i;
+            });
+        });
+        const dm = (arr, tf, qf) => {
+            const m = new Map();
+            arr.forEach((r) => {
+                const k = kOf(r); if (!sibs.has(k) || sibs.get(k).length < 2) return;
+                const t = ms(r[tf]); if (!t) return;
+                let d = m.get(k); if (!d) m.set(k, d = new Map());
+                const dd = dayOf(t); d.set(dd, (d.get(dd) || 0) + (parseFloat(r[qf]) || 0));
+            });
+            return m;
+        };
+        C = { n: [P.length, S.length, R.length], l: [last(P), last(S), last(R)], sibs, S: dm(S, 'scannedAt', 'rackQty'), R: dm(R, 'receivedAt', 'qty'), memo: new Map() };
+        CT = now; return C;
+    }
+    // แบ่งยอดรวม (total) ให้แต่ละแถวแพลนของ WO+พาร์ทเดียวกัน: ยอดที่ยิงวันไหน -> แถวของวันนั้นก่อน (ไม่เกินแพลน) ส่วนที่เหลือเติมแถววันเก่าสุดก่อน แถวสุดท้ายรับส่วนเกิน
+    function alloc(sb, days, total) {
+        const avail = new Map(); if (days) days.forEach((v, k) => avail.set(k, v));
+        const A = sb.map(() => 0);
+        sb.forEach((x, i) => {
+            const d = planDay(x.p), o = parseFloat(x.p.orderQty) || 0, av = avail.get(d) || 0;
+            const t = Math.min(o, av); if (t > 0) { A[i] += t; avail.set(d, av - t); }
+        });
+        let pool = Math.max(0, (parseFloat(total) || 0) - A.reduce((a, b) => a + b, 0));
+        sb.forEach((x, n) => {
+            const o = parseFloat(x.p.orderQty) || 0;
+            const g = (n === sb.length - 1) ? pool : Math.min(Math.max(0, o - A[n]), pool);
+            A[n] += g; pool -= g;
+        });
+        return A;
+    }
+    function share(plan, series, total) {
+        try {
+            if (!plan || plan.planCancelledAt) return total;
+            const c = ctx(), k = kOf(plan), sb = c.sibs.get(k);
+            if (!sb || sb.length < 2) return total;
+            const mk = series + '|' + k + '|' + total;
+            let A = c.memo.get(mk);
+            if (!A) { A = alloc(sb, (series === 'S' ? c.S : c.R).get(k), total); c.memo.set(mk, A); }
+            for (let n = 0; n < sb.length; n++) if (same(sb[n].p, plan)) return A[n];
+        } catch (e) { }
+        return total;
+    }
+    // ยึดชื่อฟังก์ชัน (ถ้าบล็อกเดิมถูกโหลดทีหลัง จะเก็บไว้เป็นตัวสำรอง ไม่ทับของใหม่)
+    function lock(name, fn) {
+        let orig = window[name];
+        try { Object.defineProperty(window, name, { configurable: true, get: () => fn, set: (v) => { orig = v; } }); } catch (e) { window[name] = fn; }
+        return () => orig;
+    }
+    const origShare = lock('lgSplitShare', function (plan, total, ix) {
+        if (arguments.length >= 3) return share(plan, 'S', total);   // เรียกจาก computeLGMatchStatus (ยอดสแกนออก)
+        return share(plan, 'S', total);
+    });
+    lock('lgSplitE', function (plan, e) {
+        if (!e) return e;
+        const out = share(plan, 'S', e.out), inn = share(plan, 'R', e.inn);
+        if (out === e.out && inn === e.inn) return e;
+        const tr = Math.max(0, Math.min(e.transit, out - inn));
+        return Object.assign({}, e, { out, inn, transit: tr, tDocs: tr > 0 ? e.tDocs : [], lastOut: out > 0 ? e.lastOut : null, lastIn: inn > 0 ? e.lastIn : null });
+    });
+ 
+    // คอลัมน์ "เคลื่อนไหวล่าสุด": แถวที่ WO+พาร์ทซ้ำคนละวัน และยอดของแถวนี้เป็น 0 (ยอดไปอยู่แถววันอื่น) → ไม่โชว์เวลาของแถวอื่น
+    let busy = false, tm = 0;
+    function fixLast() {
+        if (busy) return; busy = true;
+        try {
+            const c = ctx();
+            document.querySelectorAll('#view-dash-lg table.lgd-t tbody tr').forEach((tr) => {
+                const wo = tr.querySelector('.lgd-wo'), pn = tr.querySelector('.lgd-pn'), cell = tr.lastElementChild;
+                if (!wo || !cell || cell.classList.contains('lgr-lst')) return;
+                const sb = c.sibs.get(up(wo.textContent) + '|' + up(pn ? pn.textContent.split(' · ')[0] : ''));
+                if (!sb || sb.length < 2 || cell.textContent.trim() === '-') return;
+                cell.textContent = '-';
+            });
+        } catch (e) { }
+        busy = false;
+    }
+    function hook() {
+        const root = document.getElementById('view-dash-lg');
+        if (!root) return false;
+        new MutationObserver(() => { clearTimeout(tm); tm = setTimeout(fixLast, 80); }).observe(root, { childList: true, subtree: true });
+        fixLast(); return true;
+    }
+    if (!hook()) { let n = 0; const iv = setInterval(() => { if (hook() || ++n > 120) clearInterval(iv); }, 500); }
+})();
+// ===== จบ LG-SPLIT-DAY =====
 // ===== LG-RETURN-CHECK: หลังคืนแท็ก → ซิงก์ชีตทันที + ตรวจว่าชีตลบแถวจริงหรือไม่ + เตือนถ้า Google Script ยังเป็นเวอร์ชันเก่า =====
 // After a tag return: re-sync from the sheet, verify the rows were really removed, and warn if the deployed Google Script is stale.
 // วางแพตช์นี้ต่อจากแพตช์ "คืนแท็ก" (เหนือบรรทัดเดิม) — ลบแพตช์นี้ออก = กลับเป็นเหมือนเดิม
