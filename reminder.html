@@ -46,6 +46,24 @@ input:focus{border-color:#c8102e}
 .spin{width:18px;height:18px;border:3px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:s .7s linear infinite;display:inline-block}@keyframes s{to{transform:rotate(360deg)}}
 .chk{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px;color:#475569;font-weight:600}.chk input{width:20px;height:20px;accent-color:#c8102e}
 .hide{display:none!important}
+.ov{position:fixed;inset:0;background:rgba(15,23,42,.55);backdrop-filter:blur(3px);z-index:100;display:flex;align-items:center;justify-content:center;padding:14px}
+.dl{width:min(520px,100%);background:#fff;border-radius:26px;overflow:hidden;box-shadow:0 30px 80px rgba(15,23,42,.4);animation:dIn .25s ease-out}
+@keyframes dIn{from{transform:translateY(14px) scale(.97);opacity:0}}
+.dh{background:linear-gradient(135deg,#e11d48,#fb7185);color:#fff;padding:22px 24px;display:flex;gap:16px;align-items:center;position:relative;overflow:hidden}
+.dh.ok{background:linear-gradient(135deg,#059669,#14b8a6)}
+.dh:after{content:"";position:absolute;right:-40px;top:-60px;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.28),transparent 70%)}
+.di{width:56px;height:56px;border-radius:18px;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:1.7rem;flex:none;position:relative;z-index:1}
+.dh.busy .di{animation:dP 1.5s ease-out infinite}.dh.busy .di i{animation:dS .7s ease-in-out infinite}.dh.ok .di{animation:dO .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes dP{0%{box-shadow:0 0 0 0 rgba(255,255,255,.55)}100%{box-shadow:0 0 0 16px rgba(255,255,255,0)}}@keyframes dS{0%,100%{transform:rotate(0)}25%{transform:rotate(-9deg)}75%{transform:rotate(9deg)}}@keyframes dO{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+.dh .tx{position:relative;z-index:1;min-width:0}.dh h3{font-size:1.15rem;font-weight:800}.dh small{display:block;opacity:.93;font-size:.9rem;margin-top:2px}
+.dbar{height:4px;background:#ffe4e6;position:relative;overflow:hidden}.dbar:after{content:"";position:absolute;top:0;bottom:0;width:38%;background:linear-gradient(90deg,transparent,#e11d48,#fb7185,transparent);animation:dR 1.2s ease-in-out infinite}
+@keyframes dR{from{left:-40%}to{left:100%}}.dbar.ok:after{left:0;width:100%;background:#10b981;animation:dK 1.4s linear forwards}@keyframes dK{from{width:100%}to{width:0}}
+.db{padding:18px 22px 6px}.dc{border:1px solid #e2e8f0;border-radius:16px;padding:14px 16px;background:#f8fafc}
+.dc .n{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.dc .n b{font-size:1.05rem;word-break:break-word}.dc .chip{border-radius:99px;padding:2px 10px;font-size:.78rem;font-weight:700}
+.dc .kv{display:flex;gap:8px 20px;flex-wrap:wrap;margin-top:10px}.dc .kv small{display:block;color:#94a3b8;font-size:.74rem}.dc .kv b{font-size:.95rem;word-break:break-word}
+.da{display:flex;gap:10px;justify-content:flex-end;padding:16px 22px 20px}.da button{border:0;border-radius:14px;padding:12px 20px;font-size:.98rem;font-weight:700;cursor:pointer}
+.da .y{background:linear-gradient(135deg,#e11d48,#f43f5e);color:#fff;box-shadow:0 8px 20px rgba(225,29,72,.35)}.da .n2{background:#f1f5f9;color:#475569}
+.derr{color:#be123c;font-size:.95rem;word-break:break-word}
 </style>
 </head>
 <body>
@@ -96,7 +114,7 @@ const TX = {
     hint: 'ไม่ใส่เวลา = ถือเป็น 08:00 · ระบบจะเด้งเตือนตอนคุณเปิดระบบ Stock', save: 'บันทึก', saveEdit: 'บันทึกการแก้ไข', cancel: 'ยกเลิกการแก้ไข', mine: 'รายการของฉัน',
     today: 'วันนี้', tom: 'พรุ่งนี้', in7: 'อีก 7 วัน', c_am: 'เช้าวันนั้น 08:00', c_d1: '1 วันก่อน', c_h2: '2 ชม.ก่อน', c_h1: '1 ชม.ก่อน', c_m15: '15 นาทีก่อน', c_at: 'ตอนถึงเวลา',
     saved: 'บันทึกแล้ว — เด้งเข้าปฏิทินในระบบแล้ว ✓', empty: 'ยังไม่มีรายการ', late: 'เลยกำหนด (ยังไม่เสร็จ)', up: 'วันที่ใกล้ถึง', past: 'ผ่านมาแล้ว', done: 'เสร็จแล้ว', undo: 'ยกเลิกเสร็จ', editb: 'แก้ไข', del: 'ลบ',
-    delq: 'ลบรายการนี้?', allday: 'ทั้งวัน', needT: 'กรุณาใส่ชื่อ/หัวข้อ', needD: 'กรุณาเลือกวันที่', sending: 'กำลังส่ง…', oldGs: 'ระบบหลังบ้านยังเป็นเวอร์ชันเก่า — แจ้งผู้ดูแลให้วางโค้ด REMINDER-V2 แล้ว Deploy', net: 'เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง', badResp: 'เซิร์ฟเวอร์ตอบกลับผิดรูปแบบ (ตรวจว่า Deploy เวอร์ชันล่าสุดแล้ว)', timeout: 'เซิร์ฟเวอร์ไม่ตอบกลับเกิน 30 วินาที กรุณาลองใหม่อีกครั้ง', timeoutSave: 'เซิร์ฟเวอร์ไม่ตอบกลับเกิน 30 วินาที — ดูในรายการด้านล่างก่อนว่าบันทึกไปแล้วหรือยัง ก่อนกดบันทึกซ้ำ', deleted: 'ลบแล้ว', loading: 'กำลังโหลด…', needLogin: 'กรุณาใส่ชื่อผู้ใช้และรหัสผ่าน' },
+    delq: 'ลบรายการนี้?', askT: 'ยืนยันการลบ?', askS: 'ต้องการลบเตือนความจำนี้ใช่หรือไม่', yes: 'ใช่, ลบเลย!', no: 'ยกเลิก', busyT: 'กำลังลบ...', busyN: 'กรุณารอสักครู่ ห้ามปิดหน้านี้', okT: 'ลบเรียบร้อย!', okS: 'ลบเตือนความจำแล้ว', errT: 'ลบไม่สำเร็จ', close: 'ปิด', allday: 'ทั้งวัน', needT: 'กรุณาใส่ชื่อ/หัวข้อ', needD: 'กรุณาเลือกวันที่', sending: 'กำลังส่ง…', oldGs: 'ระบบหลังบ้านยังเป็นเวอร์ชันเก่า — แจ้งผู้ดูแลให้วางโค้ด REMINDER-V2 แล้ว Deploy', net: 'เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง', badResp: 'เซิร์ฟเวอร์ตอบกลับผิดรูปแบบ (ตรวจว่า Deploy เวอร์ชันล่าสุดแล้ว)', timeout: 'เซิร์ฟเวอร์ไม่ตอบกลับเกิน 30 วินาที กรุณาลองใหม่อีกครั้ง', timeoutSave: 'เซิร์ฟเวอร์ไม่ตอบกลับเกิน 30 วินาที — ดูในรายการด้านล่างก่อนว่าบันทึกไปแล้วหรือยัง ก่อนกดบันทึกซ้ำ', deleted: 'ลบแล้ว', loading: 'กำลังโหลด…', needLogin: 'กรุณาใส่ชื่อผู้ใช้และรหัสผ่าน' },
   en: { title: 'Reminders', sub: 'Customer deliveries / meetings · private to you', login: 'Log in', user: 'Username', pass: 'Password', remember: 'Remember me on this device', enter: 'Log in',
     loginHint: 'Use your normal Stock system username and password · entries are visible only to you and appear in the system\'s "Reminders" menu right away', logout: 'Log out',
     add: 'Add reminder', edit: 'Edit reminder', ship: 'Delivery', meet: 'Meeting', other: 'Other', cust: 'Customer *', topic: 'Meeting topic *', ttl: 'Title *',
@@ -104,7 +122,7 @@ const TX = {
     hint: 'No time = 08:00 · the Stock system alerts you when you open it', save: 'Save', saveEdit: 'Save changes', cancel: 'Cancel edit', mine: 'My reminders',
     today: 'Today', tom: 'Tomorrow', in7: 'In 7 days', c_am: '08:00 that morning', c_d1: '1 day before', c_h2: '2 h before', c_h1: '1 h before', c_m15: '15 min before', c_at: 'At the time',
     saved: 'Saved — now in the system calendar ✓', empty: 'Nothing yet', late: 'Overdue', up: 'Upcoming', past: 'Past', done: 'Done', undo: 'Undo', editb: 'Edit', del: 'Delete',
-    delq: 'Delete this reminder?', allday: 'All day', needT: 'Please enter a name / topic', needD: 'Please pick a date', sending: 'Sending…', oldGs: 'Backend is outdated - ask the admin to paste REMINDER-V2 and Deploy', net: 'Cannot connect, please try again', badResp: 'Bad server response (make sure the latest version is deployed)', timeout: 'Server did not respond within 30 s, please try again', timeoutSave: 'Server did not respond within 30 s - check the list below before saving again', deleted: 'Deleted', loading: 'Loading…', needLogin: 'Please enter username and password' }
+    delq: 'Delete this reminder?', askT: 'Confirm deletion?', askS: 'Do you want to delete this reminder?', yes: 'Yes, delete', no: 'Cancel', busyT: 'Deleting...', busyN: 'Please wait, do not close this page', okT: 'Deleted!', okS: 'The reminder has been deleted', errT: 'Delete failed', close: 'Close', allday: 'All day', needT: 'Please enter a name / topic', needD: 'Please pick a date', sending: 'Sending…', oldGs: 'Backend is outdated - ask the admin to paste REMINDER-V2 and Deploy', net: 'Cannot connect, please try again', badResp: 'Bad server response (make sure the latest version is deployed)', timeout: 'Server did not respond within 30 s, please try again', timeoutSave: 'Server did not respond within 30 s - check the list below before saving again', deleted: 'Deleted', loading: 'Loading…', needLogin: 'Please enter username and password' }
 };
 let lang = (localStorage.getItem('rem_lang') || (/^th/i.test(navigator.language) ? 'th' : 'en'));
 const t = (k) => TX[lang][k] || k;
@@ -223,10 +241,36 @@ $('list').addEventListener('click', async (e) => {
   if (b.dataset.a === 'e') { form = Object.assign({}, r); renderForm(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
   try {
     if (b.dataset.a === 'd') { await call('remSave', Object.assign({}, r, { done: !r.done })); }
-    else if (b.dataset.a === 'x') { if (!confirm(t('delq') + '\n' + r.title)) return; await call('remDelete', { id: r.id }); toast(t('deleted')); }
+    else if (b.dataset.a === 'x') { await deleteFlow(r); return; }
     await loadList();
   } catch (err) { toast(err.message); }
 });
+
+// ---------- ป็อบอัพลบ (ดีไซน์เดียวกับระบบ Stock: ยืนยัน → กำลังลบ → ลบเรียบร้อย) ----------
+function deleteFlow(r) {
+  return new Promise((resolve) => {
+    const c = TYPES[r.type] || TYPES.other, ov = document.createElement('div'); ov.className = 'ov';
+    const hd = (cls, ic, ti, su) => '<div class="dh ' + cls + '"><div class="di"><i class="bi bi-' + ic + '"></i></div><div class="tx"><h3>' + esc(ti) + '</h3><small>' + esc(su) + '</small></div></div>';
+    const card = '<div class="dc"><div class="n"><span class="chip" style="background:' + c[1] + ';color:' + c[0] + '"><i class="bi ' + c[2] + '"></i> ' + esc(t(r.type)) + '</span><b>' + esc(r.title) + '</b></div><div class="kv"><div><small>' + esc(t('date').replace(' *', '')) + '</small><b>' + esc(dlabel(r.date)) + '</b></div><div><small>' + esc(t('time')) + '</small><b>' + esc(r.time || t('allday')) + '</b></div>' + (r.place ? '<div><small>' + esc(t('place').split(' (')[0]) + '</small><b>' + esc(r.place) + '</b></div>' : '') + '</div></div>';
+    const show = (h) => { ov.innerHTML = '<div class="dl">' + h + '</div>'; };
+    const end = () => { ov.remove(); resolve(); };
+    show(hd('', 'trash3-fill', t('askT'), t('askS')) + '<div class="db">' + card + '</div><div class="da"><button class="n2" data-k="n">' + esc(t('no')) + '</button><button class="y" data-k="y"><i class="bi bi-trash3-fill"></i> ' + esc(t('yes')) + '</button></div>');
+    ov.addEventListener('click', async (e) => {
+      const k = e.target.closest('[data-k]');
+      if (e.target === ov || (k && k.dataset.k === 'n')) { end(); return; }
+      if (!k || k.dataset.k !== 'y') return;
+      show(hd('busy', 'trash3-fill', t('busyT'), r.title) + '<div class="dbar"></div><div class="db" style="text-align:center;color:#94a3b8;font-size:.86rem;padding-bottom:18px">' + esc(t('busyN')) + '</div>');
+      try {
+        await call('remDelete', { id: r.id });
+        show(hd('ok', 'check-lg', t('okT'), t('okS')) + '<div class="dbar ok"></div>');
+        setTimeout(async () => { end(); await loadList(); }, 1400);
+      } catch (err) {
+        show(hd('', 'exclamation-octagon-fill', t('errT'), r.title) + '<div class="db"><div class="derr">' + esc(err.message) + '</div></div><div class="da"><button class="n2" data-k="n">' + esc(t('close')) + '</button></div>');
+      }
+    });
+    document.body.appendChild(ov);
+  });
+}
 
 // ---------- เริ่มต้น ----------
 applyLang();
