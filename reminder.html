@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>เตือนความจำ · ATECH</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<style>
+*{box-sizing:border-box;margin:0}
+body{font-family:'Sarabun',system-ui,sans-serif;background:#f0f2f7;color:#0f172a;min-height:100vh;-webkit-text-size-adjust:100%}
+button,input{font-family:inherit}
+.wrap{max-width:560px;margin:0 auto;padding:14px 14px 90px}
+.top{display:flex;align-items:center;gap:10px;margin:6px 0 14px}
+.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,#dc2626,#c8102e);color:#fff;display:flex;align-items:center;justify-content:center;font-size:21px;box-shadow:0 8px 18px rgba(200,16,46,.28)}
+.top h1{font-size:19px;font-weight:800;line-height:1.15}.top small{display:block;font-size:12px;color:#64748b;font-weight:600}
+.sp{flex:1}
+.pill{border:0;background:#fff;border-radius:999px;padding:7px 13px;font-size:12.5px;font-weight:700;color:#475569;box-shadow:0 1px 3px rgba(15,23,42,.12);cursor:pointer}
+.card{background:#fff;border-radius:22px;padding:18px;box-shadow:0 1px 3px rgba(15,23,42,.06);margin-bottom:14px}
+h2{font-size:17px;font-weight:800;margin-bottom:12px}
+label{display:block;font-size:13px;font-weight:700;color:#475569;margin:12px 0 5px}
+input{width:100%;border:1.5px solid #dbe3ee;border-radius:13px;padding:11px 13px;font-size:16px;outline:0;background:#fff;color:#0f172a}
+input:focus{border-color:#c8102e}
+.seg{display:flex;gap:8px}.seg button{flex:1;border:1.5px solid #e2e8f0;border-radius:13px;background:#fff;padding:11px 4px;font-weight:700;font-size:14px;color:#64748b;cursor:pointer}
+.seg button.on{border-color:var(--c);background:var(--b);color:var(--c)}
+.r2{display:grid;grid-template-columns:1.2fr 1fr;gap:10px}.r2>div{min-width:0}
+.chips{display:flex;flex-wrap:wrap;gap:7px}.chips button{border:1.5px solid #e2e8f0;border-radius:999px;background:#fff;padding:7px 13px;font-size:13px;font-weight:600;color:#475569;cursor:pointer}
+.chips button.on{border-color:#c8102e;background:#fff1f2;color:#c8102e}
+.hint{font-size:12px;color:#94a3b8;margin-top:5px}
+.go{width:100%;height:52px;border:0;border-radius:16px;margin-top:16px;background:linear-gradient(135deg,#dc2626,#c8102e);color:#fff;font-size:17px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 10px 22px rgba(200,16,46,.3);cursor:pointer}
+.go:disabled{opacity:.6;cursor:wait}.go.sec{background:#f1f5f9;color:#475569;box-shadow:none;height:44px;font-size:14px;margin-top:8px}
+.msg{margin-top:12px;padding:11px 13px;border-radius:12px;font-size:13.5px;font-weight:700;display:none}
+.msg.e{display:block;background:#fef2f2;color:#b91c1c}.msg.ok{display:block;background:#ecfdf5;color:#047857}
+.me{display:flex;align-items:center;gap:8px;font-size:13px;color:#047857;font-weight:700;background:#ecfdf5;border-radius:999px;padding:5px 12px}
+.sec{font-size:12px;font-weight:800;color:#94a3b8;letter-spacing:.3px;margin:14px 0 2px}.sec.late{color:#c8102e}
+.it{display:flex;gap:11px;padding:11px 0;border-top:1px solid #f1f5f9;align-items:flex-start}.it.dn{opacity:.5}.it.dn .tt{text-decoration:line-through}
+.ic{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:18px;flex:none}
+.bd{flex:1;min-width:0}.tt{font-weight:700;font-size:15px;word-break:break-word}.sb{font-size:12.5px;color:#64748b;margin-top:1px;word-break:break-word}
+.tm{text-align:right;flex:none;font-weight:800;font-size:15px}.tm small{display:block;font-size:11px;font-weight:700;color:#2563eb}
+.ac{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}.ac button{border:0;border-radius:9px;padding:5px 11px;font-size:12px;font-weight:700;background:#f1f5f9;color:#475569;cursor:pointer}
+.ac .g{background:#dcfce7;color:#16a34a}.ac .r{background:#fee2e2;color:#dc2626}
+.em{padding:20px 6px;text-align:center;color:#94a3b8;font-size:14px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#0f172a;color:#fff;border-radius:14px;padding:12px 18px;font-weight:700;font-size:14px;box-shadow:0 12px 30px rgba(0,0,0,.35);z-index:50;max-width:92vw;text-align:center}
+.spin{width:18px;height:18px;border:3px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:s .7s linear infinite;display:inline-block}@keyframes s{to{transform:rotate(360deg)}}
+.chk{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px;color:#475569;font-weight:600}.chk input{width:20px;height:20px;accent-color:#c8102e}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><div class="logo"><i class="bi bi-calendar-check-fill"></i></div><div><h1 data-t="title"></h1><small data-t="sub"></small></div><span class="sp"></span><button class="pill" id="lang"></button></div>
+
+  <!-- เข้าสู่ระบบ -->
+  <div id="vLogin" class="card">
+    <h2 data-t="login"></h2>
+    <label data-t="user"></label><input id="u" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
+    <label data-t="pass"></label><input id="p" type="password" autocomplete="current-password">
+    <label class="chk"><input type="checkbox" id="rm"> <span data-t="remember"></span></label>
+    <button class="go" id="goLogin"><i class="bi bi-box-arrow-in-right"></i><span data-t="enter"></span></button>
+    <div class="msg" id="mLogin"></div>
+    <div class="hint" data-t="loginHint"></div>
+  </div>
+
+  <!-- ใช้งาน -->
+  <div id="vMain" class="hide">
+    <div class="top" style="margin-top:0"><span class="me"><i class="bi bi-lock-fill"></i><span id="who"></span></span><span class="sp"></span><button class="pill" id="out"><i class="bi bi-box-arrow-right"></i> <span data-t="logout"></span></button></div>
+    <div class="card" id="fCard">
+      <h2 id="fTitle"></h2>
+      <div class="seg" id="seg"></div>
+      <label id="lTitle"></label><input id="fT" maxlength="120" autocomplete="off">
+      <div class="r2"><div><label data-t="date"></label><input id="fD" type="date"></div><div><label data-t="time"></label><input id="fH" type="time"></div></div>
+      <div class="chips" id="dq" style="margin-top:8px"></div>
+      <label data-t="place"></label><input id="fP" maxlength="120" autocomplete="off">
+      <label data-t="note"></label><input id="fN" maxlength="300" autocomplete="off">
+      <label data-t="remind"></label><div class="chips" id="rc"></div>
+      <div class="hint" data-t="hint"></div>
+      <button class="go" id="goSave"><span class="spin hide" id="spin"></span><i class="bi bi-check2-circle" id="saveIc"></i><span id="saveTxt"></span></button>
+      <button class="go sec hide" id="goCancel"></button>
+      <div class="msg" id="mSave"></div>
+    </div>
+    <div class="card"><h2 data-t="mine"></h2><div id="list"></div></div>
+  </div>
+</div>
+<div id="toast" class="toast hide"></div>
+<script>
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwGyMVpDNyn6A2bAEoyrnTZF4rkJYihNTJI9BsrJwoGcpnhgIJrqZssi0yK0g-yyjvp/exec';   // เหมือนในระบบหลักและหน้าจองรถ
+const TYPES = { ship: ['#c8102e', '#fee2e2', 'bi-truck'], meet: ['#2563eb', '#dbeafe', 'bi-people-fill'], other: ['#d97706', '#fef3c7', 'bi-bell-fill'] };
+const CODES = ['am', 'd1', 'h2', 'h1', 'm15', 'at'];
+const TX = {
+  th: { title: 'เตือนความจำ', sub: 'ส่งงานลูกค้า / ประชุม · เห็นเฉพาะคุณ', login: 'เข้าสู่ระบบ', user: 'ชื่อผู้ใช้', pass: 'รหัสผ่าน', remember: 'จำฉันไว้ในเครื่องนี้', enter: 'เข้าสู่ระบบ',
+    loginHint: 'ใช้ชื่อผู้ใช้และรหัสผ่านเดียวกับระบบ Stock · ข้อมูลที่บันทึกจะเห็นเฉพาะคุณ และไปอยู่ในเมนู "เตือนความจำ" ของระบบทันที', logout: 'ออก',
+    add: 'เพิ่มเตือนความจำ', edit: 'แก้ไขเตือนความจำ', ship: 'ส่งงาน', meet: 'ประชุม', other: 'อื่นๆ', cust: 'ชื่อลูกค้า *', topic: 'หัวข้อประชุม *', ttl: 'หัวข้อ *',
+    date: 'วันที่ *', time: 'เวลา', place: 'สถานที่ (เช่น Plant 2 · รถ 6 ล้อ / ห้องประชุม 2)', note: 'หมายเหตุ', remind: 'เตือนล่วงหน้า (เลือกได้หลายอัน)',
+    hint: 'ไม่ใส่เวลา = ถือเป็น 08:00 · ระบบจะเด้งเตือนตอนคุณเปิดระบบ Stock', save: 'บันทึก', saveEdit: 'บันทึกการแก้ไข', cancel: 'ยกเลิกการแก้ไข', mine: 'รายการของฉัน',
+    today: 'วันนี้', tom: 'พรุ่งนี้', in7: 'อีก 7 วัน', c_am: 'เช้าวันนั้น 08:00', c_d1: '1 วันก่อน', c_h2: '2 ชม.ก่อน', c_h1: '1 ชม.ก่อน', c_m15: '15 นาทีก่อน', c_at: 'ตอนถึงเวลา',
+    saved: 'บันทึกแล้ว — เด้งเข้าปฏิทินในระบบแล้ว ✓', empty: 'ยังไม่มีรายการ', late: 'เลยกำหนด (ยังไม่เสร็จ)', up: 'วันที่ใกล้ถึง', past: 'ผ่านมาแล้ว', done: 'เสร็จแล้ว', undo: 'ยกเลิกเสร็จ', editb: 'แก้ไข', del: 'ลบ',
+    delq: 'ลบรายการนี้?', allday: 'ทั้งวัน', needT: 'กรุณาใส่ชื่อ/หัวข้อ', needD: 'กรุณาเลือกวันที่', sending: 'กำลังส่ง…', oldGs: 'ระบบหลังบ้านยังเป็นเวอร์ชันเก่า — แจ้งผู้ดูแลให้วางโค้ด REMINDER-V2 แล้ว Deploy', net: 'เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง', deleted: 'ลบแล้ว', loading: 'กำลังโหลด…', needLogin: 'กรุณาใส่ชื่อผู้ใช้และรหัสผ่าน' },
+  en: { title: 'Reminders', sub: 'Customer deliveries / meetings · private to you', login: 'Log in', user: 'Username', pass: 'Password', remember: 'Remember me on this device', enter: 'Log in',
+    loginHint: 'Use your normal Stock system username and password · entries are visible only to you and appear in the system\'s "Reminders" menu right away', logout: 'Log out',
+    add: 'Add reminder', edit: 'Edit reminder', ship: 'Delivery', meet: 'Meeting', other: 'Other', cust: 'Customer *', topic: 'Meeting topic *', ttl: 'Title *',
+    date: 'Date *', time: 'Time', place: 'Place (e.g. Plant 2 · 6-wheel truck / Meeting room 2)', note: 'Note', remind: 'Remind me (pick several)',
+    hint: 'No time = 08:00 · the Stock system alerts you when you open it', save: 'Save', saveEdit: 'Save changes', cancel: 'Cancel edit', mine: 'My reminders',
+    today: 'Today', tom: 'Tomorrow', in7: 'In 7 days', c_am: '08:00 that morning', c_d1: '1 day before', c_h2: '2 h before', c_h1: '1 h before', c_m15: '15 min before', c_at: 'At the time',
+    saved: 'Saved — now in the system calendar ✓', empty: 'Nothing yet', late: 'Overdue', up: 'Upcoming', past: 'Past', done: 'Done', undo: 'Undo', editb: 'Edit', del: 'Delete',
+    delq: 'Delete this reminder?', allday: 'All day', needT: 'Please enter a name / topic', needD: 'Please pick a date', sending: 'Sending…', oldGs: 'Backend is outdated - ask the admin to paste REMINDER-V2 and Deploy', net: 'Cannot connect, please try again', deleted: 'Deleted', loading: 'Loading…', needLogin: 'Please enter username and password' }
+};
+let lang = (localStorage.getItem('rem_lang') || (/^th/i.test(navigator.language) ? 'th' : 'en'));
+const t = (k) => TX[lang][k] || k;
+const $ = (i) => document.getElementById(i);
+const pad = (n) => String(n).padStart(2, '0');
+const ymd = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let auth = null, list = [], form = null, busy = false;
+
+async function api(action, payload) {
+  let res;
+  try { res = await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: action, payload: payload }) }); }
+  catch (e) { throw new Error(t('net')); }
+  let j; try { j = JSON.parse(await res.text()); } catch (e) { throw new Error(t('net')); }
+  if (!j || j.status === 'error') { const m = (j && j.message) || t('net'); throw new Error(/Invalid action|unknown/i.test(m) ? t('oldGs') : m); }
+  return j;
+}
+const call = (a, p) => api(a, Object.assign({ u: auth.u, p: auth.p }, p || {}));
+function showMsg(id, cls, txt) { const e = $(id); e.className = 'msg' + (cls ? ' ' + cls : ''); e.textContent = txt || ''; }
+function toast(txt) { const e = $('toast'); e.textContent = txt; e.classList.remove('hide'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.add('hide'), 2600); }
+
+function applyLang() {
+  document.documentElement.lang = lang; $('lang').textContent = lang === 'th' ? 'EN' : 'ไทย';
+  document.querySelectorAll('[data-t]').forEach((e) => { e.textContent = t(e.dataset.t); });
+  $('goCancel').textContent = t('cancel'); document.title = t('title') + ' · ATECH';
+  if (!$('vMain').classList.contains('hide')) { renderForm(); renderList(); }
+}
+$('lang').onclick = () => { lang = lang === 'th' ? 'en' : 'th'; localStorage.setItem('rem_lang', lang); applyLang(); };
+
+// ---------- เข้าสู่ระบบ ----------
+function showMain() { $('vLogin').classList.add('hide'); $('vMain').classList.remove('hide'); $('who').textContent = auth.name || auth.u; newForm(); loadList(); }
+async function doLogin() {
+  if (busy) return;
+  const u = $('u').value.trim(), p = $('p').value.trim();
+  if (!u || !p) { showMsg('mLogin', 'e', t('needLogin')); return; }
+  busy = true; const g = $('goLogin'); g.disabled = true; g.innerHTML = '<span class="spin"></span>'; showMsg('mLogin', '', '');
+  try {
+    const r = await api('remAuth', { u: u, p: p });
+    auth = { u: r.username, p: p, name: r.fullname };
+    if ($('rm').checked) localStorage.setItem('rem_auth', JSON.stringify({ u: u, p: p })); else localStorage.removeItem('rem_auth');
+    showMain();
+  } catch (e) { showMsg('mLogin', 'e', e.message); }
+  busy = false; g.disabled = false; g.innerHTML = '<i class="bi bi-box-arrow-in-right"></i><span>' + esc(t('enter')) + '</span>';
+}
+$('goLogin').onclick = doLogin;
+['u', 'p'].forEach((i) => $(i).addEventListener('keydown', (e) => { if (e.key === 'Enter') doLogin(); }));
+$('out').onclick = () => { auth = null; list = []; localStorage.removeItem('rem_auth'); $('p').value = ''; $('vMain').classList.add('hide'); $('vLogin').classList.remove('hide'); };
+
+// ---------- ฟอร์ม ----------
+function newForm() { form = { id: '', type: 'ship', title: '', date: ymd(new Date()), time: '', place: '', note: '', remind: 'am,h1', done: false }; renderForm(); }
+function sync() { form.title = $('fT').value; form.date = $('fD').value; form.time = $('fH').value; form.place = $('fP').value; form.note = $('fN').value; }
+function renderForm() {
+  $('fTitle').textContent = form.id ? t('edit') : t('add');
+  $('seg').innerHTML = ['ship', 'meet', 'other'].map((k) => '<button type="button" data-ty="' + k + '" class="' + (form.type === k ? 'on' : '') + '" style="--c:' + TYPES[k][0] + ';--b:' + TYPES[k][1] + '"><i class="bi ' + TYPES[k][2] + '"></i> ' + esc(t(k)) + '</button>').join('');
+  $('lTitle').textContent = form.type === 'ship' ? t('cust') : form.type === 'meet' ? t('topic') : t('ttl');
+  $('fT').value = form.title; $('fD').value = form.date; $('fH').value = form.time; $('fP').value = form.place; $('fN').value = form.note;
+  const on = (form.remind || '').split(',');
+  $('rc').innerHTML = CODES.map((c) => '<button type="button" data-c="' + c + '" class="' + (on.indexOf(c) >= 0 ? 'on' : '') + '">' + esc(t('c_' + c)) + '</button>').join('');
+  const td = ymd(new Date());
+  $('dq').innerHTML = [[td, 'today'], [ymd(addDays(new Date(), 1)), 'tom'], [ymd(addDays(new Date(), 7)), 'in7']].map((x) => '<button type="button" data-q="' + x[0] + '" class="' + (form.date === x[0] ? 'on' : '') + '">' + esc(t(x[1])) + '</button>').join('');
+  $('saveTxt').textContent = form.id ? t('saveEdit') : t('save'); $('goCancel').classList.toggle('hide', !form.id);
+}
+$('seg').addEventListener('click', (e) => { const b = e.target.closest('[data-ty]'); if (b) { sync(); form.type = b.dataset.ty; renderForm(); } });
+$('rc').addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if (!b) return; sync(); const a = (form.remind || '').split(',').filter(Boolean), k = b.dataset.c; form.remind = (a.indexOf(k) >= 0 ? a.filter((z) => z !== k) : a.concat(k)).join(','); renderForm(); });
+$('dq').addEventListener('click', (e) => { const b = e.target.closest('[data-q]'); if (b) { sync(); form.date = b.dataset.q; renderForm(); } });
+$('goCancel').onclick = () => { showMsg('mSave', '', ''); newForm(); };
+$('goSave').onclick = async () => {
+  if (busy) return; sync();
+  if (!form.title.trim()) { showMsg('mSave', 'e', t('needT')); return; }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(form.date)) { showMsg('mSave', 'e', t('needD')); return; }
+  busy = true; const g = $('goSave'); g.disabled = true; $('spin').classList.remove('hide'); $('saveIc').classList.add('hide'); $('saveTxt').textContent = t('sending'); showMsg('mSave', '', '');
+  try {
+    await call('remSave', { id: form.id, type: form.type, title: form.title, date: form.date, time: form.time, place: form.place, note: form.note, remind: form.remind, done: !!form.done });
+    toast(t('saved')); newForm(); await loadList();
+  } catch (e) { showMsg('mSave', 'e', e.message); }
+  busy = false; g.disabled = false; $('spin').classList.add('hide'); $('saveIc').classList.remove('hide'); $('saveTxt').textContent = form.id ? t('saveEdit') : t('save');
+};
+
+// ---------- รายการของฉัน ----------
+async function loadList() {
+  $('list').innerHTML = '<div class="em">' + esc(t('loading')) + '</div>';
+  try { const r = await call('remList', { from: ymd(addDays(new Date(), -7)) }); list = r.reminders || []; renderList(); }
+  catch (e) { $('list').innerHTML = '<div class="msg e">' + esc(e.message) + '</div>'; }
+}
+function dlabel(s) { return new Date(s + 'T00:00:00').toLocaleDateString(lang === 'th' ? 'th-TH' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); }
+function itemHtml(r) {
+  const c = TYPES[r.type] || TYPES.other;
+  return '<div class="it ' + (r.done ? 'dn' : '') + '"><div class="ic" style="background:' + c[1] + ';color:' + c[0] + '"><i class="bi ' + c[2] + '"></i></div><div class="bd"><div class="tt">' + esc(r.title) + '</div>'
+    + (r.place ? '<div class="sb"><i class="bi bi-geo-alt"></i> ' + esc(r.place) + '</div>' : '') + (r.note ? '<div class="sb"><i class="bi bi-chat-left-text"></i> ' + esc(r.note) + '</div>' : '')
+    + '<div class="ac"><button class="' + (r.done ? '' : 'g') + '" data-a="d" data-id="' + esc(r.id) + '">' + esc(r.done ? t('undo') : t('done')) + '</button><button data-a="e" data-id="' + esc(r.id) + '">' + esc(t('editb')) + '</button><button class="r" data-a="x" data-id="' + esc(r.id) + '">' + esc(t('del')) + '</button></div></div>'
+    + '<div class="tm">' + esc(r.time || t('allday')) + '<small>' + esc(dlabel(r.date)) + '</small></div></div>';
+}
+function renderList() {
+  const td = ymd(new Date());
+  const late = list.filter((r) => !r.done && r.date < td), up = list.filter((r) => r.date >= td), past = list.filter((r) => r.done && r.date < td);
+  let h = '';
+  if (late.length) h += '<div class="sec late">' + esc(t('late')) + ' · ' + late.length + '</div>' + late.map(itemHtml).join('');
+  if (up.length) h += '<div class="sec">' + esc(t('up')) + '</div>' + up.map(itemHtml).join('');
+  if (past.length) h += '<div class="sec">' + esc(t('past')) + '</div>' + past.map(itemHtml).join('');
+  $('list').innerHTML = h || '<div class="em">' + esc(t('empty')) + '</div>';
+}
+$('list').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-a]'); if (!b || busy) return;
+  const r = list.find((x) => x.id === b.dataset.id); if (!r) return;
+  if (b.dataset.a === 'e') { form = Object.assign({}, r); renderForm(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+  try {
+    if (b.dataset.a === 'd') { await call('remSave', Object.assign({}, r, { done: !r.done })); }
+    else if (b.dataset.a === 'x') { if (!confirm(t('delq') + '\n' + r.title)) return; await call('remDelete', { id: r.id }); toast(t('deleted')); }
+    await loadList();
+  } catch (err) { toast(err.message); }
+});
+
+// ---------- เริ่มต้น ----------
+applyLang();
+try { const sv = JSON.parse(localStorage.getItem('rem_auth') || 'null'); if (sv && sv.u && sv.p) { $('u').value = sv.u; $('p').value = sv.p; $('rm').checked = true; doLogin(); } } catch (e) { }
+</script>
+</body>
+</html>
