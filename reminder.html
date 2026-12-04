@@ -96,7 +96,7 @@ const TX = {
     hint: 'ไม่ใส่เวลา = ถือเป็น 08:00 · ระบบจะเด้งเตือนตอนคุณเปิดระบบ Stock', save: 'บันทึก', saveEdit: 'บันทึกการแก้ไข', cancel: 'ยกเลิกการแก้ไข', mine: 'รายการของฉัน',
     today: 'วันนี้', tom: 'พรุ่งนี้', in7: 'อีก 7 วัน', c_am: 'เช้าวันนั้น 08:00', c_d1: '1 วันก่อน', c_h2: '2 ชม.ก่อน', c_h1: '1 ชม.ก่อน', c_m15: '15 นาทีก่อน', c_at: 'ตอนถึงเวลา',
     saved: 'บันทึกแล้ว — เด้งเข้าปฏิทินในระบบแล้ว ✓', empty: 'ยังไม่มีรายการ', late: 'เลยกำหนด (ยังไม่เสร็จ)', up: 'วันที่ใกล้ถึง', past: 'ผ่านมาแล้ว', done: 'เสร็จแล้ว', undo: 'ยกเลิกเสร็จ', editb: 'แก้ไข', del: 'ลบ',
-    delq: 'ลบรายการนี้?', allday: 'ทั้งวัน', needT: 'กรุณาใส่ชื่อ/หัวข้อ', needD: 'กรุณาเลือกวันที่', sending: 'กำลังส่ง…', oldGs: 'ระบบหลังบ้านยังเป็นเวอร์ชันเก่า — แจ้งผู้ดูแลให้วางโค้ด REMINDER-V2 แล้ว Deploy', net: 'เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง', deleted: 'ลบแล้ว', loading: 'กำลังโหลด…', needLogin: 'กรุณาใส่ชื่อผู้ใช้และรหัสผ่าน' },
+    delq: 'ลบรายการนี้?', allday: 'ทั้งวัน', needT: 'กรุณาใส่ชื่อ/หัวข้อ', needD: 'กรุณาเลือกวันที่', sending: 'กำลังส่ง…', oldGs: 'ระบบหลังบ้านยังเป็นเวอร์ชันเก่า — แจ้งผู้ดูแลให้วางโค้ด REMINDER-V2 แล้ว Deploy', net: 'เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง', badResp: 'เซิร์ฟเวอร์ตอบกลับผิดรูปแบบ (ตรวจว่า Deploy เวอร์ชันล่าสุดแล้ว)', timeout: 'เซิร์ฟเวอร์ไม่ตอบกลับเกิน 30 วินาที กรุณาลองใหม่อีกครั้ง', timeoutSave: 'เซิร์ฟเวอร์ไม่ตอบกลับเกิน 30 วินาที — ดูในรายการด้านล่างก่อนว่าบันทึกไปแล้วหรือยัง ก่อนกดบันทึกซ้ำ', deleted: 'ลบแล้ว', loading: 'กำลังโหลด…', needLogin: 'กรุณาใส่ชื่อผู้ใช้และรหัสผ่าน' },
   en: { title: 'Reminders', sub: 'Customer deliveries / meetings · private to you', login: 'Log in', user: 'Username', pass: 'Password', remember: 'Remember me on this device', enter: 'Log in',
     loginHint: 'Use your normal Stock system username and password · entries are visible only to you and appear in the system\'s "Reminders" menu right away', logout: 'Log out',
     add: 'Add reminder', edit: 'Edit reminder', ship: 'Delivery', meet: 'Meeting', other: 'Other', cust: 'Customer *', topic: 'Meeting topic *', ttl: 'Title *',
@@ -104,7 +104,7 @@ const TX = {
     hint: 'No time = 08:00 · the Stock system alerts you when you open it', save: 'Save', saveEdit: 'Save changes', cancel: 'Cancel edit', mine: 'My reminders',
     today: 'Today', tom: 'Tomorrow', in7: 'In 7 days', c_am: '08:00 that morning', c_d1: '1 day before', c_h2: '2 h before', c_h1: '1 h before', c_m15: '15 min before', c_at: 'At the time',
     saved: 'Saved — now in the system calendar ✓', empty: 'Nothing yet', late: 'Overdue', up: 'Upcoming', past: 'Past', done: 'Done', undo: 'Undo', editb: 'Edit', del: 'Delete',
-    delq: 'Delete this reminder?', allday: 'All day', needT: 'Please enter a name / topic', needD: 'Please pick a date', sending: 'Sending…', oldGs: 'Backend is outdated - ask the admin to paste REMINDER-V2 and Deploy', net: 'Cannot connect, please try again', deleted: 'Deleted', loading: 'Loading…', needLogin: 'Please enter username and password' }
+    delq: 'Delete this reminder?', allday: 'All day', needT: 'Please enter a name / topic', needD: 'Please pick a date', sending: 'Sending…', oldGs: 'Backend is outdated - ask the admin to paste REMINDER-V2 and Deploy', net: 'Cannot connect, please try again', badResp: 'Bad server response (make sure the latest version is deployed)', timeout: 'Server did not respond within 30 s, please try again', timeoutSave: 'Server did not respond within 30 s - check the list below before saving again', deleted: 'Deleted', loading: 'Loading…', needLogin: 'Please enter username and password' }
 };
 let lang = (localStorage.getItem('rem_lang') || (/^th/i.test(navigator.language) ? 'th' : 'en'));
 const t = (k) => TX[lang][k] || k;
@@ -116,12 +116,22 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':
 let auth = null, list = [], form = null, busy = false;
 
 async function api(action, payload) {
-  let res;
-  try { res = await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: action, payload: payload }) }); }
-  catch (e) { throw new Error(t('net')); }
-  let j; try { j = JSON.parse(await res.text()); } catch (e) { throw new Error(t('net')); }
-  if (!j || j.status === 'error') { const m = (j && j.message) || t('net'); throw new Error(/Invalid action|unknown/i.test(m) ? t('oldGs') : m); }
-  return j;
+  const isRead = (action === 'remAuth' || action === 'remList');
+  let lastErr;
+  for (let k = 0; k < (isRead ? 2 : 1); k++) {   // อ่านอย่างเดียว ลองซ้ำให้ 1 ครั้ง / บันทึก-ลบ ไม่ลองซ้ำเอง กันข้อมูลซ้ำ
+    const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 30000);
+    try {
+      const res = await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: action, payload: payload }), signal: ac.signal });
+      const txt = await res.text(); clearTimeout(tm);
+      let j; try { j = JSON.parse(txt); } catch (e) { throw new Error(t('badResp')); }
+      if (!j || j.status === 'error') { const m = (j && j.message) || t('net'); const er = new Error(/Invalid action|unknown/i.test(m) ? t('oldGs') : m); er.final = true; throw er; }
+      return j;
+    } catch (e) {
+      clearTimeout(tm); if (e.final) throw e;
+      lastErr = new Error(e.name === 'AbortError' ? t(isRead ? 'timeout' : 'timeoutSave') : (e.message || t('net')));
+    }
+  }
+  throw lastErr;
 }
 const call = (a, p) => api(a, Object.assign({ u: auth.u, p: auth.p }, p || {}));
 function showMsg(id, cls, txt) { const e = $(id); e.className = 'msg' + (cls ? ' ' + cls : ''); e.textContent = txt || ''; }
