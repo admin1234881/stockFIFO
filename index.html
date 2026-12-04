@@ -47863,6 +47863,684 @@ ${R}.cd .b.ic,${R}.cd .b.g,${R}.cd .b.x{background:#f1edff!important;box-shadow:
     if (!build()) { let n = 0; const iv = setInterval(() => { if (build() || ++n > 40) clearInterval(iv); }, 250); }
 })();
 // ===== จบ LOCK-PAD =====
+(function () {
+    if (window.__remBell) return; window.__remBell = true;
+    const TYPES = { ship: ['#c8102e', '#fee2e2', 'bi-truck'], meet: ['#2563eb', '#dbeafe', 'bi-people-fill'], other: ['#d97706', '#fef3c7', 'bi-bell-fill'] };
+    const CODES = [['am', 'เช้าวันนั้น 08:00', '08:00 that morning'], ['d1', '1 วันก่อน', '1 day before'], ['h2', '2 ชม.ก่อน', '2 h before'], ['h1', '1 ชม.ก่อน', '1 h before'], ['m15', '15 นาทีก่อน', '15 min before'], ['at', 'ตรงเวลา', 'At the time']];
+    const OFF = { d1: 1440, h2: 120, h1: 60, m15: 15, at: 0 };
+    const S = { list: [], loaded: false, bad: false, err: '', tab: 'all', open: false, form: null };
+    const $ = (s, r) => (r || document).querySelector(s);
+    const pad = (n) => String(n).padStart(2, '0');
+    const ymd = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+    const en = () => document.body.classList.contains('lang-en');
+    const t = (th, e) => (en() ? e : th);
+    const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const me = () => (typeof currentUser !== 'undefined' && currentUser) || null;
+    const uname = () => { const u = me(); return u ? String(u.username || '') : ''; };
+    const isAdmin = (u) => !!u && (u.username === 'admin' || String(u.role).toLowerCase() === 'admin');
+    const canEdit = (r) => { const u = me(); return !!u && (isAdmin(u) || r.createdBy === u.username); };
+    const evTime = (r) => new Date(r.date + 'T' + (r.time || '08:00') + ':00');
+    const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
+    const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
+    const call = (a, p) => callAppsScript(a, p);
+    const old = (m) => /ไม่รู้จัก|unknown|Invalid action|action/i.test(String(m || ''));
+ 
+    function dayLabel(r) {
+        const d = new Date(r.date + 'T00:00:00');
+        return d.toLocaleDateString(en() ? 'en-GB' : 'th-TH', { weekday: 'short', day: 'numeric', month: 'short' });
+    }
+    function left(r) {   // เหลืออีกเท่าไร / เลยมาแล้วเท่าไร
+        const m = Math.round((evTime(r) - Date.now()) / 60000), a = Math.abs(m);
+        const s = a >= 60 ? Math.floor(a / 60) + t(' ชม. ', ' h ') + (a % 60 ? (a % 60) + t(' นาที', ' m') : '') : a + t(' นาที', ' min');
+        return m >= 0 ? { txt: t('อีก ', 'in ') + s, late: false, soon: m <= 60 } : { txt: t('เลยมา ', '') + s + t('', ' ago'), late: true, soon: false };
+    }
+ 
+    // ---------- CSS ----------
+    const css = document.createElement('style');
+    css.textContent = `
+#remBell{position:relative;width:44px;height:44px;border-radius:50%;border:0;background:#fff;box-shadow:0 2px 8px rgba(15,23,42,.12);color:#c8102e;font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;margin-right:10px;flex:none}
+#remBell:hover{background:#fff5f5}
+#remBell .bd{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:#c8102e;color:#fff;font-weight:700;font-size:11px;line-height:16px;text-align:center;padding:0 5px;border:2px solid #f0f2f7;box-sizing:border-box}
+#remBell.ring i{animation:remRing 2.4s infinite;transform-origin:50% 0}#remBell.ring .bd{animation:remPop 1.4s infinite}
+@keyframes remRing{0%,60%,100%{transform:rotate(0)}65%{transform:rotate(14deg)}72%{transform:rotate(-12deg)}80%{transform:rotate(8deg)}88%{transform:rotate(-4deg)}}
+@keyframes remPop{50%{transform:scale(1.2)}}
+#remP,#remF,#remT{font-family:inherit}#remP *,#remF *,#remT *{box-sizing:border-box}#remP a,#remF a{text-decoration:none}
+#remP{position:fixed;width:min(400px,94vw);max-height:calc(100vh - 90px);overflow:auto;background:#fff;border-radius:20px;box-shadow:0 24px 60px rgba(15,23,42,.28);z-index:99990}
+#remP .hd{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 8px}#remP .hd b{font-size:17px;color:#0f172a}#remP .hd span{font-size:12px;color:#64748b}
+#remP .tabs{display:flex;gap:6px;padding:0 18px 8px;flex-wrap:wrap}
+#remP .tabs button{border:0;padding:5px 13px;border-radius:999px;font:inherit;font-size:12.5px;font-weight:600;background:#f1f5f9;color:#475569;cursor:pointer}#remP .tabs button.on{background:#0f172a;color:#fff}
+#remP .sec{padding:10px 18px 4px;font-size:12px;font-weight:800;color:#94a3b8;letter-spacing:.3px}#remP .sec.late{color:#c8102e}
+#remP .it{display:flex;gap:12px;padding:11px 18px;border-top:1px solid #f1f5f9;align-items:flex-start}#remP .it.dn{opacity:.5}#remP .it.dn .tt{text-decoration:line-through}
+#remP .ic{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:19px;flex:none}
+#remP .bd2{flex:1;min-width:0}#remP .tt{font-weight:700;font-size:14.5px;color:#0f172a;word-break:break-word}#remP .sb{font-size:12.5px;color:#64748b;margin-top:1px;word-break:break-word}
+#remP .tm{text-align:right;flex:none}#remP .tm b{display:block;font-size:15px;color:#0f172a}#remP .tm small{font-size:11px;font-weight:700;color:#c8102e}#remP .tm small.ok{color:#64748b}#remP .tm small.fut{color:#64748b;font-weight:600}
+#remP .ac{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
+#remP .ac button{border:0;border-radius:8px;padding:3px 10px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;background:#f1f5f9;color:#475569}
+#remP .ac button.g{background:#dcfce7;color:#16a34a}#remP .ac button.r{background:#fee2e2;color:#dc2626}
+#remP .em{padding:26px 18px;text-align:center;color:#94a3b8;font-size:14px}#remP .er{margin:6px 18px;padding:9px 12px;border-radius:10px;background:#fef2f2;color:#b91c1c;font-size:12.5px;font-weight:600}
+#remP .ft{padding:12px 18px 16px;border-top:1px solid #f1f5f9;position:sticky;bottom:0;background:#fff}
+#remP .ft button{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:44px;border:0;border-radius:14px;background:linear-gradient(135deg,#dc2626,#c8102e);color:#fff;font:inherit;font-weight:700;box-shadow:0 8px 18px rgba(200,16,46,.3);cursor:pointer}
+#remF{position:fixed;inset:0;z-index:100000;background:rgba(15,23,42,.55);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:14px}
+#remF .bx{width:min(470px,100%);max-height:96vh;overflow:auto;background:#fff;border-radius:22px;padding:20px 22px;box-shadow:0 30px 80px rgba(0,0,0,.35)}
+#remF h4{margin:0 0 12px;font-size:18px;font-weight:800;color:#0f172a}
+#remF .seg{display:flex;gap:8px;margin-bottom:12px}#remF .seg button{flex:1;border:1.5px solid #e2e8f0;border-radius:12px;background:#fff;padding:9px 4px;font:inherit;font-weight:700;font-size:13px;color:#64748b;cursor:pointer}
+#remF .seg button.on{border-color:var(--c);background:var(--b);color:var(--c)}
+#remF label{display:block;font-size:12.5px;font-weight:700;color:#475569;margin:10px 0 4px}
+#remF input,#remF textarea{width:100%;border:1.5px solid #dbe3ee;border-radius:12px;padding:9px 12px;font:inherit;font-size:14px;outline:0;background:#fff}#remF input:focus,#remF textarea:focus{border-color:#c8102e}
+#remF .r2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#remF .chips{display:flex;flex-wrap:wrap;gap:6px}#remF .chips button{border:1.5px solid #e2e8f0;border-radius:999px;background:#fff;padding:5px 12px;font:inherit;font-size:12.5px;font-weight:600;color:#475569;cursor:pointer}#remF .chips button.on{background:#0f172a;border-color:#0f172a;color:#fff}
+#remF .hint{font-size:11.5px;color:#94a3b8;margin-top:4px}#remF .err{color:#dc2626;font-size:12.5px;font-weight:700;min-height:18px;margin-top:8px}
+#remF .rw{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}#remF .rw button{border:0;border-radius:12px;padding:10px 20px;font:inherit;font-weight:800;font-size:14px;cursor:pointer}
+#remF .b1{background:linear-gradient(135deg,#dc2626,#c8102e);color:#fff}#remF .b2{background:#f1f5f9;color:#475569}#remF button:disabled{opacity:.6;cursor:wait}
+#remT{position:fixed;right:18px;bottom:18px;z-index:99995;display:flex;flex-direction:column;gap:10px;width:min(350px,94vw)}
+#remT .tc{background:#0f172a;color:#fff;border-radius:16px;padding:13px 14px;box-shadow:0 16px 40px rgba(0,0,0,.4);display:flex;gap:12px;animation:remIn .3s ease-out}
+@keyframes remIn{from{transform:translateY(16px);opacity:0}}
+#remT .ic{width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:18px;flex:none;color:#fff}
+#remT b{display:block;font-size:14px}#remT small{display:block;color:#cbd5e1;font-size:12.5px;margin-top:1px}
+#remT .ac{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}#remT .ac button{border:0;border-radius:8px;padding:4px 11px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;background:rgba(255,255,255,.14);color:#fff}#remT .ac button.g{background:#16a34a}
+`;
+    document.head.appendChild(css);
+ 
+    // ---------- กระดิ่ง ----------
+    let bell = null;
+    function ensureBell() {
+        if (bell && document.body.contains(bell)) return bell;
+        const lang = $('#language-switcher');
+        const host = lang && (lang.closest('.dropdown') || lang);
+        if (!host || !host.parentElement) return null;
+        bell = document.createElement('button'); bell.type = 'button'; bell.id = 'remBell';
+        bell.setAttribute('aria-label', 'reminders'); bell.innerHTML = '<i class="bi bi-bell-fill"></i><span class="bd" style="display:none">0</span>';
+        bell.onclick = (e) => { e.stopPropagation(); S.open ? closePanel() : openPanel(); };
+        host.parentElement.insertBefore(bell, host);
+        return bell;
+    }
+    const undone = () => S.list.filter((r) => !r.done);
+    function counts() {
+        const td = ymd(new Date()), now = Date.now();
+        const a = undone().filter((r) => r.date <= td);
+        const soon = undone().some((r) => { const m = (evTime(r) - now) / 60000; return (r.date < td) || (!!r.time && m <= 60 && m > -120 && r.date === td); });
+        return { n: a.length, ring: soon };
+    }
+    function paintBell() {
+        const b = ensureBell(); if (!b) return;
+        b.style.display = me() ? 'flex' : 'none';
+        const c = counts(), bd = $('.bd', b);
+        bd.style.display = c.n ? 'block' : 'none'; bd.textContent = c.n > 9 ? '9+' : c.n;
+        b.classList.toggle('ring', c.ring);
+    }
+ 
+    // ---------- แผงรายการ ----------
+    let panel = null;
+    function openPanel() {
+        S.open = true; closeForm();
+        if (!panel) { panel = document.createElement('div'); panel.id = 'remP'; document.body.appendChild(panel); }
+        renderPanel(); place(); load();
+    }
+    function closePanel() { S.open = false; if (panel) { panel.remove(); panel = null; } }
+    function place() {
+        if (!panel || !bell) return;
+        const r = bell.getBoundingClientRect(), w = Math.min(400, window.innerWidth * .94);
+        panel.style.top = Math.round(r.bottom + 8) + 'px';
+        panel.style.left = Math.round(Math.max(8, Math.min(window.innerWidth - w - 8, r.right - w + 60))) + 'px';
+    }
+    function itemHtml(r, td, showDay) {
+        const c = TYPES[r.type] || TYPES.other, isToday = r.date === td && !r.done && !!r.time, lf = isToday ? left(r) : null;
+        const tmTxt = r.time || t('ทั้งวัน', 'All day');
+        const sub = (r.place ? '<div class="sb"><i class="bi bi-geo-alt"></i> ' + esc(r.place) + '</div>' : '') + (r.note ? '<div class="sb"><i class="bi bi-chat-left-text"></i> ' + esc(r.note) + '</div>' : '');
+        const ed = canEdit(r) ? '<button data-a="e" data-id="' + esc(r.id) + '"><i class="bi bi-pencil"></i> ' + t('แก้ไข', 'Edit') + '</button><button class="r" data-a="x" data-id="' + esc(r.id) + '"><i class="bi bi-trash"></i></button>' : '';
+        return '<div class="it ' + (r.done ? 'dn' : '') + '"><div class="ic" style="background:' + c[1] + ';color:' + c[0] + '"><i class="bi ' + c[2] + '"></i></div>'
+            + '<div class="bd2"><div class="tt">' + esc(r.title) + '</div>' + sub
+            + '<div class="ac"><button class="' + (r.done ? '' : 'g') + '" data-a="d" data-id="' + esc(r.id) + '"><i class="bi bi-' + (r.done ? 'arrow-counterclockwise' : 'check2') + '"></i> ' + (r.done ? t('ยกเลิก', 'Undo') : t('เสร็จแล้ว', 'Done')) + '</button>' + ed + '</div></div>'
+            + '<div class="tm"><b>' + esc(tmTxt) + '</b>' + (showDay ? '<small class="fut">' + esc(dayLabel(r)) + '</small>' : '') + (lf ? '<small class="' + (lf.late ? '' : lf.soon ? '' : 'ok') + '">' + esc(lf.txt) + '</small>' : '') + '</div></div>';
+    }
+    function renderPanel() {
+        if (!panel) return;
+        const td = ymd(new Date()), tm = ymd(addDays(new Date(), 1)), wk = ymd(addDays(new Date(), 7));
+        let L = S.list.filter((r) => S.tab === 'all' || r.type === S.tab);
+        const grp = [
+            [t('เลยกำหนด (ยังไม่เสร็จ)', 'Overdue'), L.filter((r) => !r.done && r.date < td), true, true],
+            [t('วันนี้', 'Today'), L.filter((r) => r.date === td), false, false],
+            [t('พรุ่งนี้', 'Tomorrow'), L.filter((r) => r.date === tm && !r.done), false, false],
+            [t('ภายใน 7 วัน', 'Next 7 days'), L.filter((r) => r.date > tm && r.date <= wk && !r.done), true, false],
+            [t('หลังจากนั้น', 'Later'), L.filter((r) => r.date > wk && !r.done), true, false]
+        ];
+        let body = '';
+        grp.forEach((g) => { if (g[1].length) body += '<div class="sec ' + (g[3] ? 'late' : '') + '">' + g[0] + ' · ' + g[1].length + '</div>' + g[1].map((r) => itemHtml(r, td, g[2])).join(''); });
+        if (!body) body = '<div class="em">' + (S.loaded ? t('ยังไม่มีเรื่องที่ต้องเตือน ✨', 'Nothing to remind you of ✨') : t('กำลังโหลด…', 'Loading…')) + '</div>';
+        const tab = (k, th, e, ic) => '<button data-tab="' + k + '" class="' + (S.tab === k ? 'on' : '') + '">' + (ic ? '<i class="bi ' + ic + '"></i> ' : '') + t(th, e) + '</button>';
+        const dt = new Date().toLocaleDateString(en() ? 'en-GB' : 'th-TH', { weekday: 'short', day: 'numeric', month: 'short' });
+        panel.innerHTML = '<div class="hd"><b>🔔 ' + t('เตือนความจำ', 'Reminders') + '</b><span>' + esc(dt) + '</span></div>'
+            + '<div class="tabs">' + tab('all', 'ทั้งหมด', 'All') + tab('ship', 'ส่งงาน', 'Delivery', 'bi-truck') + tab('meet', 'ประชุม', 'Meeting', 'bi-people-fill') + tab('other', 'อื่นๆ', 'Other') + '</div>'
+            + (S.bad ? '<div class="er">' + t('Google Script ยังเป็นเวอร์ชันเก่า — ต้อง Deploy โค้ด REMINDER-V1 ก่อน', 'Google Script is outdated — deploy REMINDER-V1 first') + '</div>' : S.err ? '<div class="er">' + esc(S.err) + '</div>' : '')
+            + body + '<div class="ft"><button data-a="n"><i class="bi bi-plus-lg"></i> ' + t('เพิ่มเตือนความจำ', 'Add reminder') + '</button></div>';
+    }
+    document.addEventListener('click', (e) => {
+        const path = e.composedPath ? e.composedPath() : [], within = (f) => path.some((n) => n && n.nodeType === 1 && f(n));
+        if (S.open && panel && !within((n) => n === panel || n === bell || n.id === 'remF' || (n.classList && n.classList.contains('swal2-container')))) closePanel();
+        const tb = e.target.closest && e.target.closest('#remP [data-tab]');
+        if (tb) { S.tab = tb.dataset.tab; renderPanel(); return; }
+        const b = e.target.closest && e.target.closest('#remP [data-a]');
+        if (!b) return;
+        const r = S.list.find((x) => x.id === b.dataset.id);
+        if (b.dataset.a === 'n') openForm(null);
+        else if (b.dataset.a === 'e' && r) openForm(r);
+        else if (b.dataset.a === 'd' && r) save(Object.assign({}, r, { done: !r.done }), true);
+        else if (b.dataset.a === 'x' && r) del(r);
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (S.form) closeForm(); else if (S.open) closePanel(); } });
+    window.addEventListener('resize', place);
+ 
+    // ---------- ฟอร์มเพิ่ม/แก้ ----------
+    function closeForm() { const f = $('#remF'); if (f) f.remove(); S.form = null; }
+    function openForm(r) {
+        closeForm();
+        const f = S.form = r ? Object.assign({}, r) : { id: '', type: 'ship', title: '', date: ymd(new Date()), time: '', place: '', note: '', remind: 'am,h1', done: false };
+        const ov = document.createElement('div'); ov.id = 'remF';
+        const lbl = () => f.type === 'ship' ? t('ชื่อลูกค้า', 'Customer') : f.type === 'meet' ? t('หัวข้อประชุม', 'Meeting topic') : t('หัวข้อ', 'Title');
+        const plc = () => f.type === 'ship' ? t('สถานที่ส่ง / รถ (เช่น Plant 2 · รถ 6 ล้อ)', 'Delivery place / truck') : t('สถานที่ (เช่น ห้องประชุม 2 ชั้น 2 / Zoom)', 'Place (e.g. Meeting room 2 / Zoom)');
+        function draw() {
+            const on = (f.remind || '').split(',');
+            ov.innerHTML = '<div class="bx"><h4>' + (r ? t('แก้ไขเตือนความจำ', 'Edit reminder') : t('เพิ่มเตือนความจำ', 'Add reminder')) + '</h4>'
+                + '<div class="seg">' + [['ship', 'ส่งงานลูกค้า', 'Delivery', 'bi-truck'], ['meet', 'ประชุม', 'Meeting', 'bi-people-fill'], ['other', 'อื่นๆ', 'Other', 'bi-bell']].map((x) => '<button type="button" data-ty="' + x[0] + '" class="' + (f.type === x[0] ? 'on' : '') + '" style="--c:' + TYPES[x[0]][0] + ';--b:' + TYPES[x[0]][1] + '"><i class="bi ' + x[3] + '"></i> ' + t(x[1], x[2]) + '</button>').join('') + '</div>'
+                + '<label>' + lbl() + ' *</label><input id="remF-t" maxlength="120" value="' + esc(f.title) + '">'
+                + '<div class="r2"><div><label>' + t('วันที่', 'Date') + ' *</label><input id="remF-d" type="date" value="' + esc(f.date) + '"></div><div><label>' + t('เวลา', 'Time') + '</label><input id="remF-h" type="time" value="' + esc(f.time) + '"></div></div>'
+                + '<label>' + t('สถานที่', 'Place') + '</label><input id="remF-p" maxlength="120" placeholder="' + esc(plc()) + '" value="' + esc(f.place) + '">'
+                + '<label>' + t('หมายเหตุ', 'Note') + '</label><input id="remF-n" maxlength="300" value="' + esc(f.note) + '">'
+                + '<label>' + t('เตือนล่วงหน้า (เลือกได้หลายอัน)', 'Remind me (pick several)') + '</label><div class="chips">' + CODES.map((c) => '<button type="button" data-c="' + c[0] + '" class="' + (on.indexOf(c[0]) >= 0 ? 'on' : '') + '">' + t(c[1], c[2]) + '</button>').join('') + '</div>'
+                + '<div class="hint">' + t('ไม่ใส่เวลา = ถือเป็น 08:00 | ทุกคนที่เปิดระบบจะเห็นและได้รับเตือนเหมือนกัน', 'No time = 08:00 | everyone using the system sees and gets this reminder') + '</div>'
+                + '<div class="err" id="remF-e"></div><div class="rw"><button type="button" class="b2" data-x="c">' + t('ยกเลิก', 'Cancel') + '</button><button type="button" class="b1" data-x="s">' + t('บันทึก', 'Save') + '</button></div></div>';
+        }
+        function sync() { const g = (i) => { const e = $(i, ov); return e ? e.value : ''; }; f.title = g('#remF-t'); f.date = g('#remF-d'); f.time = g('#remF-h'); f.place = g('#remF-p'); f.note = g('#remF-n'); }
+        ov.addEventListener('click', (e) => {
+            if (e.target === ov) { closeForm(); return; }
+            const ty = e.target.closest('[data-ty]'), cd = e.target.closest('[data-c]'), x = e.target.closest('[data-x]');
+            if (ty) { sync(); f.type = ty.dataset.ty; draw(); }
+            else if (cd) { sync(); const a = (f.remind || '').split(',').filter(Boolean), k = cd.dataset.c; f.remind = (a.indexOf(k) >= 0 ? a.filter((z) => z !== k) : a.concat(k)).join(','); draw(); }
+            else if (x && x.dataset.x === 'c') closeForm();
+            else if (x && x.dataset.x === 's') {
+                sync(); const er = $('#remF-e', ov);
+                if (!f.title.trim()) { er.textContent = t('กรุณาใส่' + lbl(), 'Please enter: ' + lbl()); return; }
+                if (!/^\d{4}-\d{2}-\d{2}$/.test(f.date)) { er.textContent = t('กรุณาเลือกวันที่', 'Please pick a date'); return; }
+                x.disabled = true; er.textContent = '';
+                save(f, false).then(() => closeForm()).catch((err) => { x.disabled = false; er.textContent = old(err && err.message) ? t('Google Script ยังเป็นเวอร์ชันเก่า — ต้อง Deploy ก่อน', 'Google Script is outdated — deploy first') : t('บันทึกไม่สำเร็จ: ', 'Save failed: ') + ((err && err.message) || err); });
+            }
+        });
+        draw(); document.body.appendChild(ov);
+        setTimeout(() => { const i = $('#remF-t', ov); if (i) i.focus(); }, 50);
+    }
+ 
+    // ---------- โหลด / บันทึก / ลบ ----------
+    function toast(icon, title) { try { Swal.fire({ toast: true, position: 'bottom-end', icon: icon, title: title, showConfirmButton: false, timer: 2400 }); } catch (e) { } }
+    function load() {
+        if (!me()) return Promise.resolve();
+        return call('getReminders', { from: ymd(addDays(new Date(), -14)) }).then((r) => {
+            if (!r || r.status === 'error') throw new Error((r && r.message) || 'error');
+            S.list = r.reminders || []; S.loaded = true; S.bad = false; S.err = '';
+        }).catch((e) => { S.loaded = true; S.bad = old(e && e.message); S.err = S.bad ? '' : String((e && e.message) || e); }).then(() => { paintBell(); renderPanel(); check(); dropGone(); });
+    }
+    function save(r, quiet) {
+        const prev = S.list.find((x) => x.id === r.id);
+        if (quiet && prev) { prev.done = r.done; paintBell(); renderPanel(); }
+        return call('saveReminder', { id: r.id, type: r.type, title: r.title, date: r.date, time: r.time, place: r.place, note: r.note, remind: r.remind, done: !!r.done, by: uname() }).then((res) => {
+            if (!res || res.status === 'error') throw new Error((res && res.message) || 'error');
+            const n = res.reminder, i = S.list.findIndex((x) => x.id === n.id);
+            if (i >= 0) S.list[i] = n; else S.list.push(n);
+            S.list.sort((a, b) => (a.date + (a.time || '00:00')) < (b.date + (b.time || '00:00')) ? -1 : 1);
+            paintBell(); renderPanel(); dropGone(); check();
+            toast('success', quiet ? (n.done ? t('ทำเครื่องหมายเสร็จแล้ว', 'Marked done') : t('ยกเลิกเสร็จแล้ว', 'Marked not done')) : t('บันทึกแล้ว', 'Saved'));
+        }).catch((e) => {
+            if (quiet && prev) { prev.done = !r.done; paintBell(); renderPanel(); toast('error', old(e && e.message) ? t('Google Script ยังเป็นเวอร์ชันเก่า', 'Google Script outdated') : t('ไม่สำเร็จ', 'Failed')); }
+            throw e;
+        });
+    }
+    function del(r) {
+        const go = () => call('deleteReminder', { id: r.id }).then((res) => {
+            if (!res || res.status === 'error') throw new Error((res && res.message) || 'error');
+            S.list = S.list.filter((x) => x.id !== r.id); paintBell(); renderPanel(); dropGone(); toast('success', t('ลบแล้ว', 'Deleted'));
+        }).catch((e) => toast('error', t('ลบไม่สำเร็จ: ', 'Delete failed: ') + ((e && e.message) || e)));
+        try {
+            Swal.fire({ icon: 'warning', title: t('ลบเตือนความจำนี้?', 'Delete this reminder?'), text: r.title, showCancelButton: true, confirmButtonText: t('ลบ', 'Delete'), cancelButtonText: t('ยกเลิก', 'Cancel'), confirmButtonColor: '#dc2626' }).then((x) => { if (x.isConfirmed) go(); });
+        } catch (e) { if (confirm(t('ลบเตือนความจำนี้?', 'Delete this reminder?'))) go(); }
+    }
+ 
+    // ---------- เด้งเตือน ----------
+    function seenKey() { return 'atech_rem_seen_' + uname(); }
+    let tbox = null;
+    const cards = {};
+    function box() { if (!tbox) { tbox = document.createElement('div'); tbox.id = 'remT'; document.body.appendChild(tbox); } return tbox; }
+    function beep() {
+        try {
+            const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+            const c = new AC(), o = c.createOscillator(), g = c.createGain(); o.connect(g); g.connect(c.destination);
+            o.frequency.value = 880; g.gain.setValueAtTime(.0001, c.currentTime); g.gain.exponentialRampToValueAtTime(.25, c.currentTime + .02); g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + .45);
+            o.start(); o.stop(c.currentTime + .5); setTimeout(() => { try { c.close(); } catch (e) { } }, 800);
+        } catch (e) { }
+    }
+    function popup(key, r, extra) {
+        if (cards[key] || Object.keys(cards).some((k) => cards[k].id === r.id)) return;
+        const c = TYPES[r.type] || TYPES.other, el = document.createElement('div'); el.className = 'tc';
+        const lf = left(r);
+        el.innerHTML = '<div class="ic" style="background:' + c[0] + '"><i class="bi ' + c[2] + '"></i></div><div style="min-width:0"><b>' + esc(r.title) + '</b><small>' + esc((r.time ? r.time + ' · ' + lf.txt : t('ทั้งวัน', 'All day'))) + (r.place ? ' · ' + esc(r.place) : '') + '</small>'
+            + '<div class="ac"><button data-k="ok">' + t('รับทราบ', 'OK') + '</button><button class="g" data-k="dn"><i class="bi bi-check2"></i> ' + t('เสร็จแล้ว', 'Done') + '</button><button data-k="sz">' + t('เตือนอีก 10 นาที', 'Snooze 10 min') + '</button></div></div>';
+        el.addEventListener('click', (e) => {
+            const b = e.target.closest('[data-k]'); if (!b) return;
+            if (b.dataset.k === 'dn') save(Object.assign({}, r, { done: true }), true).catch(() => { });
+            if (b.dataset.k === 'sz') { const z = lsGet('atech_rem_snz_' + uname(), {}); z[r.id] = Date.now() + 600000; lsSet('atech_rem_snz_' + uname(), z); const s = lsGet(seenKey(), []).filter((k) => k.split('|')[0] !== r.id); lsSet(seenKey(), s); }
+            el.remove(); delete cards[key];
+        });
+        box().appendChild(el); cards[key] = { el, id: r.id }; beep();
+    }
+    function dropGone() { Object.keys(cards).forEach((k) => { const c = cards[k], r = S.list.find((x) => x.id === c.id); if (!r || r.done) { c.el.remove(); delete cards[k]; } }); }
+    function check() {
+        if (!me() || !S.loaded) return;
+        const now = Date.now(), seen = lsGet(seenKey(), []), snz = lsGet('atech_rem_snz_' + uname(), {}), td = ymd(new Date());
+        let changed = false;
+        undone().forEach((r) => {
+            if (r.date < ymd(addDays(new Date(), -1)) || r.date > ymd(addDays(new Date(), 2))) return;
+            if (snz[r.id] && now < snz[r.id]) return;
+            const ev = evTime(r).getTime();
+            if (now > ev + 7200000) return;   // เลยมานานเกิน 2 ชม. ไม่เด้ง
+            const fired = [];
+            (r.remind || '').split(',').filter(Boolean).forEach((c) => {
+                let at = c === 'am' ? new Date(r.date + 'T08:00:00').getTime() : ev - (OFF[c] || 0) * 60000;
+                if (c === 'am' && at > ev) at = ev - 3600000;
+                if (now >= at) { const k = r.id + '|' + c + '|' + r.date + (r.time || ''); if (seen.indexOf(k) < 0) { fired.push(k); } }
+            });
+            if (snz[r.id] && now >= snz[r.id]) { fired.push(r.id + '|snz|' + snz[r.id]); delete snz[r.id]; changed = true; }
+            if (fired.length) { fired.forEach((k) => seen.push(k)); changed = true; popup(r.id + '|' + now, r); }
+        });
+        if (changed) { lsSet(seenKey(), seen.slice(-300)); lsSet('atech_rem_snz_' + uname(), snz); }
+        // สรุปวันนี้ (ครั้งเดียวต่อวันต่อคน)
+        const dk = 'atech_rem_day_' + uname();
+        if (lsGet(dk, '') !== td) {
+            lsSet(dk, td);
+            const a = undone().filter((r) => r.date === td).length, b = undone().filter((r) => r.date === ymd(addDays(new Date(), 1))).length;
+            if (a || b) {
+                const el = document.createElement('div'); el.className = 'tc';
+                el.innerHTML = '<div class="ic" style="background:#c8102e"><i class="bi bi-bell-fill"></i></div><div><b>' + t('เตือนความจำ', 'Reminders') + '</b><small>' + t('วันนี้ ' + a + ' เรื่อง · พรุ่งนี้ ' + b + ' เรื่อง', 'Today ' + a + ' · Tomorrow ' + b) + '</small><div class="ac"><button class="g" data-k="o">' + t('เปิดดู', 'Open') + '</button><button data-k="c">' + t('ปิด', 'Close') + '</button></div></div>';
+                el.addEventListener('click', (e) => { const k = e.target.closest('[data-k]'); if (!k) return; if (k.dataset.k === 'o') openPanel(); el.remove(); });
+                box().appendChild(el);
+            }
+        }
+    }
+ 
+    // ---------- เริ่มทำงาน ----------
+    let wasUser = '';
+    function tick() {
+        const u = uname();
+        if (u !== wasUser) { wasUser = u; S.list = []; S.loaded = false; Object.keys(cards).forEach((k) => { cards[k].el.remove(); delete cards[k]; }); closePanel(); closeForm(); paintBell(); if (u) load(); }
+        else if (u) { paintBell(); check(); dropGone(); }
+    }
+    setInterval(tick, 3000);
+    setInterval(() => { if (uname()) load(); }, 60000);
+    setInterval(() => { if (S.open) renderPanel(); }, 30000);
+    new MutationObserver(() => { paintBell(); renderPanel(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    let n0 = 0; const iv = setInterval(() => { ensureBell(); tick(); if (++n0 > 15 || uname()) clearInterval(iv); }, 1000);
+    window.__remApi = { load: load, state: S, check: check };
+    ensureBell(); tick();
+})();
+// ===== จบ REMINDER-BELL =====
+(function () {
+    if (window.__remNav) return; window.__remNav = true;
+    window.__remBell = true;   // ถ้ากระดิ่งรุ่นเก่ายังไม่ทำงาน ให้มันข้ามไปเลย
+    const URL_REM = 'https://admin1234881.github.io/stockFIFO/reminder.html';   // ลิงก์หน้าเว็บแยกสำหรับกรอกเตือนความจำ (ถ้าย้ายเว็บ แก้บรรทัดนี้)
+    const NAV = 'nav-reminder-item', PANE = 'pills-reminder';
+    const TYPES = { ship: ['#c8102e', '#fee2e2', 'bi-truck'], meet: ['#2563eb', '#dbeafe', 'bi-people-fill'], other: ['#d97706', '#fef3c7', 'bi-bell-fill'] };
+    const CODES = [['am', 'เช้าวันนั้น 08:00', '08:00 that morning'], ['d1', '1 วันก่อน', '1 day before'], ['h2', '2 ชม.ก่อน', '2 h before'], ['h1', '1 ชม.ก่อน', '1 h before'], ['m15', '15 นาทีก่อน', '15 min before'], ['at', 'ตอนถึงเวลา', 'At the time']];
+    const OFF = { d1: 1440, h2: 120, h1: 60, m15: 15, at: 0 };
+    const now0 = new Date();
+    const S = { list: [], loaded: false, bad: false, err: '', month: new Date(now0.getFullYear(), now0.getMonth(), 1), sel: '', form: null, busy: false };
+    const $ = (s, r) => (r || document).querySelector(s);
+    const pad = (n) => String(n).padStart(2, '0');
+    const ymd = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+    const en = () => document.body.classList.contains('lang-en');
+    const t = (th, e) => (en() ? e : th);
+    const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const me = () => (typeof currentUser !== 'undefined' && currentUser) || null;
+    const uname = () => { const u = me(); return u ? String(u.username || '') : ''; };
+    const evTime = (r) => new Date(r.date + 'T' + (r.time || '08:00') + ':00');
+    const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
+    const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
+    const old = (m) => /ไม่รู้จัก|unknown|Invalid action|action/i.test(String(m || ''));
+    S.sel = ymd(now0);
+    function call(a, p) {
+        const u = me();
+        if (!u || u.password === undefined || u.password === null || String(u.password) === '') return Promise.reject(new Error(t('ไม่พบรหัสผ่านของผู้ใช้ กรุณาออกจากระบบแล้วล็อกอินใหม่', 'Password not found - please log out and log in again')));
+        return callAppsScript(a, Object.assign({ u: String(u.username), p: String(u.password) }, p || {}));
+    }
+    function dayLabel(s, long) {
+        return new Date(s + 'T00:00:00').toLocaleDateString(en() ? 'en-GB' : 'th-TH', long ? { weekday: 'long', day: 'numeric', month: 'long' } : { weekday: 'short', day: 'numeric', month: 'short' });
+    }
+    function left(r) {
+        const m = Math.round((evTime(r) - Date.now()) / 60000), a = Math.abs(m);
+        const s = a >= 60 ? Math.floor(a / 60) + t(' ชม. ', ' h ') + (a % 60 ? (a % 60) + t(' นาที', ' m') : '') : a + t(' นาที', ' min');
+        return m >= 0 ? { txt: t('อีก ', 'in ') + s, late: false } : { txt: t('เลยมา ', '') + s + t('', ' ago'), late: true };
+    }
+    const undone = () => S.list.filter((r) => !r.done);
+ 
+    // ---------- CSS ----------
+    const css = document.createElement('style');
+    css.textContent = `
+#${PANE}{font-family:inherit;padding:14px 22px 26px}#${PANE} *{box-sizing:border-box}#${PANE} button{font-family:inherit}
+#${PANE} .rn-top{display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+#${PANE} .rn-top h3{margin:0;font-size:22px;font-weight:800;color:#0f172a}
+#${PANE} .rn-lock{display:inline-flex;align-items:center;gap:6px;background:#ecfdf5;color:#047857;border-radius:999px;padding:4px 12px;font-size:12.5px;font-weight:700}
+#${PANE} .rn-sp{flex:1}
+#${PANE} .rn-btn{display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 16px;border:0;border-radius:13px;font-weight:800;font-size:14px;cursor:pointer;background:#fff;color:#334155;box-shadow:0 1px 3px rgba(15,23,42,.12)}
+#${PANE} .rn-btn.red{background:linear-gradient(135deg,#dc2626,#c8102e);color:#fff;box-shadow:0 8px 18px rgba(200,16,46,.28)}
+#${PANE} .rn-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr);gap:18px;align-items:start}
+@media(max-width:991px){#${PANE} .rn-grid{grid-template-columns:1fr}}
+#${PANE} .rn-cd{background:#fff;border-radius:24px;padding:18px 20px;box-shadow:0 1px 3px rgba(15,23,42,.06)}
+#${PANE} .rn-mh{display:flex;align-items:center;gap:8px;margin-bottom:10px}#${PANE} .rn-mh h4{margin:0;font-size:18px;font-weight:800;color:#0f172a;flex:1}
+#${PANE} .rn-nv{width:36px;height:34px;border:0;border-radius:10px;background:#f1f5f9;color:#475569;cursor:pointer}#${PANE} .rn-nv.w{width:auto;padding:0 13px;font-weight:700;font-size:13px}
+#${PANE} .rn-gr{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+#${PANE} .rn-dw{text-align:center;font-size:12px;font-weight:700;color:#94a3b8;padding:4px 0}
+#${PANE} .rn-dc{min-height:82px;border-radius:14px;background:#f8fafc;padding:7px 8px;font-size:13px;font-weight:700;color:#334155;cursor:pointer;border:0;text-align:left;overflow:hidden;display:block;width:100%}
+#${PANE} .rn-dc:hover{background:#eef2f7}#${PANE} .rn-dc.o{background:transparent;color:#cbd5e1}
+#${PANE} .rn-dc.t{background:#fff1f2;color:#c8102e}#${PANE} .rn-dc.s{box-shadow:inset 0 0 0 2px #c8102e;background:#fff}
+#${PANE} .rn-tg{display:block;margin-top:3px;font-size:10.5px;font-weight:700;border-radius:6px;padding:1px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#${PANE} .rn-tg.dn{opacity:.45;text-decoration:line-through}#${PANE} .rn-more{display:block;margin-top:2px;font-size:10.5px;color:#94a3b8}
+#${PANE} .rn-dots{display:none;gap:3px;margin-top:5px;flex-wrap:wrap}#${PANE} .rn-dots i{width:7px;height:7px;border-radius:50%;display:block}
+@media(max-width:640px){#${PANE} .rn-dc{min-height:50px;padding:5px}#${PANE} .rn-tg,#${PANE} .rn-more{display:none}#${PANE} .rn-dots{display:flex}#${PANE} .rn-cd{padding:14px 12px}}
+#${PANE} .rn-lg{display:flex;gap:14px;margin-top:10px;font-size:12.5px;color:#64748b;flex-wrap:wrap}#${PANE} .rn-lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+#${PANE} .rn-sec{padding:12px 0 2px;font-size:12px;font-weight:800;color:#94a3b8;letter-spacing:.3px}#${PANE} .rn-sec.late{color:#c8102e}
+#${PANE} .rn-it{display:flex;gap:12px;padding:11px 0;border-top:1px solid #f1f5f9;align-items:flex-start}#${PANE} .rn-it.dn{opacity:.5}#${PANE} .rn-it.dn .tt{text-decoration:line-through}
+#${PANE} .rn-ic{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:18px;flex:none}
+#${PANE} .rn-b{flex:1;min-width:0}#${PANE} .tt{font-weight:700;font-size:14.5px;color:#0f172a;word-break:break-word}#${PANE} .sb{font-size:12.5px;color:#64748b;margin-top:1px;word-break:break-word}
+#${PANE} .rn-tm{text-align:right;flex:none}#${PANE} .rn-tm b{display:block;font-size:15px;color:#0f172a}#${PANE} .rn-tm small{display:block;font-size:11px;font-weight:700;color:#64748b}#${PANE} .rn-tm small.late{color:#c8102e}#${PANE} .rn-tm small.day{color:#2563eb}
+#${PANE} .rn-ac{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
+#${PANE} .rn-ac button{border:0;border-radius:8px;padding:3px 10px;font-size:11.5px;font-weight:700;cursor:pointer;background:#f1f5f9;color:#475569}#${PANE} .rn-ac button.g{background:#dcfce7;color:#16a34a}#${PANE} .rn-ac button.r{background:#fee2e2;color:#dc2626}
+#${PANE} .rn-em{padding:26px 8px;text-align:center;color:#94a3b8;font-size:14px}
+#${PANE} .rn-er{margin:0 0 12px;padding:10px 14px;border-radius:12px;background:#fef2f2;color:#b91c1c;font-size:13px;font-weight:600}
+#rnF{position:fixed;inset:0;z-index:100000;background:rgba(15,23,42,.55);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:14px;font-family:inherit}#rnF *{box-sizing:border-box}
+#rnF .bx{width:min(470px,100%);max-height:96vh;overflow:auto;background:#fff;border-radius:22px;padding:20px 22px;box-shadow:0 30px 80px rgba(0,0,0,.35)}
+#rnF h4{margin:0 0 12px;font-size:18px;font-weight:800;color:#0f172a}
+#rnF .seg{display:flex;gap:8px;margin-bottom:12px}#rnF .seg button{flex:1;border:1.5px solid #e2e8f0;border-radius:12px;background:#fff;padding:9px 4px;font:inherit;font-weight:700;font-size:13px;color:#64748b;cursor:pointer}
+#rnF .seg button.on{border-color:var(--c);background:var(--b);color:var(--c)}
+#rnF label{display:block;font-size:12.5px;font-weight:700;color:#475569;margin:10px 0 4px}
+#rnF input{width:100%;border:1.5px solid #dbe3ee;border-radius:12px;padding:9px 12px;font:inherit;font-size:14px;outline:0;background:#fff}#rnF input:focus{border-color:#c8102e}
+#rnF .r2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#rnF .chips{display:flex;flex-wrap:wrap;gap:6px}#rnF .chips button{border:1.5px solid #e2e8f0;border-radius:999px;background:#fff;padding:5px 12px;font:inherit;font-size:12.5px;font-weight:600;color:#475569;cursor:pointer}
+#rnF .chips button.on{border-color:#c8102e;background:#fff1f2;color:#c8102e}
+#rnF .hint{font-size:11.5px;color:#94a3b8;margin-top:4px}#rnF .err{color:#dc2626;font-size:12.5px;font-weight:700;min-height:18px;margin-top:8px}
+#rnF .rw{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}#rnF .rw button{border:0;border-radius:12px;padding:10px 20px;font:inherit;font-weight:800;font-size:14px;cursor:pointer}
+#rnF .b1{background:linear-gradient(135deg,#dc2626,#c8102e);color:#fff}#rnF .b2{background:#f1f5f9;color:#475569}#rnF button:disabled{opacity:.6;cursor:wait}
+#rnT{position:fixed;right:18px;bottom:18px;z-index:99995;display:flex;flex-direction:column;gap:10px;width:min(350px,94vw);font-family:inherit}
+#rnT .tc{background:#0f172a;color:#fff;border-radius:16px;padding:13px 14px;box-shadow:0 16px 40px rgba(0,0,0,.4);display:flex;gap:12px;animation:rnIn .3s ease-out}
+@keyframes rnIn{from{transform:translateY(16px);opacity:0}}
+#rnT .ic{width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:18px;flex:none;color:#fff}
+#rnT b{display:block;font-size:14px}#rnT small{display:block;color:#cbd5e1;font-size:12.5px;margin-top:1px}
+#rnT .ac{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}#rnT .ac button{border:0;border-radius:8px;padding:4px 11px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;background:rgba(255,255,255,.14);color:#fff}#rnT .ac button.g{background:#16a34a}
+#remBell,#remP{display:none!important}
+#${NAV}{position:relative}
+`;
+    document.head.appendChild(css);
+ 
+    // ---------- เมนูซ้าย + หน้า ----------
+    function mix(h, w, a) { const c = [1, 3, 5].map((k) => parseInt(h.substr(k, 2), 16)), tt = w === 'w' ? [255, 255, 255] : [0, 0, 0]; return 'rgb(' + c.map((v, k) => Math.round(v + (tt[k] - v) * a)).join(',') + ')'; }
+    function tile(c, d) {
+        return '<span class="gl-tile" style="--c:' + c + ';--l:' + mix(c, 'w', .38) + ';--d:' + mix(c, 'b', .22) + ';--dd:' + mix(c, 'b', .58) + '"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg></span>';
+    }
+    function build() {
+        if (document.getElementById(PANE) && document.getElementById(NAV)) return true;
+        const anchor = document.getElementById('pills-dashboard-tab') || document.getElementById('pills-stock-tab');
+        const box = document.getElementById('pills-tabContent');
+        if (!anchor || !box) return false;
+        if (!document.getElementById(NAV)) {
+            const b = document.createElement('button');
+            b.className = 'icon-nav-btn'; b.id = NAV; b.type = 'button'; b.setAttribute('role', 'tab');
+            b.setAttribute('data-bs-toggle', 'pill'); b.setAttribute('data-bs-target', '#' + PANE);
+            b.innerHTML = '<span class="icon-nav-icon">' + tile('#e11d48', 'M4 6.5h16v13H4z M4 10.5h16 M8.5 3.5v4 M15.5 3.5v4 M8 14h2 M13 14h3') + '</span><span class="icon-nav-label" id="rnLabel"></span><span class="icon-nav-badge" id="rnBadge" style="display:none">0</span>';
+            anchor.insertAdjacentElement('afterend', b);
+        }
+        if (!document.getElementById(PANE)) {
+            const p = document.createElement('div');
+            p.className = 'tab-pane fade'; p.id = PANE; p.setAttribute('role', 'tabpanel');
+            box.appendChild(p);
+        }
+        paintNav(); render();
+        return true;
+    }
+    function paintNav() {
+        const b = document.getElementById(NAV); if (!b) return;
+        b.style.display = me() ? '' : 'none';
+        const lb = document.getElementById('rnLabel'); if (lb) lb.textContent = t('เตือนความจำ', 'Reminders');
+        const td = ymd(new Date()), n = undone().filter((r) => r.date <= td).length, bd = document.getElementById('rnBadge');
+        if (bd) { bd.style.display = n ? 'flex' : 'none'; bd.textContent = n > 9 ? '9+' : n; }
+    }
+ 
+    // ---------- วาดหน้า ----------
+    function itemHtml(r, td, showDay) {
+        const c = TYPES[r.type] || TYPES.other, lf = (r.date === td && !r.done && r.time) ? left(r) : null;
+        const sub = (r.place ? '<div class="sb"><i class="bi bi-geo-alt"></i> ' + esc(r.place) + '</div>' : '') + (r.note ? '<div class="sb"><i class="bi bi-chat-left-text"></i> ' + esc(r.note) + '</div>' : '');
+        return '<div class="rn-it ' + (r.done ? 'dn' : '') + '"><div class="rn-ic" style="background:' + c[1] + ';color:' + c[0] + '"><i class="bi ' + c[2] + '"></i></div>'
+            + '<div class="rn-b"><div class="tt">' + esc(r.title) + '</div>' + sub
+            + '<div class="rn-ac"><button class="' + (r.done ? '' : 'g') + '" data-a="d" data-id="' + esc(r.id) + '"><i class="bi bi-' + (r.done ? 'arrow-counterclockwise' : 'check2') + '"></i> ' + (r.done ? t('ยกเลิกเสร็จ', 'Undo') : t('เสร็จแล้ว', 'Done')) + '</button>'
+            + '<button data-a="e" data-id="' + esc(r.id) + '"><i class="bi bi-pencil"></i> ' + t('แก้ไข', 'Edit') + '</button><button class="r" data-a="x" data-id="' + esc(r.id) + '"><i class="bi bi-trash"></i> ' + t('ลบ', 'Delete') + '</button></div></div>'
+            + '<div class="rn-tm"><b>' + esc(r.time || t('ทั้งวัน', 'All day')) + '</b>' + (showDay ? '<small class="day">' + esc(dayLabel(r.date)) + '</small>' : '') + (lf ? '<small class="' + (lf.late ? 'late' : '') + '">' + esc(lf.txt) + '</small>' : '') + '</div></div>';
+    }
+    function calHtml() {
+        const y = S.month.getFullYear(), m = S.month.getMonth(), td = ymd(new Date());
+        const first = new Date(y, m, 1), start = addDays(first, -first.getDay()), days = Math.ceil((first.getDay() + new Date(y, m + 1, 0).getDate()) / 7) * 7;
+        const by = {}; S.list.forEach((r) => { (by[r.date] = by[r.date] || []).push(r); });
+        const wk = en() ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] : ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
+        let g = wk.map((w) => '<div class="rn-dw">' + w + '</div>').join('');
+        for (let i = 0; i < days; i++) {
+            const d = addDays(start, i), k = ymd(d), L = by[k] || [], cls = (d.getMonth() !== m ? 'o ' : '') + (k === td ? 't ' : '') + (k === S.sel ? 's' : '');
+            const chips = L.slice(0, 2).map((r) => { const c = TYPES[r.type] || TYPES.other; return '<span class="rn-tg ' + (r.done ? 'dn' : '') + '" style="background:' + c[1] + ';color:' + c[0] + '">' + esc((r.time ? r.time + ' ' : '') + r.title) + '</span>'; }).join('');
+            const more = L.length > 2 ? '<span class="rn-more">+' + (L.length - 2) + t(' รายการ', ' more') + '</span>' : '';
+            const dots = L.length ? '<span class="rn-dots">' + L.slice(0, 4).map((r) => '<i style="background:' + (TYPES[r.type] || TYPES.other)[0] + '"></i>').join('') + '</span>' : '';
+            g += '<button type="button" class="rn-dc ' + cls + '" data-a="p" data-d="' + k + '">' + d.getDate() + chips + more + dots + '</button>';
+        }
+        return '<div class="rn-gr">' + g + '</div>';
+    }
+    function sideHtml() {
+        const td = ymd(new Date()), sel = S.sel, isT = sel === td;
+        const dayL = S.list.filter((r) => r.date === sel);
+        let h = '<h4 style="margin:0 0 4px;font-size:17px;font-weight:800;color:#0f172a">' + esc(dayLabel(sel, true)) + (isT ? ' · ' + t('วันนี้', 'Today') : '') + '</h4>'
+            + '<div class="sb" style="margin-bottom:2px">' + (dayL.length ? dayL.length + t(' เรื่อง', ' item(s)') : t('ไม่มีเรื่องในวันนี้', 'Nothing on this day')) + '</div>';
+        if (isT) {
+            const od = S.list.filter((r) => !r.done && r.date < td);
+            if (od.length) h += '<div class="rn-sec late">' + t('เลยกำหนด (ยังไม่เสร็จ)', 'Overdue') + ' · ' + od.length + '</div>' + od.map((r) => itemHtml(r, td, true)).join('');
+        }
+        h += dayL.map((r) => itemHtml(r, td, false)).join('');
+        if (isT) {
+            const up = S.list.filter((r) => !r.done && r.date > td && r.date <= ymd(addDays(new Date(), 7)));
+            if (up.length) h += '<div class="rn-sec">' + t('กำลังจะมาถึง (7 วัน)', 'Coming up (7 days)') + '</div>' + up.map((r) => itemHtml(r, td, true)).join('');
+        }
+        if (!dayL.length && (!isT || !S.list.length)) h += '<div class="rn-em">' + (S.loaded ? t('กด "เพิ่มเตือนความจำ" เพื่อเริ่มบันทึก ✨', 'Press "Add reminder" to start ✨') : t('กำลังโหลด…', 'Loading…')) + '</div>';
+        return h;
+    }
+    function render() {
+        const p = document.getElementById(PANE); if (!p) return;
+        const mTxt = S.month.toLocaleDateString(en() ? 'en-GB' : 'th-TH', { month: 'long', year: 'numeric' });
+        p.innerHTML = '<div class="rn-top"><h3>📅 ' + t('เตือนความจำ', 'Reminders') + '</h3><span class="rn-lock"><i class="bi bi-lock-fill"></i> ' + t('เห็นเฉพาะคุณ', 'Only you can see these') + ' (' + esc(uname()) + ')</span><span class="rn-sp"></span>'
+            + '<button type="button" class="rn-btn" data-a="l"><i class="bi bi-phone"></i> ' + t('หน้ากรอกจากมือถือ', 'Mobile entry page') + '</button>'
+            + '<button type="button" class="rn-btn red" data-a="n"><i class="bi bi-plus-lg"></i> ' + t('เพิ่มเตือนความจำ', 'Add reminder') + '</button></div>'
+            + (S.bad ? '<div class="rn-er">' + t('Google Script ยังเป็นเวอร์ชันเก่า — ต้องวางโค้ด REMINDER-V2 แล้ว Deploy ก่อน', 'Google Script is outdated - paste REMINDER-V2 and Deploy first') + '</div>' : '')
+            + (S.err ? '<div class="rn-er">' + esc(S.err) + '</div>' : '')
+            + '<div class="rn-grid"><div class="rn-cd"><div class="rn-mh"><h4>' + esc(mTxt) + '</h4><button type="button" class="rn-nv w" data-a="td">' + t('วันนี้', 'Today') + '</button><button type="button" class="rn-nv" data-a="pm" aria-label="prev"><i class="bi bi-chevron-left"></i></button><button type="button" class="rn-nv" data-a="nm" aria-label="next"><i class="bi bi-chevron-right"></i></button></div>'
+            + calHtml() + '<div class="rn-lg"><span><i style="background:#c8102e"></i>' + t('ส่งงานลูกค้า', 'Delivery') + '</span><span><i style="background:#2563eb"></i>' + t('ประชุม', 'Meeting') + '</span><span><i style="background:#d97706"></i>' + t('อื่นๆ', 'Other') + '</span></div></div>'
+            + '<div class="rn-cd">' + sideHtml() + '</div></div>';
+    }
+    document.addEventListener('click', (e) => {
+        const b = e.target.closest && e.target.closest('#' + PANE + ' [data-a]'); if (!b) return;
+        const a = b.dataset.a, r = S.list.find((x) => x.id === b.dataset.id);
+        if (a === 'p') { S.sel = b.dataset.d; render(); }
+        else if (a === 'pm') { S.month = new Date(S.month.getFullYear(), S.month.getMonth() - 1, 1); render(); }
+        else if (a === 'nm') { S.month = new Date(S.month.getFullYear(), S.month.getMonth() + 1, 1); render(); }
+        else if (a === 'td') { const n = new Date(); S.month = new Date(n.getFullYear(), n.getMonth(), 1); S.sel = ymd(n); render(); }
+        else if (a === 'n') openForm(null);
+        else if (a === 'e' && r) openForm(r);
+        else if (a === 'd' && r) save(Object.assign({}, r, { done: !r.done }), true).catch(() => { });
+        else if (a === 'x' && r) del(r);
+        else if (a === 'l') linkBox();
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.form) closeForm(); });
+    document.body.addEventListener('shown.bs.tab', (e) => { try { if (e.target && e.target.dataset && e.target.dataset.bsTarget === '#' + PANE) { render(); load(); } } catch (x) { } });
+ 
+    function linkBox() {
+        const copy = (txt) => { try { return navigator.clipboard.writeText(txt); } catch (e) { return Promise.reject(e); } };
+        if (typeof Swal === 'undefined') { window.prompt(t('คัดลอกลิงก์นี้', 'Copy this link'), URL_REM); return; }
+        Swal.fire({
+            title: t('หน้ากรอกเตือนความจำจากมือถือ', 'Mobile reminder entry page'), showCancelButton: true, confirmButtonText: t('คัดลอกลิงก์', 'Copy link'), cancelButtonText: t('ปิด', 'Close'), reverseButtons: true, focusConfirm: false,
+            html: '<div id="rnQr" style="display:flex;justify-content:center;margin:6px 0 10px"></div><div style="font-size:12.5px;word-break:break-all;color:#475569">' + esc(URL_REM) + '</div><div style="font-size:12.5px;color:#94a3b8;margin-top:8px">' + t('ล็อกอินด้วยชื่อผู้ใช้/รหัสผ่านเดิม กรอกแล้วจะเด้งมาอยู่ในปฏิทินนี้ (เห็นเฉพาะคุณ)', 'Log in with your usual username/password. Entries appear in this calendar (private to you).') + '</div>',
+            didOpen: () => { const q = document.getElementById('rnQr'); try { if (typeof QRCode === 'undefined') throw 0; new QRCode(q, { text: URL_REM, width: 190, height: 190 }); } catch (x) { } },
+            preConfirm: () => { copy(URL_REM).catch(() => window.prompt(t('คัดลอกลิงก์นี้', 'Copy this link'), URL_REM)); return false; }
+        });
+    }
+ 
+    // ---------- ฟอร์มเพิ่ม/แก้ ----------
+    function closeForm() { const f = $('#rnF'); if (f) f.remove(); S.form = null; }
+    function openForm(r) {
+        closeForm();
+        const f = S.form = r ? Object.assign({}, r) : { id: '', type: 'ship', title: '', date: S.sel || ymd(new Date()), time: '', place: '', note: '', remind: 'am,h1', done: false };
+        const ov = document.createElement('div'); ov.id = 'rnF';
+        const lbl = () => f.type === 'ship' ? t('ชื่อลูกค้า', 'Customer') : f.type === 'meet' ? t('หัวข้อประชุม', 'Meeting topic') : t('หัวข้อ', 'Title');
+        const plc = () => f.type === 'ship' ? t('สถานที่ส่ง / รถ (เช่น Plant 2 · รถ 6 ล้อ)', 'Delivery place / truck') : t('สถานที่ (เช่น ห้องประชุม 2 / Zoom)', 'Place (e.g. Meeting room 2 / Zoom)');
+        function draw() {
+            const on = (f.remind || '').split(',');
+            ov.innerHTML = '<div class="bx"><h4>' + (r ? t('แก้ไขเตือนความจำ', 'Edit reminder') : t('เพิ่มเตือนความจำ', 'Add reminder')) + '</h4>'
+                + '<div class="seg">' + [['ship', 'ส่งงานลูกค้า', 'Delivery', 'bi-truck'], ['meet', 'ประชุม', 'Meeting', 'bi-people-fill'], ['other', 'อื่นๆ', 'Other', 'bi-bell-fill']].map((x) => '<button type="button" data-ty="' + x[0] + '" class="' + (f.type === x[0] ? 'on' : '') + '" style="--c:' + TYPES[x[0]][0] + ';--b:' + TYPES[x[0]][1] + '"><i class="bi ' + x[3] + '"></i> ' + t(x[1], x[2]) + '</button>').join('') + '</div>'
+                + '<label>' + lbl() + ' *</label><input id="rnF-t" maxlength="120" value="' + esc(f.title) + '">'
+                + '<div class="r2"><div><label>' + t('วันที่', 'Date') + ' *</label><input id="rnF-d" type="date" value="' + esc(f.date) + '"></div><div><label>' + t('เวลา', 'Time') + '</label><input id="rnF-h" type="time" value="' + esc(f.time) + '"></div></div>'
+                + '<label>' + t('สถานที่', 'Place') + '</label><input id="rnF-p" maxlength="120" placeholder="' + esc(plc()) + '" value="' + esc(f.place) + '">'
+                + '<label>' + t('หมายเหตุ', 'Note') + '</label><input id="rnF-n" maxlength="300" value="' + esc(f.note) + '">'
+                + '<label>' + t('เตือนล่วงหน้า (เลือกได้หลายอัน)', 'Remind me (pick several)') + '</label><div class="chips">' + CODES.map((c) => '<button type="button" data-c="' + c[0] + '" class="' + (on.indexOf(c[0]) >= 0 ? 'on' : '') + '">' + t(c[1], c[2]) + '</button>').join('') + '</div>'
+                + '<div class="hint">' + t('ไม่ใส่เวลา = ถือเป็น 08:00 | เห็นเฉพาะคุณคนเดียว', 'No time = 08:00 | Visible only to you') + '</div>'
+                + '<div class="err" id="rnF-e"></div><div class="rw"><button type="button" class="b2" data-x="c">' + t('ยกเลิก', 'Cancel') + '</button><button type="button" class="b1" data-x="s">' + t('บันทึก', 'Save') + '</button></div></div>';
+        }
+        function sync() { const g = (i) => { const e = $(i, ov); return e ? e.value : ''; }; f.title = g('#rnF-t'); f.date = g('#rnF-d'); f.time = g('#rnF-h'); f.place = g('#rnF-p'); f.note = g('#rnF-n'); }
+        ov.addEventListener('click', (e) => {
+            if (e.target === ov) { closeForm(); return; }
+            const ty = e.target.closest('[data-ty]'), cd = e.target.closest('[data-c]'), x = e.target.closest('[data-x]');
+            if (ty) { sync(); f.type = ty.dataset.ty; draw(); }
+            else if (cd) { sync(); const a = (f.remind || '').split(',').filter(Boolean), k = cd.dataset.c; f.remind = (a.indexOf(k) >= 0 ? a.filter((z) => z !== k) : a.concat(k)).join(','); draw(); }
+            else if (x && x.dataset.x === 'c') closeForm();
+            else if (x && x.dataset.x === 's') {
+                sync(); const er = $('#rnF-e', ov);
+                if (!f.title.trim()) { er.textContent = t('กรุณาใส่' + lbl(), 'Please enter: ' + lbl()); return; }
+                if (!/^\d{4}-\d{2}-\d{2}$/.test(f.date)) { er.textContent = t('กรุณาเลือกวันที่', 'Please pick a date'); return; }
+                x.disabled = true; er.textContent = '';
+                save(f, false).then(() => { S.sel = f.date; const d = new Date(f.date + 'T00:00:00'); S.month = new Date(d.getFullYear(), d.getMonth(), 1); closeForm(); render(); }).catch((err) => { x.disabled = false; er.textContent = old(err && err.message) ? t('Google Script ยังเป็นเวอร์ชันเก่า — ต้องวาง REMINDER-V2 แล้ว Deploy', 'Google Script is outdated - paste REMINDER-V2 and Deploy') : ((err && err.message) || String(err)); });
+            }
+        });
+        draw(); document.body.appendChild(ov);
+        setTimeout(() => { const i = $('#rnF-t', ov); if (i) i.focus(); }, 50);
+    }
+ 
+    // ---------- โหลด / บันทึก / ลบ ----------
+    function toast(icon, title) { try { Swal.fire({ toast: true, position: 'bottom-end', icon: icon, title: title, showConfirmButton: false, timer: 2400 }); } catch (e) { } }
+    function load() {
+        if (!me()) return Promise.resolve();
+        return call('remList', { from: ymd(addDays(new Date(), -400)) }).then((r) => {
+            if (!r || r.status === 'error') throw new Error((r && r.message) || 'error');
+            S.list = r.reminders || []; S.loaded = true; S.bad = false; S.err = '';
+        }).catch((e) => { S.loaded = true; S.bad = old(e && e.message) && !/ไม่ถูกต้อง|รหัส|ผิด/.test(String(e && e.message)); S.err = S.bad ? '' : String((e && e.message) || e); }).then(() => { paintNav(); render(); check(); dropGone(); });
+    }
+    function save(r, quiet) {
+        const prev = S.list.find((x) => x.id === r.id);
+        if (quiet && prev) { prev.done = r.done; paintNav(); render(); }
+        return call('remSave', { id: r.id, type: r.type, title: r.title, date: r.date, time: r.time, place: r.place, note: r.note, remind: r.remind, done: !!r.done }).then((res) => {
+            if (!res || res.status === 'error') throw new Error((res && res.message) || 'error');
+            const n = res.reminder, i = S.list.findIndex((x) => x.id === n.id);
+            if (i >= 0) S.list[i] = n; else S.list.push(n);
+            S.list.sort((a, b) => (a.date + (a.time || '00:00')) < (b.date + (b.time || '00:00')) ? -1 : 1);
+            paintNav(); render(); dropGone(); check();
+            toast('success', quiet ? (n.done ? t('ทำเครื่องหมายเสร็จแล้ว', 'Marked done') : t('ยกเลิกเสร็จแล้ว', 'Marked not done')) : t('บันทึกแล้ว', 'Saved'));
+        }).catch((e) => {
+            if (quiet && prev) { prev.done = !r.done; paintNav(); render(); toast('error', old(e && e.message) ? t('Google Script ยังเป็นเวอร์ชันเก่า', 'Google Script is outdated') : t('บันทึกไม่สำเร็จ: ', 'Save failed: ') + ((e && e.message) || e)); }
+            throw e;
+        });
+    }
+    function del(r) {
+        const go = () => call('remDelete', { id: r.id }).then((res) => {
+            if (!res || res.status === 'error') throw new Error((res && res.message) || 'error');
+            S.list = S.list.filter((x) => x.id !== r.id); paintNav(); render(); dropGone(); toast('success', t('ลบแล้ว', 'Deleted'));
+        }).catch((e) => toast('error', t('ลบไม่สำเร็จ: ', 'Delete failed: ') + ((e && e.message) || e)));
+        try {
+            Swal.fire({ icon: 'warning', title: t('ลบเตือนความจำนี้?', 'Delete this reminder?'), text: r.title, showCancelButton: true, confirmButtonText: t('ลบ', 'Delete'), cancelButtonText: t('ยกเลิก', 'Cancel'), confirmButtonColor: '#dc2626' }).then((x) => { if (x.isConfirmed) go(); });
+        } catch (e) { if (confirm(t('ลบเตือนความจำนี้?', 'Delete this reminder?'))) go(); }
+    }
+ 
+    // ---------- เด้งเตือน ----------
+    const seenKey = () => 'atech_remn_seen_' + uname(), snzKey = () => 'atech_remn_snz_' + uname(), dayKey = () => 'atech_remn_day_' + uname();
+    let tbox = null;
+    const cards = {};
+    function box() { if (!tbox) { tbox = document.createElement('div'); tbox.id = 'rnT'; document.body.appendChild(tbox); } return tbox; }
+    function beep() {
+        try {
+            const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+            const c = new AC(), o = c.createOscillator(), g = c.createGain(); o.connect(g); g.connect(c.destination);
+            o.frequency.value = 880; g.gain.setValueAtTime(.0001, c.currentTime); g.gain.exponentialRampToValueAtTime(.25, c.currentTime + .02); g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + .45);
+            o.start(); o.stop(c.currentTime + .5); setTimeout(() => { try { c.close(); } catch (e) { } }, 800);
+        } catch (e) { }
+    }
+    function popup(key, r) {
+        if (cards[key] || Object.keys(cards).some((k) => cards[k].id === r.id)) return;
+        const c = TYPES[r.type] || TYPES.other, el = document.createElement('div'); el.className = 'tc';
+        const lf = left(r);
+        el.innerHTML = '<div class="ic" style="background:' + c[0] + '"><i class="bi ' + c[2] + '"></i></div><div style="min-width:0"><b>' + esc(r.title) + '</b><small>' + esc((r.time ? r.time + ' · ' : '') + lf.txt + (r.place ? ' · ' + r.place : '')) + '</small>'
+            + '<div class="ac"><button data-k="ok">' + t('รับทราบ', 'OK') + '</button><button class="g" data-k="dn"><i class="bi bi-check2"></i> ' + t('เสร็จแล้ว', 'Done') + '</button><button data-k="sz">' + t('เตือนอีก 10 นาที', 'Snooze 10 min') + '</button></div></div>';
+        el.addEventListener('click', (e) => {
+            const b = e.target.closest('[data-k]'); if (!b) return;
+            if (b.dataset.k === 'dn') save(Object.assign({}, r, { done: true }), true).catch(() => { });
+            if (b.dataset.k === 'sz') { const z = lsGet(snzKey(), {}); z[r.id] = Date.now() + 600000; lsSet(snzKey(), z); }
+            el.remove(); delete cards[key];
+        });
+        box().appendChild(el); cards[key] = { el, id: r.id }; beep();
+    }
+    function dropGone() { Object.keys(cards).forEach((k) => { const c = cards[k], r = S.list.find((x) => x.id === c.id); if (!r || r.done) { c.el.remove(); delete cards[k]; } }); }
+    function check() {
+        if (!me() || !S.loaded) return;
+        const now = Date.now(), seen = lsGet(seenKey(), []), snz = lsGet(snzKey(), {}), td = ymd(new Date());
+        let changed = false;
+        undone().forEach((r) => {
+            if (r.date < ymd(addDays(new Date(), -1)) || r.date > ymd(addDays(new Date(), 2))) return;
+            if (snz[r.id] && now < snz[r.id]) return;
+            const ev = evTime(r).getTime();
+            if (now > ev + 7200000) return;
+            const fired = [];
+            (r.remind || '').split(',').filter(Boolean).forEach((c) => {
+                let at = c === 'am' ? new Date(r.date + 'T08:00:00').getTime() : ev - (OFF[c] || 0) * 60000;
+                if (c === 'am' && at > ev) at = ev - 3600000;
+                if (now >= at) { const k = r.id + '|' + c + '|' + r.date + (r.time || ''); if (seen.indexOf(k) < 0) fired.push(k); }
+            });
+            if (snz[r.id] && now >= snz[r.id]) { fired.push(r.id + '|snz|' + snz[r.id]); delete snz[r.id]; changed = true; }
+            if (fired.length) { fired.forEach((k) => seen.push(k)); changed = true; popup(r.id + '|' + now, r); }
+        });
+        if (changed) { lsSet(seenKey(), seen.slice(-300)); lsSet(snzKey(), snz); }
+        if (lsGet(dayKey(), '') !== td) {
+            lsSet(dayKey(), td);
+            const a = undone().filter((r) => r.date === td).length, b = undone().filter((r) => r.date === ymd(addDays(new Date(), 1))).length;
+            if (a || b) {
+                const el = document.createElement('div'); el.className = 'tc';
+                el.innerHTML = '<div class="ic" style="background:#c8102e"><i class="bi bi-calendar-check"></i></div><div><b>' + t('เตือนความจำ', 'Reminders') + '</b><small>' + t('วันนี้ ' + a + ' เรื่อง · พรุ่งนี้ ' + b + ' เรื่อง', 'Today ' + a + ' · Tomorrow ' + b) + '</small><div class="ac"><button class="g" data-k="o">' + t('เปิดปฏิทิน', 'Open calendar') + '</button><button data-k="c">' + t('ปิด', 'Close') + '</button></div></div>';
+                el.addEventListener('click', (e) => { const k = e.target.closest('[data-k]'); if (!k) return; if (k.dataset.k === 'o') { const nb = document.getElementById(NAV); if (nb) nb.click(); } el.remove(); });
+                box().appendChild(el);
+            }
+        }
+    }
+ 
+    // ---------- เริ่มทำงาน ----------
+    let wasUser = '';
+    function tick() {
+        build();
+        const u = uname();
+        if (u !== wasUser) { wasUser = u; S.list = []; S.loaded = false; S.bad = false; S.err = ''; Object.keys(cards).forEach((k) => { cards[k].el.remove(); delete cards[k]; }); closeForm(); paintNav(); render(); if (u) load(); }
+        else if (u) { paintNav(); check(); dropGone(); }
+    }
+    setInterval(tick, 3000);
+    setInterval(() => { if (uname() && !document.hidden) load(); }, 60000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && uname()) load(); });
+    setInterval(() => { const p = document.getElementById(PANE); if (p && p.classList.contains('active') && !S.form) render(); }, 30000);
+    new MutationObserver(() => { paintNav(); render(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    window.__remNavApi = { load: load, state: S, check: check };
+    build(); tick();
+})();
+// ===== จบ REMINDER-NAV =====
 // ===== LG-RETURN-CHECK: หลังคืนแท็ก → ซิงก์ชีตทันที + ตรวจว่าชีตลบแถวจริงหรือไม่ + เตือนถ้า Google Script ยังเป็นเวอร์ชันเก่า =====
 // After a tag return: re-sync from the sheet, verify the rows were really removed, and warn if the deployed Google Script is stale.
 // วางแพตช์นี้ต่อจากแพตช์ "คืนแท็ก" (เหนือบรรทัดเดิม) — ลบแพตช์นี้ออก = กลับเป็นเหมือนเดิม
