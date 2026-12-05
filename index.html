@@ -19517,7 +19517,7 @@ window.renderLGMatchTable = function() {
             rounds: 'รอบเวลา', allRounds: 'ทั้งหมด', rows: 'รายการ', pcs: 'ชิ้น', tags: 'แท็ก', pages: 'หน้า A4', numNote: 'เลขแท็กรันต่อให้อัตโนมัติตามวันที่ส่ง · ไม่ซ้ำแม้ออกคนละรอบ',
             note: 'เลขท้าย QR นับต่อกันตามวันที่ส่งงาน ไม่ซ้ำ (ออกทีละรอบก็ได้ เลขจะรันต่อจากที่เคยออกไปแล้ว) · เมื่อกดปริ้นแล้วเลขจะถูกใช้ไปเลย ถ้าปริ้นพลาดให้กด "พิมพ์ชุดล่าสุดซ้ำ" (เลขเดิม)',
             noperm: 'ไม่มีสิทธิ์', nopermT: 'ต้องมีสิทธิ์จัดการแผนการจัดส่ง หรือสิทธิ์ปริ้นแท็ก', none: 'ไม่พบแผนส่งของ', noneCus: 'ของลูกค้าที่ชื่อมีคำว่า', noneDay: 'ในวันที่เลือก', noneHint: 'ถ้าชื่อลูกค้าในแผนไม่มีคำนี้ ให้เปิด "แสดงทุกลูกค้า"', noneRound: 'ไม่มีรายการในรอบที่เลือก',
-            plan: 'ยอดแพลน (ชิ้น)', pb: 'จำนวน / กล่อง', cnt: 'จำนวนแท็ก', needPb: 'ยังไม่มีจำนวนต่อกล่อง · กรอกก่อน', issued: 'ออกแล้ว', issuedU: 'ใบ', issuedHint: '(เครื่องนี้) ติ๊กเองถ้าจะออกซ้ำ',
+            plan: 'ยอดแพลน (ชิ้น)', pb: 'จำนวน / กล่อง', cnt: 'จำนวนแท็ก', needPb: 'ยังไม่มีจำนวนต่อกล่อง · กรอกก่อน', issued: 'ออกแล้ว', issuedU: 'ใบ', issuedHint: '(ตามชีต) ติ๊กเองถ้าจะออกซ้ำ · ต้องให้แอดมินอนุมัติ',
             badFill: 'กรอกจำนวนต่อกล่อง/จำนวนแท็กของ', badSel: 'ยังไม่ได้เลือกรายการ', badMax: 'ออกได้ไม่เกิน 300 ใบต่อครั้ง', badPipe: 'รหัสสินค้ามีตัวอักษร | ไม่ได้: ',
             wait: '⏳ กำลังออกเลขแท็ก กรุณารอสักครู่...', popup: 'เบราว์เซอร์บล็อกป๊อปอัพ กรุณาอนุญาตป๊อปอัพ แล้วกด "พิมพ์ชุดล่าสุดซ้ำ"', popupT: 'เปิดหน้าต่างไม่สำเร็จ',
             qrNo: 'ตัวสร้าง QR ยังไม่พร้อม (ยังไม่ได้ออกเลขแท็ก) กรุณารีเฟรชหน้าเว็บแล้วลองใหม่', srvBad: 'เซิร์ฟเวอร์ตอบกลับไม่ครบ (ยังไม่ปริ้น) กรุณาตรวจชีตเก็บเลขแท็ก',
@@ -19527,7 +19527,7 @@ window.renderLGMatchTable = function() {
             rounds: 'Rounds', allRounds: 'All', rows: 'items', pcs: 'pcs', tags: 'tags', pages: 'A4 pages', numNote: 'Tag numbers run automatically per delivery date · never repeat, even across rounds',
             note: 'The QR suffix runs per delivery date and never repeats (you can issue one round at a time; numbers continue from what was issued). Once you print, the numbers are used. If a print fails, press "Reprint last batch" (same numbers).',
             noperm: 'No permission', nopermT: 'You need delivery-plan or print-tag permission', none: 'No delivery plan found', noneCus: 'for customers named', noneDay: 'on the selected date', noneHint: 'If the customer name differs, turn on "Show all customers"', noneRound: 'No items in the selected rounds',
-            plan: 'Plan qty (pcs)', pb: 'Qty / box', cnt: 'Tags', needPb: 'No qty per box yet · enter it', issued: 'Issued', issuedU: 'tags', issuedHint: '(this device) tick to issue again',
+            plan: 'Plan qty (pcs)', pb: 'Qty / box', cnt: 'Tags', needPb: 'No qty per box yet · enter it', issued: 'Issued', issuedU: 'tags', issuedHint: '(per sheet) tick to issue again · admin approval required',
             badFill: 'Enter qty per box / number of tags for', badSel: 'Nothing selected', badMax: 'Max 300 tags per run', badPipe: 'Part No cannot contain "|": ',
             wait: '⏳ Issuing tag numbers, please wait...', popup: 'Pop-up blocked. Allow pop-ups, then press "Reprint last batch"', popupT: 'Could not open window',
             qrNo: 'QR generator not ready (no numbers used). Refresh the page and try again.', srvBad: 'Incomplete server reply (not printed). Check the tag log sheet',
@@ -19643,7 +19643,7 @@ window.renderLGMatchTable = function() {
         if (!canUse()) { Swal.fire(T('noperm'), T('nopermT'), 'warning'); return; }
         var v = document.getElementById('view-plan-date');
         var S = { cfg: cfg, date: (v && v.value) || new Date().toISOString().slice(0, 10), rounds: {}, allCus: false, rem: true, rows: {}, busy: false };
-        function issuedMap() { try { return (JSON.parse(localStorage.getItem('tagIssued_v1') || '{}')[cfg.key + '|' + S.date]) || {}; } catch (e) { return {}; } }
+        function issuedMap() { if (window.__tagIssuedMerge) return window.__tagIssuedMerge(cfg.key, S.date); try { return (JSON.parse(localStorage.getItem('tagIssued_v1') || '{}')[cfg.key + '|' + S.date]) || {}; } catch (e) { return {}; } }
         function plans() {
             return (db.deliveryPlans || []).filter(function (p) {
                 if (!p || dateOf(p) !== S.date) return false;
@@ -19788,7 +19788,7 @@ window.renderLGMatchTable = function() {
             rounds: 'รอบเวลา', allRounds: 'ทั้งหมด', rows: 'รายการ', pcs: 'ชิ้น', tags: 'แท็ก', pages: 'หน้า A4', numNote: 'เลขแท็กรันต่อให้อัตโนมัติตามวันที่ส่ง · ไม่ซ้ำแม้ออกคนละรอบ',
             note: 'เลขท้าย QR นับต่อกันตามวันที่ส่งงาน ไม่ซ้ำ (ออกทีละรอบก็ได้ เลขจะรันต่อจากที่เคยออกไปแล้ว) · เมื่อกดปริ้นแล้วเลขจะถูกใช้ไปเลย ถ้าปริ้นพลาดให้กด "พิมพ์ชุดล่าสุดซ้ำ" (เลขเดิม)',
             noperm: 'ไม่มีสิทธิ์', nopermT: 'ต้องมีสิทธิ์จัดการแผนการจัดส่ง หรือสิทธิ์ปริ้นแท็ก', none: 'ไม่พบแผนส่งของ', noneCus: 'ของลูกค้าที่ชื่อมีคำว่า', noneDay: 'ในวันที่เลือก', noneHint: 'ถ้าชื่อลูกค้าในแผนไม่มีคำนี้ ให้เปิด "แสดงทุกลูกค้า"', noneRound: 'ไม่มีรายการในรอบที่เลือก',
-            plan: 'ยอดแพลน (ชิ้น)', pb: 'จำนวน / กล่อง', cnt: 'จำนวนแท็ก', needPb: 'ยังไม่มีจำนวนต่อกล่อง · กรอกก่อน', issued: 'ออกแล้ว', issuedU: 'ใบ', issuedHint: '(เครื่องนี้) ติ๊กเองถ้าจะออกซ้ำ',
+            plan: 'ยอดแพลน (ชิ้น)', pb: 'จำนวน / กล่อง', cnt: 'จำนวนแท็ก', needPb: 'ยังไม่มีจำนวนต่อกล่อง · กรอกก่อน', issued: 'ออกแล้ว', issuedU: 'ใบ', issuedHint: '(ตามชีต) ติ๊กเองถ้าจะออกซ้ำ · ต้องให้แอดมินอนุมัติ',
             badFill: 'กรอกจำนวนต่อกล่อง/จำนวนแท็กของ', badSel: 'ยังไม่ได้เลือกรายการ', badMax: 'ออกได้ไม่เกิน 300 ใบต่อครั้ง', badPipe: 'รหัสสินค้ามีตัวอักษร | ไม่ได้: ',
             wait: '⏳ กำลังออกเลขแท็ก กรุณารอสักครู่...', popup: 'เบราว์เซอร์บล็อกป๊อปอัพ กรุณาอนุญาตป๊อปอัพ แล้วกด "พิมพ์ชุดล่าสุดซ้ำ"', popupT: 'เปิดหน้าต่างไม่สำเร็จ',
             qrNo: 'ตัวสร้าง QR ยังไม่พร้อม (ยังไม่ได้ออกเลขแท็ก) กรุณารีเฟรชหน้าเว็บแล้วลองใหม่', srvBad: 'เซิร์ฟเวอร์ตอบกลับไม่ครบ (ยังไม่ปริ้น) กรุณาตรวจชีตเก็บเลขแท็ก',
@@ -19798,7 +19798,7 @@ window.renderLGMatchTable = function() {
             rounds: 'Rounds', allRounds: 'All', rows: 'items', pcs: 'pcs', tags: 'tags', pages: 'A4 pages', numNote: 'Tag numbers run automatically per delivery date · never repeat, even across rounds',
             note: 'The QR suffix runs per delivery date and never repeats (you can issue one round at a time; numbers continue from what was issued). Once you print, the numbers are used. If a print fails, press "Reprint last batch" (same numbers).',
             noperm: 'No permission', nopermT: 'You need delivery-plan or print-tag permission', none: 'No delivery plan found', noneCus: 'for customers named', noneDay: 'on the selected date', noneHint: 'If the customer name differs, turn on "Show all customers"', noneRound: 'No items in the selected rounds',
-            plan: 'Plan qty (pcs)', pb: 'Qty / box', cnt: 'Tags', needPb: 'No qty per box yet · enter it', issued: 'Issued', issuedU: 'tags', issuedHint: '(this device) tick to issue again',
+            plan: 'Plan qty (pcs)', pb: 'Qty / box', cnt: 'Tags', needPb: 'No qty per box yet · enter it', issued: 'Issued', issuedU: 'tags', issuedHint: '(per sheet) tick to issue again · admin approval required',
             badFill: 'Enter qty per box / number of tags for', badSel: 'Nothing selected', badMax: 'Max 300 tags per run', badPipe: 'Part No cannot contain "|": ',
             wait: '⏳ Issuing tag numbers, please wait...', popup: 'Pop-up blocked. Allow pop-ups, then press "Reprint last batch"', popupT: 'Could not open window',
             qrNo: 'QR generator not ready (no numbers used). Refresh the page and try again.', srvBad: 'Incomplete server reply (not printed). Check the tag log sheet',
@@ -19948,7 +19948,7 @@ window.renderLGMatchTable = function() {
         if (!canUse()) { Swal.fire(T('noperm'), T('nopermT'), 'warning'); return; }
         var v = document.getElementById('view-plan-date');
         var S = { cfg: cfg, date: (v && v.value) || new Date().toISOString().slice(0, 10), rounds: {}, allCus: false, rem: true, rows: {}, busy: false };
-        function issuedMap() { try { return (JSON.parse(localStorage.getItem('tagIssued_v1') || '{}')[cfg.key + '|' + S.date]) || {}; } catch (e) { return {}; } }
+        function issuedMap() { if (window.__tagIssuedMerge) return window.__tagIssuedMerge(cfg.key, S.date); try { return (JSON.parse(localStorage.getItem('tagIssued_v1') || '{}')[cfg.key + '|' + S.date]) || {}; } catch (e) { return {}; } }
         function plans() {
             return (db.deliveryPlans || []).filter(function (p) {
                 if (!p || dateOf(p) !== S.date) return false;
@@ -48464,6 +48464,52 @@ ${R}.cd .b.ic,${R}.cd .b.g,${R}.cd .b.x{background:#f1edff!important;box-shadow:
 })();
 // ===== จบ LANG-BTN-B =====
 // ===== LG-RETURN-CHECK: หลังคืนแท็ก → ซิงก์ชีตทันที + ตรวจว่าชีตลบแถวจริงหรือไม่ + เตือนถ้า Google Script ยังเป็นเวอร์ชันเก่า =====
+(function () {
+    if (window.__tagIssSheet) return; window.__tagIssSheet = true;
+    var cache = {}, busy = {}, LS = 'tagIssued_v1';
+    function local(key, date) { try { return (JSON.parse(localStorage.getItem(LS) || '{}')[key + '|' + date]) || {}; } catch (e) { return {}; } }
+    function hhmm(s) { var m = /(\d{1,2}):(\d{2})/.exec(String(s || '')); return m ? (('0' + m[1]).slice(-2) + ':' + m[2]) : ''; }
+    function fetchIt(key, date, force) {
+        var k = key + '|' + date, c = cache[k];
+        if (busy[k] || typeof callAppsScript !== 'function' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+        if (c && !force && Date.now() - c.t < 30000) return;
+        busy[k] = true;
+        Promise.resolve(callAppsScript('getTagLog', { customer: key.toUpperCase(), deliveryDate: date })).then(function (r) {
+            if (!r || r.status === 'error' || !r.tags) throw new Error('bad');
+            var m = {};
+            r.tags.forEach(function (t) {
+                if (!t || !t.planId || String(t.status || '').toLowerCase() === 'lost') return;
+                var o = m[t.planId] || (m[t.planId] = { n: 0, at: '', _t: '' });
+                o.n++; if (String(t.printedAt || '') >= o._t) { o._t = String(t.printedAt || ''); o.at = hhmm(t.printedAt); }
+            });
+            var changed = !c || JSON.stringify(c.m) !== JSON.stringify(m);
+            cache[k] = { m: m, t: Date.now() };
+            if (changed) redraw(date);
+        }).catch(function () { if (!cache[k]) cache[k] = { m: null, t: Date.now() }; }).then(function () { busy[k] = false; });
+    }
+    function redraw(date) {   // ป๊อบอัพออกแท็กเปิดอยู่และเป็นวันเดียวกัน → วาดใหม่ให้เห็นเครื่องหมายล่าสุด
+        try { var di = document.getElementById('tgd-date'); if (di && document.querySelector('.tgd') && di.value === date) di.dispatchEvent(new Event('change')); } catch (e) { }
+    }
+    // เรียกจาก issuedMap() ของป๊อบอัพออกแท็ก: รวม "ที่ชีตบันทึกไว้" + "ที่เครื่องนี้เพิ่งออก"
+    window.__tagIssuedMerge = function (key, date) {
+        fetchIt(key, date, false);
+        var out = {}, l = local(key, date), c = cache[key + '|' + date];
+        Object.keys(l).forEach(function (id) { out[id] = l[id]; });
+        if (c && c.m) Object.keys(c.m).forEach(function (id) { out[id] = { n: c.m[id].n, at: c.m[id].at }; });
+        return out;
+    };
+    // โหลดล่วงหน้า (วันที่ที่เลือกในหน้าแผนส่ง) เพื่อให้ป๊อบอัพเปิดมาก็ถูกต้องทันที
+    function warm() {
+        try {
+            if (typeof currentUser === 'undefined' || !currentUser || document.hidden) return;
+            var v = document.getElementById('view-plan-date'), d = (v && v.value) || new Date().toISOString().slice(0, 10);
+            fetchIt('hanon', d, true); fetchIt('brose', d, true);
+        } catch (e) { }
+    }
+    document.addEventListener('change', function (e) { if (e.target && e.target.id === 'view-plan-date') warm(); }, true);
+    setTimeout(warm, 4000); setInterval(warm, 300000);
+})();
+// ===== จบ TAG-ISSUED-SHEET =====
 (function () {
     if (document.getElementById('userMenuACss')) return;
     const P = '#user-profile-dropdown>.dropdown-menu', L = P + '>li:first-child', O = P + '>li:last-child a';
