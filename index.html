@@ -4657,7 +4657,7 @@ function handleLogin(e) {
                     if (currentUser) {
                         const userRoleSpan = document.getElementById('user-role');
                         const roleText = translations[currentLanguage].user_role_display.replace('{role}', currentUser.role);
-                        userRoleSpan.innerHTML = `<i class="bi bi-person-check-fill me-1"></i> ${currentUser.username} (${roleText})`;
+                        if (userRoleSpan) userRoleSpan.innerHTML = `<i class="bi bi-person-check-fill me-1"></i> ${currentUser.username} (${roleText})`;
 
                         populateAll();
 
@@ -48349,8 +48349,9 @@ ${R}.cd .b.ic,${R}.cd .b.g,${R}.cd .b.x{background:#f1edff!important;box-shadow:
     }
  
     // เรียกจากตัวเช็กรถเดิมทุก 30 วินาที
+    try { let lg = E(); new MutationObserver(() => { if (E() === lg) return; lg = E(); const d = window.__alToastLast; if (!d) return; Object.keys(cards).forEach((k) => { cards[k].remove(); delete cards[k]; }); window.__alToast(d, false); }).observe(document.body, { attributes: true, attributeFilter: ['class'] }); } catch (e) { }
     window.__alToast = function (data, soundOn) {
-        if (!uname() || !data) return;
+        if (!uname() || !data) return; window.__alToastLast = data;
         const now = Date.now(), ack = lsGet(ackKey(), []), snz = lsGet(snzKey(), {});
         const act = {}; let beeped = false;
         (data.late || []).forEach((g) => { act[g.key] = [g, true]; });
@@ -48378,6 +48379,90 @@ ${R}.cd .b.ic,${R}.cd .b.g,${R}.cd .b.x{background:#f1edff!important;box-shadow:
     document.head.appendChild(s);
 })();
 // ===== จบ REMINDER-DESIGN-A =====
+(function () {
+    if (window.__supCardA) return; window.__supCardA = true;
+    function run() {
+        const d = document.querySelector('.header-contact-widget .contact-details');
+        if (!d || d.getAttribute('data-sca')) return;
+        d.setAttribute('data-sca', '1');
+        d.innerHTML = '<div class="cd-tx"><small>SUPPORT</small><b>Kraiwich C.</b></div>'
+            + '<a class="cd-bt cd-ph" href="tel:0633138036" title="063-313-8036"><i class="bi bi-telephone-fill"></i>063-313-8036</a>'
+            + '<span class="cd-bt cd-ln" title="LINE ID: Konbannok"><i class="bi bi-line"></i>Konbannok</span>';
+    }
+    if (!document.getElementById('supCardACss')) {
+        const s = document.createElement('style'); s.id = 'supCardACss';
+        s.textContent = '.header-contact-widget{flex-shrink:0;width:46px;height:46px;padding:3px;border-radius:16px;background:#fff;border:1px solid #e2e8f0;box-shadow:0 4px 12px rgba(15,23,42,.08)}'
+            + '.header-contact-widget:hover{width:430px;padding:3px 8px 3px 3px;background:#fff;border-color:#fecdd3;box-shadow:0 8px 22px rgba(200,16,46,.15)}'
+            + '.header-contact-widget .contact-icon{min-width:40px;height:40px;border-radius:13px;background:linear-gradient(135deg,#c8102e,#ef4565);font-size:1.2rem}'
+            + '.header-contact-widget:hover .contact-icon{transform:none}'
+            + '.header-contact-widget{transition:all .35s cubic-bezier(.2,.8,.2,1) .15s;cursor:pointer}.header-contact-widget:hover{transition-delay:0s}.header-contact-widget .contact-icon{pointer-events:none}'
+            + '.header-contact-widget .contact-details{display:flex;align-items:center;gap:10px;margin-left:10px}'
+            + '.header-contact-widget .cd-tx small{display:block;font-size:10.5px;color:#94a3b8;font-weight:800;letter-spacing:.5px;line-height:1.1}'
+            + '.header-contact-widget .cd-tx b{display:block;font-size:14px;color:#0f172a;line-height:1.25}'
+            + '.header-contact-widget .cd-bt{display:flex;align-items:center;gap:6px;border-radius:12px;padding:6px 10px;font-weight:800;font-size:12.5px;text-decoration:none;white-space:nowrap}'
+            + '.header-contact-widget .cd-ph{background:#ecfdf5;color:#047857}.header-contact-widget .cd-ph:hover{background:#d1fae5}'
+            + '.header-contact-widget .cd-ln{background:#06c755;color:#fff}';
+        document.head.appendChild(s);
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
+})();
+// ===== จบ SUPPORT-CARD-A =====
+(function () {
+    if (document.getElementById('userChipCCss')) return;
+    const P = '#user-profile-dropdown>div[data-bs-toggle="dropdown"]';
+    const s = document.createElement('style'); s.id = 'userChipCCss';
+    s.textContent = P + '{background:#fff!important;border:0!important;border-left:4px solid #22c55e!important;border-radius:14px!important;padding:6px 12px 6px 8px!important;gap:10px!important;min-height:46px;box-shadow:0 4px 14px rgba(15,23,42,.08)!important}'
+        + P + ':has([style*="0dcaf0"]){border-left-color:#0dcaf0!important}'
+        + P + ':hover{box-shadow:0 6px 18px rgba(15,23,42,.14)!important}'
+        + P + '>:first-child{width:34px!important;height:34px!important;border-radius:10px!important;border-width:0!important;box-shadow:none!important;font-size:15px!important}'
+        + P + ' .fw-bold.text-dark{font-size:14px!important;line-height:1.15}'
+        + P + ' .fw-semibold{font-size:11px!important;margin-top:2px!important;white-space:nowrap}'
+        + P + ' .fw-semibold .bi{display:none}';
+    document.head.appendChild(s);
+})();
+// ===== จบ USER-CHIP-C =====
+(function () {
+    if (window.__ttlB) return; window.__ttlB = true;
+    function run() {
+        const p = document.querySelector('#main-dashboard header h1 > span');
+        if (!p || p.getAttribute('data-ttlb') || !/STOCK IN-OUT FG/.test(p.textContent)) return;
+        p.setAttribute('data-ttlb', '1');
+        p.style.background = 'none'; p.style.webkitTextFillColor = 'initial'; p.style.filter = 'none';
+        p.innerHTML = '<span class="ttlb-g">ATECH STOCK FG</span><span class="ttlb-s" aria-label="SYSTEM"><i>S</i><i>Y</i><i>S</i><i>T</i><i>E</i><i>M</i></span>';
+    }
+    if (!document.getElementById('ttlBCss')) {
+        const s = document.createElement('style'); s.id = 'ttlBCss';
+        s.textContent = '.ttlb-g{background:linear-gradient(135deg,#0550da,#2493d3);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:.3px}'
+            + '.ttlb-s{display:inline-flex;margin-left:9px;font-size:.82em;font-weight:900;letter-spacing:3px;color:#c8102e;-webkit-text-fill-color:#c8102e}'
+            + '.ttlb-s i{font-style:normal;display:inline-block;animation:ttlbWave 2.4s ease-in-out infinite;-webkit-text-fill-color:currentColor}'
+            + '.ttlb-s i:nth-child(2){animation-delay:.12s}.ttlb-s i:nth-child(3){animation-delay:.24s}.ttlb-s i:nth-child(4){animation-delay:.36s}.ttlb-s i:nth-child(5){animation-delay:.48s}.ttlb-s i:nth-child(6){animation-delay:.6s}'
+            + '@keyframes ttlbWave{0%,40%,100%{transform:translateY(0);color:#c8102e}15%{transform:translateY(-6px);color:#ef4565}}'
+            ;
+        document.head.appendChild(s);
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
+})();
+// ===== จบ TITLE-B =====
+(function () {
+    if (document.getElementById('langBtnBCss')) return;
+    const B = '#language-switcher', M = '#language-switcher+.dropdown-menu';
+    const chk = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.2 3.2L13 4.8' fill='none' stroke='%23c8102e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E\")";
+    const s = document.createElement('style'); s.id = 'langBtnBCss';
+    s.textContent = B + '{display:flex!important;align-items:center;gap:8px;border:1px solid #dfe4ee!important;background:#fff!important;color:#1e293b!important;border-radius:12px!important;padding:6px 10px 6px 8px!important;font-weight:600!important;font-size:13px!important;line-height:1!important;box-shadow:0 1px 3px rgba(15,23,42,.06)!important;transition:box-shadow .2s}'
+        + B + ':hover,' + B + '.show{box-shadow:0 6px 18px rgba(15,23,42,.14)!important}'
+        + B + ' .bi-translate{width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,#c8102e,#ef4565);color:#fff;display:grid;place-items:center;margin:0!important;font-size:14px}'
+        + M + '{min-width:200px;background:#fff;border:1px solid #e5e9f2!important;border-radius:14px!important;box-shadow:0 12px 30px rgba(15,23,42,.16)!important;padding:6px!important;margin-top:8px!important}'
+        + M + ' .dropdown-item{display:grid;grid-template-columns:30px 1fr;column-gap:10px;align-items:center;padding:8px 36px 8px 10px;border-radius:10px;font-weight:600;font-size:13px;color:#334155;background-repeat:no-repeat;background-position:right 12px center}'
+        + M + ' .dropdown-item::before{grid-row:1/3;width:30px;height:22px;border-radius:6px;background:#f1f5f9;color:#475569;display:grid;place-items:center;font-size:11px;font-weight:700}'
+        + M + ' .dropdown-item::after{grid-column:2;font-weight:400;font-size:11px;color:#94a3b8}'
+        + M + ' .dropdown-item[onclick*="\'th\'"]::before{content:"TH"}' + M + ' .dropdown-item[onclick*="\'th\'"]::after{content:"Thai"}'
+        + M + ' .dropdown-item[onclick*="\'en\'"]::before{content:"EN"}' + M + ' .dropdown-item[onclick*="\'en\'"]::after{content:"อังกฤษ"}'
+        + M + ' .dropdown-item:hover{background-color:#f8fafc}'
+        + 'body.lang-th ' + M + ' .dropdown-item[onclick*="\'th\'"],body.lang-en ' + M + ' .dropdown-item[onclick*="\'en\'"]{background-color:#fff1f3;background-image:' + chk + '}'
+        + 'body.lang-th ' + M + ' .dropdown-item[onclick*="\'th\'"]::before,body.lang-en ' + M + ' .dropdown-item[onclick*="\'en\'"]::before{background:#c8102e;color:#fff}';
+    document.head.appendChild(s);
+})();
+// ===== จบ LANG-BTN-B =====
 // ===== LG-RETURN-CHECK: หลังคืนแท็ก → ซิงก์ชีตทันที + ตรวจว่าชีตลบแถวจริงหรือไม่ + เตือนถ้า Google Script ยังเป็นเวอร์ชันเก่า =====
 // After a tag return: re-sync from the sheet, verify the rows were really removed, and warn if the deployed Google Script is stale.
 // วางแพตช์นี้ต่อจากแพตช์ "คืนแท็ก" (เหนือบรรทัดเดิม) — ลบแพตช์นี้ออก = กลับเป็นเหมือนเดิม
@@ -54410,7 +54495,7 @@ html.lgx-b .lgx-ctrl .card-header{padding-top:16px!important}`
         {
             need: [`ทุกคน`, `Everyone`], menu: [`หลังเข้าสู่ระบบ ทุกหน้า`, `After login, every page`], demo: 'screen',
             steps: [
-                [`โลโก้และชื่อระบบ`, `Logo and system name`, `มุมซ้ายบนบอกชื่อระบบ **STOCK IN-OUT FG**`, `The top-left shows the system name **STOCK IN-OUT FG**.`, 0, null],
+                [`โลโก้และชื่อระบบ`, `Logo and system name`, `มุมซ้ายบนบอกชื่อระบบ **ATECH FG STOCK SYSTEM**`, `The top-left shows the system name **ATECH FG STOCK SYSTEM**.`, 0, null],
                 [`ปุ่มหูฟัง`, `Headset button`, `เปิดหน้าต่าง **แชทแจ้งปัญหา** ถึงแอดมิน (ดูบท "แชทแจ้งปัญหา")`, `Opens the **problem chat** with the admin (see the "Problem chat" chapter).`, 1, null],
                 [`กระดิ่ง`, `Bell`, `ศูนย์แจ้งเตือนการจัดส่ง เห็นเฉพาะแอดมินและผู้มีสิทธิ์จัดการแผนจัดส่ง`, `The delivery notification centre — visible only to admins and people allowed to manage the delivery plan.`, 2, null],
                 [`ปุ่มภาษา`, `Language button`, `สลับ **ไทย / อังกฤษ** ข้อความเมนูและหัวตารางเปลี่ยนตาม`, `Switch **Thai / English** — menus and table headings follow.`, 3, null],
