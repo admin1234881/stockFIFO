@@ -17,9 +17,7 @@
         page-break-inside: avoid; /* ป้องกันการตัดบรรทัดกลางแถวตาราง */
     }
 }
-        /* ========================================= */
-        /* 🐾 แอนิเมชันมือแมวปุ่ม Login */
-        /* ========================================= */
+
         .login-btn-wrapper {
             position: relative;
             display: inline-block;
@@ -48045,11 +48043,11 @@ ${R}.cd .b.ic,${R}.cd .b.g,${R}.cd .b.x{background:#f1edff!important;box-shadow:
         const wk = en() ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] : ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
         let g = wk.map((w) => '<div class="rn-dw">' + w + '</div>').join('');
         for (let i = 0; i < days; i++) {
-            const d = addDays(start, i), k = ymd(d), L = by[k] || [], cls = (d.getMonth() !== m ? 'o ' : '') + (k === td ? 't ' : '') + (k === S.sel ? 's' : '');
+            const d = addDays(start, i), k = ymd(d), L = by[k] || [], cls = (d.getMonth() !== m ? 'o ' : '') + ((d.getDay() === 0 || d.getDay() === 6) ? 'we ' : '') +  (k === td ? 't ' : '') + (k === S.sel ? 's' : '');
             const chips = L.slice(0, 2).map((r) => { const c = TYPES[r.type] || TYPES.other; return '<span class="rn-tg ' + (r.done ? 'dn' : '') + '" style="background:' + c[1] + ';color:' + c[0] + '">' + esc((r.time ? r.time + ' ' : '') + r.title) + '</span>'; }).join('');
             const more = L.length > 2 ? '<span class="rn-more">+' + (L.length - 2) + t(' รายการ', ' more') + '</span>' : '';
             const dots = L.length ? '<span class="rn-dots">' + L.slice(0, 4).map((r) => '<i style="background:' + (TYPES[r.type] || TYPES.other)[0] + '"></i>').join('') + '</span>' : '';
-            g += '<button type="button" class="rn-dc ' + cls + '" data-a="p" data-d="' + k + '">' + d.getDate() + chips + more + dots + '</button>';
+            g += '<button type="button" class="rn-dc ' + cls + '" data-a="p" data-d="' + k + '"><span class="rn-n">' + d.getDate() + '</span>' + chips + more + dots + '</button>';
         }
         return '<div class="rn-gr">' + g + '</div>';
     }
@@ -48180,7 +48178,7 @@ ${R}.cd .b.ic,${R}.cd .b.g,${R}.cd .b.x{background:#f1edff!important;box-shadow:
             if (!r || r.status === 'error') throw new Error((r && r.message) || 'error');
             S.list = r.reminders || []; S.loaded = true; S.bad = false; S.err = '';
             const d = new Date(); S.last = pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
-        }).catch((e) => { S.loaded = true; S.bad = old(e && e.message) && !/ไม่ถูกต้อง|รหัส|ผิด/.test(String(e && e.message)); S.err = S.bad ? '' : String((e && e.message) || e); }).then(() => { S.loading = false; paintNav(); render(); check(); dropGone(); });
+        }).catch((e) => { S.loaded = true; S.bad = old(e && e.message) && !/ไม่ถูกต้อง|รหัส|ผิด/.test(String(e && e.message)); S.err = (S.bad || !/ไม่ถูกต้อง|รหัส|ผิด/.test(String((e && e.message) || e))) ? '' : String((e && e.message) || e); }).then(() => { S.loading = false; paintNav(); render(); check(); dropGone(); });
     }
     function save(r, quiet) {
         const prev = S.list.find((x) => x.id === r.id);
@@ -48365,6 +48363,21 @@ ${R}.cd .b.ic,${R}.cd .b.g,${R}.cd .b.x{background:#f1edff!important;box-shadow:
     };
 })();
 // ===== จบ TRUCK-TOAST =====
+(function () {
+    if (document.getElementById('rnDesignA')) return;
+    const s = document.createElement('style'); s.id = 'rnDesignA';
+    s.textContent = '#pills-reminder .rn-dc{min-height:96px;padding:7px 7px 6px;border:2px solid transparent}'
+        + '#pills-reminder .rn-dc.we{background:#fff7f7}#pills-reminder .rn-dc.o{background:#f8fafc;opacity:.45}'
+        + '#pills-reminder .rn-dc.t{background:#fff1f2;border-color:#c8102e;color:#0f172a}'
+        + '#pills-reminder .rn-dc.s{background:#fff;border-color:#0f172a;box-shadow:none}'
+        + '#pills-reminder .rn-n{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;border-radius:99px;font-weight:800;font-size:13px}'
+        + '#pills-reminder .rn-dc.t .rn-n{background:#c8102e;color:#fff}'
+        + '#pills-reminder .rn-tg{border-left:3px solid currentColor;border-radius:6px;padding:2px 6px;font-size:11px}'
+        + '#pills-reminder .rn-dw:nth-child(1),#pills-reminder .rn-dw:nth-child(7){color:#f87171}'
+        + '@media(max-width:640px){#pills-reminder .rn-dc{min-height:50px;padding:5px}}';
+    document.head.appendChild(s);
+})();
+// ===== จบ REMINDER-DESIGN-A =====
 // ===== LG-RETURN-CHECK: หลังคืนแท็ก → ซิงก์ชีตทันที + ตรวจว่าชีตลบแถวจริงหรือไม่ + เตือนถ้า Google Script ยังเป็นเวอร์ชันเก่า =====
 // After a tag return: re-sync from the sheet, verify the rows were really removed, and warn if the deployed Google Script is stale.
 // วางแพตช์นี้ต่อจากแพตช์ "คืนแท็ก" (เหนือบรรทัดเดิม) — ลบแพตช์นี้ออก = กลับเป็นเหมือนเดิม
