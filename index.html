@@ -11,6 +11,17 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;500&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <!-- 🟢 LOGIN-BOOT: ซ่อนหน้าล็อกอินไว้ก่อน จนกว่าสคริปต์แต่งหน้าล็อกอินใหม่ (LOGIN-C / LOGIN-PAD / LOGIN-NIGHT-CRATE) จะทำงานเสร็จ
+         กันหน้าล็อกอินแบบเก่าโผล่มาแวบหนึ่งตอนเปิดเว็บ — ระหว่างรอจะเห็นพื้นหลังสีเดียวกับธีมกลางคืน + วงโหลด
+         ถ้าสคริปต์มีปัญหา จะโชว์หน้าล็อกอินเองภายใน 15 วินาที (ไม่ค้างหน้าว่าง) -->
+    <style id="login-boot-css">
+        html:not(.login-ready) #login-page { visibility: hidden; }
+        html:not(.login-ready) body { background: #0b1324; }
+        html:not(.login-ready) body::after { content: ''; position: fixed; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px;
+            border-radius: 50%; border: 4px solid rgba(255,255,255,.15); border-top-color: #c8102e; animation: loginBootSpin .8s linear infinite; z-index: 99999; }
+        @keyframes loginBootSpin { to { transform: rotate(360deg); } }
+    </style>
+    <script>setTimeout(function () { document.documentElement.classList.add('login-ready'); }, 15000);</script>
     <style>
         @media print {
     tr {
@@ -4562,68 +4573,8 @@
                 setInterval(updateClock, 1000);
                 updateClock();
 
-                // --- แก้ไขฟังก์ชัน handleLogin เพิ่มเติม ---
-                // ค้นหาฟังก์ชัน handleLogin เดิม แล้วเพิ่มคำสั่งปิด Modal ลงไปครับ
-function handleLogin(e) {
-    e.preventDefault();
-    
-    // --- เพิ่มการเช็คว่าข้อมูลโหลดมาหรือยัง ---
-    if (!isDataLoaded) {
-        Swal.fire({
-            icon: 'info',
-            title: 'รอสักครู่...',
-            text: 'ระบบกำลังดึงรายชื่อผู้ใช้จากฐานข้อมูล กรุณาลองกดเข้าสู่ระบบอีกครั้งในไม่กี่วินาที',
-            timer: 2500,
-            showConfirmButton: false
-        });
-        return;
-    }
-    // ------------------------------------
-
-    const usernameInput = document.getElementById('username');
-    const passwordInput = document.getElementById('password');
-    const errorMsg = document.getElementById('error-message');
-
-    const username = usernameInput.value;
-    const password = passwordInput.value;
-
-    const foundUser = db.users.find(u => u.username === username && u.password === password);
-
-    if (foundUser) {
-        if (errorMsg) errorMsg.classList.add('d-none');
-
-        const loginModalEl = document.getElementById('loginModal');
-        const modalInstance = bootstrap.Modal.getInstance(loginModalEl);
-        if (modalInstance) modalInstance.hide();
-
-        usernameInput.value = '';
-        passwordInput.value = '';
-
-        sessionStorage.setItem('currentUser', JSON.stringify(foundUser));
-        checkLoginState();
-
-        if (document.getElementById('floating-mascot-container')) {
-            document.getElementById('floating-mascot-container').classList.remove('d-none');
-        }
-
-        if (typeof rotateSpeech === 'function') {
-            rotateSpeech();
-            clearInterval(window.mascotLoopTimer);
-            window.mascotLoopTimer = setInterval(rotateSpeech, 5000);
-        }
-
-        Swal.fire({
-            icon: 'success',
-            title: 'เข้าสู่ระบบสำเร็จ',
-            text: 'ยินดีต้อนรับเข้าสู่งานจัดการสินค้าค่ะคุณ ' + foundUser.username,
-            timer: 1500,
-            showConfirmButton: false
-        });
-
-    } else {
-        if (errorMsg) errorMsg.classList.remove('d-none');
-    }
-}
+                // 🟢 ลบ handleLogin รุ่นเก่าออกแล้ว (เดิมถูก handleLogin ตัวล่างทับอยู่ จึงไม่เคยทำงาน)
+                //    ส่วนเช็ค "รายชื่อผู้ใช้โหลดเสร็จหรือยัง" ย้ายไปอยู่ใน handleLogin ตัวที่ใช้งานจริงแล้ว
 
                 let hasHistoryBeenSearched = false;
 
@@ -4673,6 +4624,15 @@ function handleLogin(e) {
                 };
                     // --- GOOGLE APPS SCRIPT CONFIGURATION ---
                 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwGyMVpDNyn6A2bAEoyrnTZF4rkJYihNTJI9BsrJwoGcpnhgIJrqZssi0yK0g-yyjvp/exec';
+
+                // 🟢 ตัวช่วยกัน XSS: escape ข้อความก่อนใส่ innerHTML + กันลิงก์ javascript: ในรูป/ไฟล์แนบของแชท
+                window.__escHtml = function (s) {
+                    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+                };
+                window.__safeUrl = function (u) {
+                    const s = String(u == null ? '' : u).trim();
+                    return /^(https?:|data:|blob:)/i.test(s) ? window.__escHtml(s) : '#';
+                };
 
                 // --- DATABASE SIMULATION & PERSISTENCE ---
                                 let db = { users: [], products: [], history: [], announcements: [], stockCounts: [], deliveryPlans: [], rackHistory: [], forecast: [], lotHolds: [] };
@@ -6698,25 +6658,51 @@ function submitRackAction() {
         return;
     }
     
+    // 🟢 แก้: เดิมใช้ google.script.run (ใช้ได้เฉพาะเปิดผ่าน Apps Script โดยตรง) → เปลี่ยนมาใช้ callAppsScript
+    //    และบันทึกด้วย action 'appendBatchRackHistory' ตัวเดียวกับหน้าแพ็คกิ้ง/หน้ารับแท็ก LG
+    //    SCRAP = ตัดออกจากระบบ (OUT), NORMAL = นำกลับเข้าคลังเป็นกล่องเปล่า (WH_EMPTY)
+    var toLoc = status === 'SCRAP' ? 'OUT' : 'WH_EMPTY';
+    var key = String(rackId || '').trim().toUpperCase();
+    var hist = (db.rackHistory || []).filter(function (h) { return String(h.erpCode || '').trim().toUpperCase() === key; })
+        .sort(function (a, b) { return new Date(a.date) - new Date(b.date); });
+    var last = hist.length ? hist[hist.length - 1] : null;
+    if (!last) {
+        Swal.fire({ icon: 'error', title: 'ไม่พบแร็คนี้ในระบบ', text: 'รหัส ' + rackId + ' ยังไม่มีประวัติในระบบ' });
+        return;
+    }
+    if (last.to === toLoc) {
+        Swal.fire({ icon: 'info', title: 'ไม่มีการเปลี่ยนแปลง', text: 'แร็คนี้อยู่ในสถานะที่เลือกอยู่แล้ว' });
+        return;
+    }
+    var entry = {
+        id: 'rack-' + Date.now() + '-' + Math.random().toString(36).substr(2, 5),
+        date: new Date().toISOString(),
+        erpCode: last.erpCode || rackId,
+        name: last.name || 'แพ็คกิ้ง',
+        from: last.to,
+        to: toLoc,
+        quantity: 1,
+        actionType: status === 'SCRAP' ? 'MANUAL_SCRAP' : 'MANUAL_RESTORE',
+        user: currentUser ? currentUser.username : 'Unknown'
+    };
+
     // แสดงสถานะกำลังโหลด
     Swal.fire({ title: 'กำลังบันทึกข้อมูล...', allowOutsideClick: false, didOpen: () => { Swal.showLoading(); } });
-    
-    // เรียกใช้ฟังก์ชันฝั่ง Google Apps Script (ฝั่ง GS หลังบ้านของคุณ)
-    google.script.run
-        .withSuccessHandler(function(response) {
-            Swal.fire({ icon: 'success', title: 'บันทึกสำเร็จ!', text: 'อัปเดตสถานะแร็คเรียบร้อยแล้ว', timer: 2000, showConfirmButton: false });
-            // ปิดหน้าต่างป๊อปอัป
-            var modalEl = document.getElementById('rackActionModal');
-            var modal = bootstrap.Modal.getInstance(modalEl);
-            if(modal) modal.hide();
-            
-            // รีเฟรชข้อมูลแดชบอร์ดใหม่ (อ้างอิงชื่อฟังก์ชันโหลดข้อมูลเดิมของคุณ)
-            if(typeof loadDashboardData === "function") loadDashboardData();
-        })
-        .withFailureHandler(function(err) {
-            Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: err.message });
-        })
-        .updateRackHistoryStatus(rackId, status); // ชื่อฟังก์ชันที่จะไปทำงานที่ไฟล์ Code.gs
+
+    callAppsScript('appendBatchRackHistory', [entry]).then(function () {
+        db.rackHistory = db.rackHistory || [];
+        db.rackHistory.push(entry);
+        Swal.fire({ icon: 'success', title: 'บันทึกสำเร็จ!', text: 'อัปเดตสถานะแร็คเรียบร้อยแล้ว', timer: 2000, showConfirmButton: false });
+        // ปิดหน้าต่างป๊อปอัป
+        var modal = bootstrap.Modal.getInstance(document.getElementById('rackActionModal'));
+        if (modal) modal.hide();
+        // รีเฟรชตาราง/แดชบอร์ดแร็ค
+        if (typeof renderRackSummaryTable === 'function') renderRackSummaryTable();
+        var dashRack = document.getElementById('view-dash-rack');
+        if (dashRack && !dashRack.classList.contains('d-none') && typeof populateRackDashboard === 'function') populateRackDashboard();
+    }).catch(function (err) {
+        Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: (err && err.message) || 'บันทึกไม่สำเร็จ' });
+    });
 }
 
  // =========================================================
@@ -10901,13 +10887,13 @@ window.renderChatMessages = function() {
         const isMine = m.sender === currentUser.username;
         const timeStr = m.createdAt ? new Date(m.createdAt).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) : '';
         let imgHtml = '';
-        if (m.screenshotUrl) imgHtml += `<a href="${m.screenshotUrl}" target="_blank"><img src="${m.screenshotUrl}"></a>`;
-        if (m.attachmentUrl) imgHtml += `<div><a href="${m.attachmentUrl}" target="_blank" class="small"><i class="bi bi-paperclip"></i> ไฟล์แนบ</a></div>`;
+        if (m.screenshotUrl) imgHtml += `<a href="${__safeUrl(m.screenshotUrl)}" target="_blank" rel="noopener"><img src="${__safeUrl(m.screenshotUrl)}"></a>`;
+        if (m.attachmentUrl) imgHtml += `<div><a href="${__safeUrl(m.attachmentUrl)}" target="_blank" rel="noopener" class="small"><i class="bi bi-paperclip"></i> ไฟล์แนบ</a></div>`;
         const senderUser = (db.users || []).find(u => u.username === m.sender);
         const senderDisplayName = (senderUser && senderUser.fullname && senderUser.fullname.trim() !== '') ? senderUser.fullname : m.sender;
         return `<div class="chat-bubble ${isMine ? 'mine' : 'theirs'}">
-            ${!isMine ? `<div class="small fw-bold opacity-75">${senderDisplayName}</div>` : ''}
-            ${m.message ? m.message.replace(/\n/g, '<br>') : ''}
+            ${!isMine ? `<div class="small fw-bold opacity-75">${__escHtml(senderDisplayName)}</div>` : ''}
+            ${m.message ? __escHtml(m.message).replace(/\n/g, '<br>') : ''}
             ${imgHtml}
             <span class="chat-time">${timeStr}</span>
         </div>`;
@@ -12199,9 +12185,9 @@ window.renderAdminChatMessages = function() {
         const isMine = m.sender === 'admin';
         const timeStr = new Date(m.createdAt).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
         let imgHtml = '';
-        if (m.screenshotUrl) imgHtml += `<a href="${m.screenshotUrl}" target="_blank"><img src="${m.screenshotUrl}"></a>`;
-        if (m.attachmentUrl) imgHtml += `<div><a href="${m.attachmentUrl}" target="_blank" class="small"><i class="bi bi-paperclip"></i> ไฟล์แนบ</a></div>`;
-        return `<div class="chat-bubble ${isMine ? 'mine' : 'theirs'}">${m.message ? m.message.replace(/\n/g, '<br>') : ''}${imgHtml}<span class="chat-time">${timeStr}</span></div>`;
+        if (m.screenshotUrl) imgHtml += `<a href="${__safeUrl(m.screenshotUrl)}" target="_blank" rel="noopener"><img src="${__safeUrl(m.screenshotUrl)}"></a>`;
+        if (m.attachmentUrl) imgHtml += `<div><a href="${__safeUrl(m.attachmentUrl)}" target="_blank" rel="noopener" class="small"><i class="bi bi-paperclip"></i> ไฟล์แนบ</a></div>`;
+        return `<div class="chat-bubble ${isMine ? 'mine' : 'theirs'}">${m.message ? __escHtml(m.message).replace(/\n/g, '<br>') : ''}${imgHtml}<span class="chat-time">${timeStr}</span></div>`;
     }).join('');
     box.scrollTop = box.scrollHeight;
 };
@@ -13361,6 +13347,17 @@ async function handleLogin(e) {
     // ปัญหา "แคชเก่าค้าง ทำให้ได้สิทธิ์ผิดคน" ที่เคยกลัวไม่มีทางเกิดขึ้นได้อีกต่อไป)
     // ใช้ db.users ที่โหลดไว้ตั้งแต่ตอนเปิดหน้าเว็บได้เลย เร็วขึ้นทันที ไม่ต้องรอซ้ำ
 
+    // 🟢 แก้: ถ้ากดล็อกอินเร็วก่อนรายชื่อผู้ใช้โหลดเสร็จ → รอโหลดก่อน (เดิมจะขึ้น "รหัสผ่านผิด" ทั้งที่กรอกถูก)
+    if (!db.users || db.users.length === 0) {
+        Swal.fire({ title: 'รอสักครู่...', text: 'กำลังดึงรายชื่อผู้ใช้จากฐานข้อมูล', allowOutsideClick: false, didOpen: () => { Swal.showLoading(); } });
+        if (typeof loadUsersOnly === 'function') await loadUsersOnly();
+        Swal.close();
+        if (!db.users || db.users.length === 0) {
+            Swal.fire({ icon: 'error', title: 'เชื่อมต่อฐานข้อมูลไม่ได้', text: 'ยังดึงรายชื่อผู้ใช้ไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่อีกครั้ง' });
+            return;
+        }
+    }
+
     const foundUser = db.users.find(u => u.username === username && u.password === password);
 
     if (foundUser) {
@@ -13752,7 +13749,7 @@ function displayActiveAnnouncements() {
 
                     // เอาหัวข้อและข้อความมาต่อกัน ใส่ Emoji สวยๆ แบ่งแต่ละประกาศ
                     let combinedText = activeAnnouncements.map(ann => 
-                        `🔥 <b>${ann.title}</b>: <span class="fw-normal">${ann.message}</span> <span class="text-secondary ms-1" style="font-size: 0.8rem;">(โดย ${ann.postedBy})</span>`
+                        `🔥 <b>${__escHtml(ann.title)}</b>: <span class="fw-normal">${__escHtml(ann.message)}</span> <span class="text-secondary ms-1" style="font-size: 0.8rem;">(โดย ${__escHtml(ann.postedBy)})</span>`
                     ).join(' &nbsp;&nbsp;&nbsp;🚀&nbsp;&nbsp;&nbsp; ');
                     
                     content.innerHTML = combinedText;
@@ -48590,9 +48587,83 @@ ${R}.cd .b.ic,${R}.cd .b.g,${R}.cd .b.x{background:#f1edff!important;box-shadow:
         return true;
     }
     function init() { if (!build()) return false; reset(); watch(); return true; }
-    if (!init()) { let n = 0; const iv = setInterval(function () { if (init() || ++n > 60) clearInterval(iv); }, 250); }
+    // 🟢 LOGIN-BOOT: แต่งหน้าล็อกอินเสร็จแล้ว → เปิดให้เห็น (ดูสไตล์ login-boot-css ใน <head>)
+    function ready() { requestAnimationFrame(function () { document.documentElement.classList.add('login-ready'); }); }
+    if (init()) ready();
+    else { let n = 0; const iv = setInterval(function () { const ok = init(); if (ok || ++n > 60) { clearInterval(iv); ready(); } }, 250); }
 })();
 // ===== จบ LOGIN-NIGHT-CRATE =====
+// ===== LOGIN-CITY: ฉากเมืองยามค่ำคืนฝั่งขวาของหน้าล็อกอิน (ตึก + ไฟหน้าต่างกระพริบ + ดวงจันทร์ + ดาว/ดาวตก + รถบรรทุกเล็กวิ่งบนถนน)
+//      - แสดงเฉพาะจอกว้าง (คลาส .lgn ของ LOGIN-NIGHT-CRATE) / จางลงตอนรถวิ่งไปส่งกล่องและตอนเปิดการ์ดล็อกอิน
+//      - ใช้ CSS ล้วน เบาเครื่อง / หยุดเองเมื่อหน้าล็อกอินถูกซ่อน (display:none) / เคารพการตั้งค่า "ลดภาพเคลื่อนไหว" =====
+(function () {
+    if (window.__loginCity) return; window.__loginCity = true;
+    const P = '#login-page ';
+    const css = document.createElement('style'); css.id = 'lgcCss';
+    css.textContent = ''
+        + P + '.lgc{display:none;position:absolute;inset:0;pointer-events:none;transition:opacity .6s}'
+        + '#login-page.lgn .lgc{display:block}'
+        + '#login-page.lgn.lgn-go .lgc{opacity:.45}#login-page.lgn.lgn-open .lgc{opacity:.3}'
+        // ดวงจันทร์ + ดาว
+        + P + '.lgc-moon{position:absolute;right:17%;top:15vh;width:clamp(44px,4.2vw,70px);aspect-ratio:1;border-radius:50%;background:#fde68a;box-shadow:0 0 0 10px rgba(253,230,138,.08),0 0 0 24px rgba(253,230,138,.04)}'
+        + P + '.lgc-moon:after{content:"";position:absolute;width:22%;height:22%;left:26%;top:30%;border-radius:50%;background:rgba(202,138,4,.22);box-shadow:1.4vw .9vw 0 -.2vw rgba(202,138,4,.18)}'
+        + P + '.lgc-st{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;animation:lgcTw 3.2s ease-in-out infinite}'
+        + '@keyframes lgcTw{0%,100%{opacity:.15}50%{opacity:.9}}'
+        + P + '.lgc-shoot{position:absolute;right:30%;top:9vh;width:110px;height:2px;border-radius:2px;background:linear-gradient(90deg,#fff,rgba(255,255,255,0));opacity:0;animation:lgcShoot 9s linear infinite}'
+        + '@keyframes lgcShoot{0%,82%{opacity:0;transform:translate(0,0) rotate(-24deg)}85%{opacity:1}94%,100%{opacity:0;transform:translate(-240px,110px) rotate(-24deg)}}'
+        // ตึก (ยืนอยู่บนขอบถนน .atx-c-road สูง 150px)
+        + P + '.lgc-city{position:absolute;right:0;bottom:150px;left:max(640px,52vw);height:min(52vh,470px)}'
+        + P + '.lgc-b{position:absolute;bottom:0;background:#16213d;border:1px solid #23305a;border-bottom:0;border-radius:3px 3px 0 0;overflow:hidden;display:grid;grid-template-columns:repeat(auto-fill,8px);grid-auto-rows:10px;gap:12px 9px;padding:14px 11px;align-content:start;justify-content:center}'
+        + P + '.lgc-b.far{background:#121b33;border-color:#1b2747}'
+        + P + '.lgc-b i{display:block;width:8px;height:10px;border-radius:1px;background:#1e2a4d}'
+        + P + '.lgc-b i.on{background:#fbbf24;opacity:.85}'
+        + P + '.lgc-b i.tw{animation:lgcWin 5s ease-in-out infinite}'
+        + '@keyframes lgcWin{0%,100%{opacity:.2}45%,60%{opacity:.95}}'
+        + P + '.lgc-ant{position:absolute;bottom:100%;width:2px;height:26px;background:#334155}'
+        + P + '.lgc-ant:after{content:"";position:absolute;top:-4px;left:-3px;width:8px;height:8px;border-radius:50%;background:#ef4444;animation:lgcBlink 1.6s steps(1) infinite}'
+        + '@keyframes lgcBlink{50%{opacity:.15}}'
+        // รถบรรทุกเล็กวิ่งเลนบนของถนน (ระยะไกล)
+        + P + '.lgc-trk{position:absolute;bottom:96px;left:-70px;width:56px;height:24px;opacity:.75;animation:lgcDrive 16s linear infinite}'
+        + P + '.lgc-trk.r2{animation-delay:-8s;opacity:.55;transform:scale(.8)}'
+        + '@keyframes lgcDrive{from{left:-70px}to{left:calc(100% + 70px)}}'
+        + '@media (prefers-reduced-motion:reduce){' + P + '.lgc *{animation:none!important}}';
+    document.head.appendChild(css);
+
+    const TRK = '<svg viewBox="0 0 56 24" width="100%" height="100%" aria-hidden="true"><rect x="1" y="2" width="34" height="15" rx="2" fill="#fff"/><rect x="1" y="12" width="34" height="3" fill="#c8102e"/><path d="M36 6h11l7 6v6H36z" fill="#dc2626"/><path d="M38 8h8l4 4H38z" fill="#fecaca"/><circle cx="9" cy="19" r="4" fill="#0b1220"/><circle cx="45" cy="19" r="4" fill="#0b1220"/><rect x="51" y="12" width="3" height="2" fill="#fbbf24"/></svg>';
+    // [left%, width%, height%, ไกล?, มีเสาอากาศ?]
+    const BLD = [[2, 13, 46, 1, 0], [12, 15, 72, 0, 1], [29, 12, 55, 1, 0], [39, 16, 88, 0, 1], [57, 12, 62, 0, 0], [68, 17, 100, 0, 1], [86, 13, 58, 1, 0]];
+
+    function build() {
+        const host = document.querySelector('#login-page .atx-login'); if (!host) return false;
+        if (host.querySelector('.lgc')) return true;
+        const wrap = document.createElement('div'); wrap.className = 'lgc'; wrap.setAttribute('aria-hidden', 'true');
+        let h = '<div class="lgc-moon"></div><div class="lgc-shoot"></div>';
+        for (let i = 0; i < 26; i++) {
+            const x = 45 + Math.random() * 53, y = 3 + Math.random() * 30;
+            h += '<span class="lgc-st" style="left:' + x.toFixed(1) + '%;top:' + y.toFixed(1) + 'vh;animation-delay:-' + (Math.random() * 3.2).toFixed(1) + 's"></span>';
+        }
+        h += '<div class="lgc-city">';
+        let tw = 0;
+        BLD.forEach(function (b) {
+            let win = '';
+            for (let k = 0; k < 90; k++) {
+                const on = Math.random() < 0.42;
+                const twink = on && tw < 70 && Math.random() < 0.35; if (twink) tw++;
+                win += '<i class="' + (on ? 'on' : '') + (twink ? ' tw' : '') + '"' + (twink ? ' style="animation-delay:-' + (Math.random() * 5).toFixed(1) + 's"' : '') + '></i>';
+            }
+            h += '<div class="lgc-b' + (b[3] ? ' far' : '') + '" style="left:' + b[0] + '%;width:' + b[1] + '%;height:' + b[2] + '%;overflow:visible">'
+                + (b[4] ? '<span class="lgc-ant" style="left:50%"></span>' : '')
+                + '<div style="position:absolute;inset:0;overflow:hidden;display:inherit;grid-template-columns:inherit;grid-auto-rows:inherit;gap:inherit;padding:inherit;align-content:inherit;justify-content:inherit">' + win + '</div></div>';
+        });
+        h += '</div><div class="lgc-trk">' + TRK + '</div><div class="lgc-trk r2">' + TRK + '</div>';
+        wrap.innerHTML = h;
+        const bg = host.querySelector('.atx-c-bg');
+        if (bg) bg.appendChild(wrap); else host.insertBefore(wrap, host.firstChild);
+        return true;
+    }
+    if (!build()) { let n = 0; const iv = setInterval(function () { if (build() || ++n > 60) clearInterval(iv); }, 250); }
+})();
+// ===== จบ LOGIN-CITY =====
 // ===== LG-RETURN-CHECK: หลังคืนแท็ก → ซิงก์ชีตทันที + ตรวจว่าชีตลบแถวจริงหรือไม่ + เตือนถ้า Google Script ยังเป็นเวอร์ชันเก่า =====
 (function () {
     if (window.__tagIssSheet) return; window.__tagIssSheet = true;
