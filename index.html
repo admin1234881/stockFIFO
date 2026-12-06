@@ -48463,6 +48463,136 @@ ${R}.cd .b.ic,${R}.cd .b.g,${R}.cd .b.x{background:#f1edff!important;box-shadow:
     document.head.appendChild(s);
 })();
 // ===== จบ LANG-BTN-B =====
+(function () {
+    if (window.__lgnCrate) return; window.__lgnCrate = true;
+    try { if (!document.getElementById('lgnFont')) { const l = document.createElement('link'); l.id = 'lgnFont'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Prompt:wght@600;700&display=swap'; document.head.appendChild(l); } } catch (e) { }
+    const P = '#login-page ', G = '#login-page.lgn ';
+    const css = document.createElement('style'); css.id = 'lgnCss';
+    css.textContent = ''
+        // ---------- ธีมกลางคืน (ใช้ทุกขนาดจอ) ----------
+        + P + '.atx-login{background-color:#0b1324!important;background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px)!important;background-size:48px 48px!important}'
+        + P + '.atx-login::before{display:none}'
+        + P + '.atx-c-road{background:#121c33}' + P + '.atx-c-road::after{background:repeating-linear-gradient(90deg,transparent 0 60px,#3a4a6d 60px 100px)}'
+        + P + '.atx-c-truck{display:none}'
+        + P + '.atx-clock,' + P + '.atx-title,' + P + '.atx-c-head{color:#fff}'
+        + P + '.atx-title span{color:#ff8a98}'
+        + P + '.atx-date,' + P + '.atx-sub{color:#9fb0cf}' + P + '.atx-desc{color:#b8c3d9}'
+        + P + '.atx-logo{box-shadow:0 10px 24px rgba(200,16,46,.35)}'
+        + P + '.atx-chip,' + P + '.atx-wide{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);color:#e2e8f0;box-shadow:none}'
+        + P + '.atx-wide>div:last-child>div:first-child{color:#fff!important}' + P + '.atx-wide>div:last-child>div:last-child{color:#b8c3d9!important}'
+        + P + '.atx-foot{color:#6b7da3}'
+        + P + '.atx-card{box-shadow:0 40px 90px rgba(0,0,0,.55)}'
+        + G + '.atx-clockbox{top:18px!important}'
+        // ---------- ฉากรถ (เฉพาะจอกว้าง) ----------
+        + G + '.atx-card{opacity:0;visibility:hidden;pointer-events:none}'
+        + '#login-page.lgn.lgn-open .atx-card{opacity:1;visibility:visible;pointer-events:auto}'
+        + P + '.lgn-stage{display:none}'
+        + G + '.lgn-stage{display:flex;flex-direction:column;align-items:flex-start;gap:10px;position:absolute;left:44px;bottom:126px;z-index:6;width:var(--lgn-w,min(460px,34vw,50vh))}'
+        + G + '.lgn-hint{display:inline-flex;align-items:center;gap:10px;margin-left:8px;padding:9px 16px;border-radius:999px;background:#c8102e;color:#fff;font-weight:700;font-size:15px;box-shadow:0 10px 22px rgba(200,16,46,.4);animation:lgnHint 1.8s ease-in-out infinite;transition:opacity .25s;font-family:Prompt,Mitr,sans-serif}'
+        + '@keyframes lgnHint{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}'
+        + G + '.lgn-hint .en,' + G + '.lgn-lb .en{display:none}'
+        + '#login-page.lgn.lgn-en .lgn-hint .en,#login-page.lgn.lgn-en .lgn-lb .en{display:inline}'
+        + '#login-page.lgn.lgn-en .lgn-hint .th,#login-page.lgn.lgn-en .lgn-lb .th{display:none}'
+        + G + '.lgn-truck{position:relative;display:block;width:100%;padding:0;border:0;background:none;cursor:pointer;container-type:inline-size;-webkit-tap-highlight-color:transparent;animation:lgnIdle 2.4s ease-in-out infinite}'
+        + '@keyframes lgnIdle{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}'
+        + G + '.lgn-truck:hover{filter:brightness(1.06)}'
+        + G + '.lgn-truck:focus-visible{outline:3px solid #fff;outline-offset:6px;border-radius:14px}'
+        + G + '.lgn-truck svg{display:block;width:100%;height:auto}'
+        + G + '.lgn-w{transform-box:fill-box;transform-origin:center}'
+        + G + '.lgn-go .lgn-w{animation:lgnSpin .4s linear infinite}'
+        + '@keyframes lgnSpin{to{transform:rotate(360deg)}}'
+        + G + '.lgn-lb{position:absolute;left:6.25%;top:15%;width:56.25%;height:64%;color:#0f1b33;font-family:Prompt,Mitr,sans-serif;pointer-events:none;line-height:1}'
+        + G + '.lgn-lb b{position:absolute;left:0;right:0;top:12%;text-align:center;font-weight:700;font-size:8.6cqw;white-space:nowrap}'
+        + G + '.lgn-lb small{position:absolute;left:0;right:0;top:60.5%;height:14%;display:flex;align-items:center;justify-content:center;font-size:2.5cqw;letter-spacing:.7cqw;color:#fff;font-weight:600;font-family:Inter,sans-serif}'
+        + G + '.lgn-sl{opacity:0;transition:opacity .3s}' + '#login-page.lgn.lgn-go .lgn-sl{opacity:.8}'
+        + '#login-page.lgn.lgn-go .lgn-hint{opacity:0;animation:none}#login-page.lgn.lgn-go .lgn-truck{animation:none}'
+        + G + '.atx-chip,' + G + '.atx-wide{transition:transform .3s cubic-bezier(.16,1,.3,1),border-color .3s,box-shadow .3s,background .3s}'
+        + G + '.lgn-lit{transform:translateY(-4px);border-color:#ff8a98!important;background:rgba(255,138,152,.14)!important;box-shadow:0 10px 22px rgba(0,0,0,.35)}'
+        + P + '.lgn-crate{position:absolute;z-index:7;display:grid;place-items:center;text-align:center;border-radius:12px;background:#c8102e;border:3px solid #7f1426;color:#fff;font:700 15px/1.1 Prompt,Mitr,sans-serif;box-shadow:0 10px 20px rgba(0,0,0,.4)}'
+        // จอเตี้ย: ย่อรายละเอียดซ้ายให้พอดี ไม่ชนรถ
+        + '@media (max-height:880px){' + G + '.atx-desc{display:none}}'
+        + '@media (max-height:780px){' + G + '.atx-wide{display:none}' + G + '.atx-c-head{font-size:40px}}'
+        + '@media (max-height:700px){' + G + '.atx-chips{display:flex;flex-wrap:wrap;gap:8px}' + G + '.atx-chip{flex:0 0 auto;padding:0 12px;height:42px}' + G + '.atx-c-head{font-size:34px;margin-top:14px}}';
+    document.head.appendChild(css);
+ 
+    const TRUCK = '<svg viewBox="0 0 640 250" fill="none" aria-hidden="true">'
+        + '<ellipse cx="320" cy="236" rx="296" ry="9" fill="#000" opacity=".35"/>'
+        + '<g class="lgn-sl" stroke="#ff8a98" stroke-width="5" stroke-linecap="round"><line x1="-4" y1="90" x2="26" y2="90"/><line x1="-22" y1="122" x2="22" y2="122"/><line x1="0" y1="154" x2="28" y2="154"/></g>'
+        + '<rect x="40" y="40" width="360" height="150" rx="14" fill="#fff"/><rect x="40" y="136" width="360" height="22" fill="#c8102e"/><rect x="40" y="158" width="360" height="6" fill="#7f1426"/>'
+        + '<path d="M410 78h110l54 52v60H410z" fill="#dc2626"/><path d="M430 92h84l38 38H430z" fill="#fecaca"/><rect x="40" y="184" width="534" height="14" rx="4" fill="#334155"/><rect x="560" y="150" width="20" height="14" rx="4" fill="#fbbf24"/>'
+        + [110, 200, 500].map(function (x) { return '<g class="lgn-w"><circle cx="' + x + '" cy="204" r="30" fill="#0b1220"/><circle cx="' + x + '" cy="204" r="14" fill="#cbd5e1"/><circle cx="' + x + '" cy="195" r="3.2" fill="#475569"/><circle cx="' + (x + 8) + '" cy="208" r="3.2" fill="#475569"/><circle cx="' + (x - 8) + '" cy="208" r="3.2" fill="#475569"/></g>'; }).join('')
+        + '</svg>';
+ 
+    let login = null, stage = null, st = 'idle', raf = 0, timers = [], anims = [], hidden = false;
+    const isEn = function () { try { return sessionStorage.getItem('currentLanguage') === 'en'; } catch (e) { return false; } };
+    const wide = function () { return window.matchMedia('(min-width:992px) and (min-height:560px)').matches; };
+    function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
+    function A(el, kf, o) { const a = el.animate(kf, o); anims.push(a); return a; }
+ 
+    function build() {
+        login = document.getElementById('login-page'); if (!login) return false;
+        const host = login.querySelector('.atx-login'); if (!host) return false;
+        if (!login.querySelector('.lgn-stage')) {
+            host.insertAdjacentHTML('beforeend', '<div class="lgn-stage"><div class="lgn-hint"><i class="bi bi-hand-index-thumb"></i><span class="th">แตะที่รถเพื่อเข้าสู่ระบบ</span><span class="en">Tap the truck to sign in</span></div>'
+                + '<button type="button" class="lgn-truck" aria-label="เข้าสู่ระบบ / Sign in">' + TRUCK + '<span class="lgn-lb"><b class="th">เข้าสู่ระบบ</b><b class="en">SIGN IN</b><small>ATECH FG STOCK</small></span></button></div>');
+            login.querySelector('.lgn-truck').addEventListener('click', drive);
+        }
+        stage = login.querySelector('.lgn-stage');
+        return true;
+    }
+    function clean() {
+        timers.forEach(clearTimeout); timers = []; cancelAnimationFrame(raf);
+        anims.forEach(function (a) { try { a.cancel(); } catch (e) { } }); anims = [];
+        login.querySelectorAll('.lgn-crate').forEach(function (c) { c.remove(); });
+    }
+    function reset() {
+        if (!build()) return;
+        clean(); login.classList.remove('lgn-go', 'lgn-open'); stage.style.visibility = '';
+        login.querySelectorAll('.lgn-lit').forEach(function (c) { c.classList.remove('lgn-lit'); });
+        login.classList.toggle('lgn-en', isEn()); login.classList.toggle('lgn', wide());
+        st = 'idle';
+    }
+    function open() {
+        if (st === 'open') return; st = 'open'; login.classList.add('lgn-open'); clean(); stage.style.visibility = 'hidden'; login.classList.remove('lgn-go');
+        later(function () { const u = document.getElementById('username'); if (u && login.style.display !== 'none') { try { u.focus({ preventScroll: true }); } catch (e) { } } }, 80);
+    }
+    function drive() {
+        if (st !== 'idle') return; st = 'drive'; login.classList.add('lgn-go');
+        const sr = stage.getBoundingClientRect(), tw = sr.width, card = login.querySelector('.atx-card'), cr = card.getBoundingClientRect();
+        const cx = cr.left + cr.width / 2, cy = cr.top + cr.height / 2, roadY = login.querySelector('.atx-c-road').getBoundingClientRect().top;
+        const rear0 = sr.left + tw * 40 / 640, dropD = Math.max(120, cx + 20 - rear0), exitD = window.innerWidth - sr.left + 80;
+        const dropT = Math.min(1700, Math.max(800, dropD * 1.15)), exitT = 900, total = dropT + exitT, off = dropT / total;
+        A(stage, [{ transform: 'translateX(0)', offset: 0, easing: 'cubic-bezier(.3,0,.7,1)' }, { transform: 'translateX(' + dropD + 'px)', offset: off, easing: 'cubic-bezier(.5,0,.9,.5)' }, { transform: 'translateX(' + exitD + 'px)', offset: 1 }], { duration: total, fill: 'forwards' });
+        // ไฟฟังก์ชันสว่างตามที่รถวิ่งผ่าน
+        const chips = Array.prototype.slice.call(login.querySelectorAll('.atx-chip,.atx-wide')), front = tw * 0.9;
+        (function tick() { const x = stage.getBoundingClientRect().left + front; chips.forEach(function (c) { const b = c.getBoundingClientRect(); if (b.width && x >= b.left + b.width / 2) c.classList.add('lgn-lit'); }); if (st === 'drive') raf = requestAnimationFrame(tick); })();
+        // กล่องหล่นกลางทาง
+        const cs = Math.round(Math.max(72, Math.min(92, tw * .2))), crX = cx, crTop = roadY - cs;
+        const crate = document.createElement('div'); crate.className = 'lgn-crate'; crate.style.cssText = 'left:' + (crX - cs / 2) + 'px;top:' + crTop + 'px;width:' + cs + 'px;height:' + cs + 'px;opacity:0';
+        crate.innerHTML = isEn() ? 'SIGN<br>IN' : 'เข้าสู่<br>ระบบ'; login.querySelector('.atx-login').appendChild(crate);
+        const dT = dropT - 150;
+        A(crate, [{ transform: 'translateY(-90px) rotate(-8deg) scale(1)', opacity: 0, offset: 0 }, { opacity: 1, offset: .01 }, { transform: 'translateY(0) rotate(0) scale(1)', offset: .30, easing: 'ease-in' }, { transform: 'translateY(-26px) rotate(3deg) scale(1)', offset: .40, easing: 'ease-out' }, { transform: 'translateY(0) rotate(0) scale(1)', offset: .50, easing: 'ease-in' }, { transform: 'translateY(0) scale(1)', offset: .62 }, { transform: 'translateY(0) scale(1.25)', opacity: 1, offset: .78 }, { transform: 'translateY(0) scale(.4)', opacity: 0, offset: 1 }], { delay: dT, duration: 1250, fill: 'both' });
+        // กล่องเปิด → หน้าต่างล็อกอินโตออกมาจากกล่อง
+        const a = A(card, [{ transform: 'translate(' + (crX - cx) + 'px,' + (crTop + cs / 2 - cy) + 'px) scale(.12)', opacity: 0, visibility: 'visible' }, { opacity: 1, visibility: 'visible', offset: .25 }, { transform: 'none', opacity: 1, visibility: 'visible' }], { delay: dT + 850, duration: 900, easing: 'cubic-bezier(.2,1.2,.35,1)', fill: 'both' });
+        a.onfinish = open;
+    }
+    document.addEventListener('keydown', function (e) {
+        if (st !== 'idle' || !login || login.style.display === 'none' || !login.classList.contains('lgn')) return;
+        const t = e.target; if (t && /^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(t.tagName)) return;
+        if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') { e.preventDefault(); drive(); }
+    });
+    function watch() {
+        const lp = document.getElementById('login-page'); if (!lp) return false;
+        hidden = lp.style.display === 'none';
+        new MutationObserver(function () { const h = lp.style.display === 'none'; if (hidden && !h) reset(); hidden = h; }).observe(lp, { attributes: true, attributeFilter: ['style'] });
+        try { new MutationObserver(function () { if (login) login.classList.toggle('lgn-en', isEn()); }).observe(document.body, { attributes: true, attributeFilter: ['class'] }); } catch (e) { }
+        try { window.matchMedia('(min-width:992px) and (min-height:560px)').addEventListener('change', function (e) { if (login) login.classList.toggle('lgn', e.matches); }); } catch (e) { }
+        return true;
+    }
+    function init() { if (!build()) return false; reset(); watch(); return true; }
+    if (!init()) { let n = 0; const iv = setInterval(function () { if (init() || ++n > 60) clearInterval(iv); }, 250); }
+})();
+// ===== จบ LOGIN-NIGHT-CRATE =====
 // ===== LG-RETURN-CHECK: หลังคืนแท็ก → ซิงก์ชีตทันที + ตรวจว่าชีตลบแถวจริงหรือไม่ + เตือนถ้า Google Script ยังเป็นเวอร์ชันเก่า =====
 (function () {
     if (window.__tagIssSheet) return; window.__tagIssSheet = true;
