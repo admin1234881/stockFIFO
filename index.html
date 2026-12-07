@@ -5146,6 +5146,10 @@ async function loadDataFromSheet(isInitialLoad = false) {
 
                 // --- STATE MANAGEMENT ---
                 let currentUser = null;
+                // 🟢 ตัวช่วยให้แป้นรหัส (LOGIN-PAD / ล็อกหน้าจอ) เช็ครหัสได้ทันทีที่กดครบ → เข้าระบบ/ปลดล็อกอัตโนมัติ
+                //    ใช้กติกาเดียวกับ handleLogin (ชื่อผู้ใช้+รหัสตรงตัว) และ attemptUnlock (รหัสของผู้ใช้ปัจจุบัน)
+                window.__pinOk = function (u, p) { return !!p && !!db && Array.isArray(db.users) && db.users.some(x => x.username === u && x.password === p); };
+                window.__unlockOk = function (p) { return !!p && !!currentUser && p === String(currentUser.password); };
                 let editingProductId = null;
                 let originalUsernameForEdit = null;
 
@@ -47544,16 +47548,22 @@ ${R}.cd .b.ic,${R}.cd .b.g,${R}.cd .b.x{background:#f1edff!important;box-shadow:
 #login-page.lp2 .lp-who{text-align:center;margin:6px 0 4px}
 #login-page.lp2 .lp-who b{display:block;font-size:19px;color:#0f172a}
 #login-page.lp2 .lp-who small{color:#64748b;font-size:13px}
-#login-page.lp2 .lp-dots{display:flex;justify-content:center;gap:14px;margin:14px 0 16px;min-height:18px}
-#login-page.lp2 .lp-dots i{width:16px;height:16px;border-radius:50%;border:2px solid #cbd5e1;background:#fff;transition:all .15s}
-#login-page.lp2 .lp-dots i.on{background:#c8102e;border-color:#c8102e;transform:scale(1.08)}
+#login-page.lp2 .lp-dots{display:flex;justify-content:center;align-items:center;gap:var(--gp,14px);margin:14px 0 16px;min-height:18px}
+#login-page.lp2 .lp-dots i{flex:none;width:var(--sz,16px);height:var(--sz,16px);border-radius:50%;border:2px solid #cbd5e1;background:#fff;transition:width .15s,height .15s}
+#login-page.lp2 .lp-dots i.on{background:#c8102e;border-color:#c8102e;animation:pinPop .18s ease-out}
+#login-page.lp2 .lp-dots i.nx{animation:pinNx 1.1s ease-in-out infinite}
+@keyframes pinPop{from{transform:scale(.3)}70%{transform:scale(1.2)}to{transform:scale(1)}}
+@keyframes pinNx{0%,100%{border-color:#cbd5e1}50%{border-color:#c8102e}}
 #login-page.lp2 .lp-dots.shake{animation:lpShake .45s}
 @keyframes lpShake{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
 #login-page.lp2 .lp-pad{gap:12px 18px;width:min(300px,100%);margin:0 auto 4px}
 #login-page.lp2 .lp-k{height:64px;width:64px;border-radius:50%;border:0;justify-self:center;font-size:25px;background:#f1f5f9;box-shadow:0 3px 0 #d5deea}
 #login-page.lp2 .lp-k:active{transform:translateY(3px);box-shadow:0 0 0 #d5deea}
-#login-page.lp2 .lp-k.fn{background:transparent;box-shadow:none;border:0;font-size:22px}
-#login-page.lp2 .lp-k.ok{background:linear-gradient(135deg,#dc2626,#c8102e);color:#fff;box-shadow:0 3px 0 #8f0c20}
+#login-page.lp2 .lp-k.fn{background:#fff;border:1.5px solid #e2e8f0;box-shadow:0 3px 0 #e2e8f0;color:#64748b;font-size:22px}
+#login-page.lp2 .lp-k.fn:hover{background:#fff1f2;border-color:#fecdd3;color:#c8102e}
+#login-page.lp2 .lp-k.ok{background:linear-gradient(135deg,#dc2626,#c8102e);color:#fff;box-shadow:0 3px 0 #8f0c20,0 8px 18px rgba(200,16,46,.28);font-size:24px}
+#login-page.lp2 .lp-k.ok:hover{filter:brightness(1.07)}
+#login-page.lp2 .lp-k.ok:active{box-shadow:0 0 0 #8f0c20}
 #login-page.lp2 .lp-next{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:56px;border:0;border-radius:16px;margin-top:20px;background:linear-gradient(135deg,#dc2626,#c8102e);box-shadow:0 12px 26px rgba(200,16,46,.38);color:#fff;font-size:17px;font-weight:700;font-family:inherit;cursor:pointer}
 #login-page.lp2 .lp-back{display:block;margin:6px auto 0;border:0;background:transparent;color:#64748b;font-size:13.5px;font-weight:600;cursor:pointer;padding:8px 14px}
 #login-page.lp2 .lp-back:hover{color:#0f172a}
@@ -47570,6 +47580,17 @@ ${R}.cd .b.ic,${R}.cd .b.g,${R}.cd .b.x{background:#f1edff!important;box-shadow:
     st.textContent = CSS + CSS2;
     document.head.appendChild(st);
  
+    // แบบ A: จุดรหัสขึ้นตามจำนวนที่กดจริง (ไม่มีจุดว่างนำ 6 ดวง) + วงว่าง 1 วงบอกตำแหน่งถัดไป
+    //   รหัสยาวเกิน 8 หลัก จุดและช่องไฟจะเล็กลงเองให้พอดีการ์ด (ใช้ร่วมกับหน้าล็อกหน้าจอ)
+    window.__pinDots = function (el, len, size, gap) {
+        const prev = +(el.dataset.n || 0); el.dataset.n = len;
+        const extra = Math.max(0, len + 1 - 8);
+        el.style.setProperty('--sz', Math.max(8, size - extra * 0.9).toFixed(1) + 'px');
+        el.style.setProperty('--gp', Math.max(4, gap - extra * 1.2).toFixed(1) + 'px');
+        let h = '';
+        for (let i = 0; i < len; i++) h += '<i class="on"' + (i < prev ? ' style="animation:none"' : '') + '></i>';
+        el.innerHTML = h + '<i class="nx"></i>';
+    };
     function keyHtml() {
         const k = (v, c, h) => '<button type="button" class="lp-k ' + (c || '') + '" data-k="' + v + '" aria-label="' + v + '">' + (h || v) + '</button>';
         let h = '';
@@ -47592,12 +47613,16 @@ ${R}.cd .b.ic,${R}.cd .b.g,${R}.cd .b.x{background:#f1edff!important;box-shadow:
             else if (k === 'ok') { if (pw.value) form.requestSubmit(); return; }
             else pw.value += k;
             fire(); draw();
+            // เข้าระบบอัตโนมัติ: กดครบและรหัสตรงกับผู้ใช้นี้ → ส่งฟอร์มเองโดยไม่ต้องกดปุ่ม →
+            if (k !== 'b' && k !== 'c' && pinMatch()) { const v = pw.value; setTimeout(() => { if (pw.value === v && step === 2) form.requestSubmit(); }, 200); }
+        }
+        function pinMatch() {
+            try { return typeof window.__pinOk === 'function' && window.__pinOk(un.value, pw.value); }
+            catch (e) { return false; }
         }
         function draw() {
             if (!dots) return;
-            const n = Math.max(6, pw.value.length); let h = '';
-            for (let i = 0; i < n; i++) h += '<i class="' + (i < pw.value.length ? 'on' : '') + '"></i>';
-            dots.innerHTML = h;
+            window.__pinDots(dots, pw.value.length, 16, 14);
         }
         function padEl() {
             const d = document.createElement('div'); d.className = 'lp-pad';
@@ -47790,9 +47815,12 @@ ${R}.cd .b.ic,${R}.cd .b.g,${R}.cd .b.x{background:#f1edff!important;box-shadow:
 #lock-screen-overlay.lkp-on:not(.lkp-letters) #lock-screen-password,
 #lock-screen-overlay.lkp-on:not(.lkp-letters) #lock-screen-unlock-btn{display:none!important}
 #lock-screen-overlay.lkp-on.lkp-letters .lkp-dots,#lock-screen-overlay.lkp-on.lkp-letters .lkp-pad{display:none!important}
-#lock-screen-overlay .lkp-dots{display:flex;justify-content:center;gap:13px;margin:12px 0 4px;min-height:18px}
-#lock-screen-overlay .lkp-dots i{width:15px;height:15px;border-radius:50%;border:2px solid #cbd5e1;background:#fff;transition:all .15s}
-#lock-screen-overlay .lkp-dots i.on{background:#c8102e;border-color:#c8102e;transform:scale(1.08)}
+#lock-screen-overlay .lkp-dots{display:flex;justify-content:center;align-items:center;gap:var(--gp,13px);margin:12px 0 4px;min-height:18px}
+#lock-screen-overlay .lkp-dots i{flex:none;width:var(--sz,15px);height:var(--sz,15px);border-radius:50%;border:2px solid #cbd5e1;background:#fff;transition:width .15s,height .15s}
+#lock-screen-overlay .lkp-dots i.on{background:#c8102e;border-color:#c8102e;animation:pinPop .18s ease-out}
+#lock-screen-overlay .lkp-dots i.nx{animation:pinNx 1.1s ease-in-out infinite}
+@keyframes pinPop{from{transform:scale(.3)}70%{transform:scale(1.2)}to{transform:scale(1)}}
+@keyframes pinNx{0%,100%{border-color:#cbd5e1}50%{border-color:#c8102e}}
 #lock-screen-overlay .lkp-dots.shake{animation:lkpShake .45s}
 @keyframes lkpShake{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
 #lock-screen-overlay .lock-screen-error{min-height:20px;margin:2px 0 6px}
@@ -47800,7 +47828,8 @@ ${R}.cd .b.ic,${R}.cd .b.g,${R}.cd .b.x{background:#f1edff!important;box-shadow:
 #lock-screen-overlay .lkp-k{height:58px;width:58px;border-radius:50%;border:0;justify-self:center;background:#f1f5f9;box-shadow:0 3px 0 #d5deea;color:#0f172a;font-size:23px;font-weight:700;font-family:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform .06s;-webkit-tap-highlight-color:transparent;user-select:none}
 #lock-screen-overlay .lkp-k:hover{background:#e8eef6}
 #lock-screen-overlay .lkp-k:active{transform:translateY(3px);box-shadow:0 0 0 #d5deea}
-#lock-screen-overlay .lkp-k.fn{background:transparent;box-shadow:none;font-size:21px;color:#64748b}
+#lock-screen-overlay .lkp-k.fn{background:#fff;border:1.5px solid #e2e8f0;box-shadow:0 3px 0 #e2e8f0;font-size:21px;color:#64748b}
+#lock-screen-overlay .lkp-k.fn:hover{background:#fff1f2;border-color:#fecdd3;color:#c8102e}
 #lock-screen-overlay .lkp-k.ok{background:linear-gradient(135deg,#dc2626,#c8102e);color:#fff;box-shadow:0 3px 0 #8f0c20;font-size:21px}
 #lock-screen-overlay .lkp-alt{display:block;margin:0 auto;border:0;background:transparent;color:#94a3b8;font-size:12.5px;cursor:pointer;padding:4px 10px}
 #lock-screen-overlay .lkp-alt:hover{color:#475569}
@@ -47825,8 +47854,8 @@ ${R}.cd .b.ic,${R}.cd .b.g,${R}.cd .b.x{background:#f1edff!important;box-shadow:
         const letters = () => ov.classList.contains('lkp-letters');
         const shown = () => ov.style.display !== 'none';
         function draw() {
-            const n = Math.max(6, pw.value.length); let s = '';
-            for (let i = 0; i < n; i++) s += '<i class="' + (i < pw.value.length ? 'on' : '') + '"></i>';
+            if (window.__pinDots) { window.__pinDots(dots, pw.value.length, 15, 13); return; }
+            let s = ''; for (let i = 0; i < pw.value.length; i++) s += '<i class="on"></i>';
             dots.innerHTML = s;
         }
         function press(key) {
@@ -47834,6 +47863,12 @@ ${R}.cd .b.ic,${R}.cd .b.g,${R}.cd .b.x{background:#f1edff!important;box-shadow:
             else if (key === 'ok') { if (pw.value) btn.click(); return; }
             else pw.value += key;
             draw();
+            // ปลดล็อกอัตโนมัติเมื่อรหัสตรงกับผู้ใช้ที่ล็อกอินอยู่
+            try {
+                if (key !== 'b' && typeof window.__unlockOk === 'function' && window.__unlockOk(pw.value)) {
+                    const v = pw.value; setTimeout(() => { if (pw.value === v && shown()) btn.click(); }, 200);
+                }
+            } catch (e) { }
         }
         pad.addEventListener('mousedown', (e) => { if (e.target.closest('.lkp-k')) e.preventDefault(); });
         pad.addEventListener('click', (e) => { const b = e.target.closest('.lkp-k'); if (b) press(b.dataset.k); });
