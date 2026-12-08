@@ -48917,6 +48917,181 @@ ${R}.cd .b.ic,${R}.cd .b.g,${R}.cd .b.x{background:#f1edff!important;box-shadow:
     setInterval(applyMode, 60000);
 })();
 // ===== จบ LOGIN-CITY =====
+// ===== LOGIN-FEAT: หน้าล็อกอิน — การ์ดไฮไลต์ฟังก์ชันเด่น (หมุนเอง) + ปุ่ม "ดูฟังก์ชันทั้งหมด" แยกหมวด (แทนชิปเดิม 4 อัน) =====
+(function () {
+    if (window.__loginFeat) return; window.__loginFeat = true;
+    const P = '#login-page ', D = '#login-page.lgc-day ';
+    // ---------- ข้อมูลฟังก์ชัน [ไอคอน, สี, ชื่อ TH, ชื่อ EN, รายละเอียด TH, รายละเอียด EN] ----------
+    const GROUPS = [
+        { k: 'stock', ic: 'bi-boxes', c: '#2563eb', th: 'คลังสินค้า', en: 'Warehouse', items: [
+            ['bi-stack', '#2563eb', 'สต็อก FIFO ตามล็อต', 'Lot-based FIFO stock', 'ตัดของล็อตเก่าก่อนให้อัตโนมัติ ดูยอดแยกลูกค้า สินค้า และล็อตได้ทันที', 'Oldest lots go out first automatically. See stock by customer, product and lot.'],
+            ['bi-qr-code-scan', '#0891b2', 'รับเข้าหลายล็อต + QR ERP', 'Multi-lot import + ERP QR', 'บันทึกหลายวันผลิตในครั้งเดียว ได้ QR ไปสแกนเข้า ERP ต่อ และเตือนเมื่อ Invoice ซ้ำ', 'Record several production dates at once, get a QR to scan into ERP, with duplicate-invoice warnings.'],
+            ['bi-graph-down-arrow', '#dc2626', 'เตือนของใกล้ขาด', 'Shortage alerts', 'คำนวณจาก Forecast ว่าสินค้าไหนจะไม่พอใน 3 วัน และหาของค้างเกิน 3 เดือน', 'Uses the Forecast to flag items short within 3 days, and finds stock older than 3 months.'],
+            ['bi-clipboard-check', '#7c3aed', 'นับสต็อก · Packing · Convert', 'Count · Packing · Convert', 'นับสต็อกจริงเทียบระบบ จัดการบรรจุภัณฑ์ และเปลี่ยนรหัสสินค้าโดยไม่ทำล็อตหาย', 'Count against the system, manage packing and convert product codes without losing lots.']
+        ]},
+        { k: 'plan', ic: 'bi-truck', c: '#f59e0b', th: 'แผนจัดส่งและรถ', en: 'Delivery & trucks', items: [
+            ['bi-calendar2-week', '#f59e0b', 'Delivery Plan ครบวงจร', 'End-to-end delivery plan', 'วางแผน ปล่อยรถ รถกลับถึง และปรับล็อตตามของที่หยิบจริง ในหน้าเดียว', 'Plan, release trucks, mark arrivals and adjust lots to what was really picked — on one page.'],
+            ['bi-link-45deg', '#ea580c', 'ปล่อยรถพ่วง 2 ลูกค้า', 'One truck, two customers', 'ส่งของ 2 ลูกค้าด้วยรถคันเดียว ระบบผูกเที่ยวให้ ไม่ต้องกดซ้ำ', 'Deliver to two customers on one truck — the trips are linked for you.'],
+            ['bi-truck-front', '#16a34a', 'จองรถขนส่ง ไม่ต้องล็อกอิน', 'Book a truck, no login', 'แผนกอื่นขอใช้รถผ่านลิงก์หรือ QR ได้เลย ไม่ต้องมีบัญชี', 'Other departments request a truck by link or QR — no account needed.'],
+            ['bi-bell', '#0d9488', 'นาฬิกา + กระดิ่งมีเสียง', 'Clock + sound alerts', 'หัวเว็บบอกรอบงานถัดไป และกระดิ่งเตือนเมื่อถึงเวลาปล่อยรถ', 'The header shows the next round, and the bell rings when it is time to release a truck.']
+        ]},
+        { k: 'lg', ic: 'bi-upc-scan', c: '#c8102e', th: 'LG และแท็กลูกค้า', en: 'LG & customer tags', items: [
+            ['bi-upc-scan', '#c8102e', 'LG Matching', 'LG Matching', 'ออกแท็ก QR จากแพลน LG แล้วสแกนจับคู่ตอนส่ง ระบบกันสแกนซ้ำและแจ้งเหตุเป็นภาษาไทย', 'Print QR tags from the LG plan and scan-match on shipping — with duplicate-scan guard.'],
+            ['bi-hourglass-split', '#e11d48', 'เช็กแท็กค้าง แยกไลน์', 'Pending tags by line', 'ดูแท็กค้างรับ/ค้างสแกนทีละไลน์ จุดแดงเตือนเมื่อค้างเกิน 1 ชั่วโมง รับย้อนหลังได้', 'See pending tags per line, with a red dot when stuck over 1 hour. Back-date receiving.'],
+            ['bi-tools', '#9333ea', 'Assy × LG', 'Assy × LG', 'คีย์ยอดประกอบ แล้วเทียบกับแผน LG ว่าแต่ละงานคืบหน้าแค่ไหน', 'Key in assembly output and compare it with the LG plan job by job.'],
+            ['bi-speedometer', '#be123c', 'แดชบอร์ด LG Delivery', 'LG Delivery dashboard', 'สถานะส่งงาน LG ของวันแบบเรียลไทม์ จากการสแกนจริง', 'Live LG delivery status for the day, built from real scans.'],
+            ['bi-tags', '#1d4ed8', 'แท็ก BROSE / HANON', 'BROSE / HANON tags', 'เลขรันไม่ซ้ำ บอกลำดับใบต่อ Invoice (TAG 2/5) และออกใบแทนแท็กหายได้', 'Unique serials, tag order per invoice (TAG 2/5), and replacements for lost tags.'],
+            ['bi-square-half', '#111827', 'ป้าย PARTIAL แท็กเศษ', 'PARTIAL tag label', 'กล่องเศษเด่นด้วยช่องจำนวนพื้นดำ ปริ้นเครื่องขาวดำก็เห็นชัด', 'Partial boxes stand out with a black qty block — clear even on B/W printers.']
+        ]},
+        { k: 'ctrl', ic: 'bi-shield-check', c: '#059669', th: 'ควบคุมและความปลอดภัย', en: 'Control & security', items: [
+            ['bi-shield-exclamation', '#059669', 'รายการรอตรวจ (Q)', 'Review queue (Q)', 'รายการผิดปกติรอคนตรวจก่อน ประวัติทุกครั้งตรวจย้อนหลังได้', 'Unusual entries wait for review; every change is kept in History.'],
+            ['bi-key', '#0f766e', 'สิทธิ์รายเมนู', 'Per-menu permissions', 'กำหนดได้ว่าใครเห็นหรือทำอะไรได้ ทีละเมนู', 'Choose who can see or do what, menu by menu.'],
+            ['bi-lock', '#334155', 'ล็อกจอด้วย PIN', 'PIN screen lock', 'ไม่ได้ใช้งานจอล็อกเอง ใส่ PIN ถูกก็เข้าทันที', 'Locks when idle; the right PIN unlocks instantly.'],
+            ['bi-headset', '#0284c7', 'แชทแจ้งปัญหา + 2 ภาษา', 'Help chat + TH/EN', 'คุยกับแอดมินในระบบพร้อมแนบรูป ใช้ได้ทั้งไทยและอังกฤษ', 'Chat with the admin in-app with screenshots, in Thai or English.']
+        ]}
+    ];
+    // ไฮไลต์ที่หมุนในการ์ด [กลุ่ม, ลำดับ]
+    const SPOT = [[2, 0], [2, 1], [0, 0], [2, 5], [1, 2], [2, 3], [2, 4], [0, 2]];
+    const ALL = GROUPS.reduce(function (a, g) { return a + g.items.length; }, 0);
+    const esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+    const tt = function (th, en) { return '<span class="lf-th">' + esc(th) + '</span><span class="lf-en">' + esc(en) + '</span>'; };
+
+    const css = document.createElement('style'); css.id = 'loginFeatCss';
+    css.textContent = ''
+        + P + '.atx-chips,' + P + '.atx-wide{display:none!important}'
+        + P + '.lf-en{display:none}' + '#login-page.lgn-en .lf-en{display:inline}#login-page.lgn-en .lf-th{display:none}'
+        + P + '.lf{max-width:540px;margin-top:24px;position:relative;z-index:5}'
+        // การ์ดไฮไลต์ (ธีมกลางคืนเป็นค่าเริ่ม)
+        + P + '.lf-spot{position:relative;display:flex;gap:16px;align-items:center;padding:16px 18px;border-radius:18px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);color:#e2e8f0;overflow:hidden;min-height:96px;cursor:pointer;transition:border-color .25s,transform .25s}'
+        + P + '.lf-spot:hover{border-color:rgba(255,138,152,.6);transform:translateY(-2px)}'
+        + P + '.lf-spot::after{content:"";position:absolute;inset:0;background:radial-gradient(120% 90% at 0% 0%,var(--lf-c,#c8102e) 0%,transparent 55%);opacity:.16;pointer-events:none;transition:background .4s}'
+        + P + '.lf-ic{flex:0 0 58px;height:58px;border-radius:16px;display:grid;place-items:center;font-size:27px;color:#fff;background:var(--lf-c,#c8102e);box-shadow:0 10px 22px -6px var(--lf-c,#c8102e);position:relative;z-index:1}'
+        + P + '.lf-tx{min-width:0;position:relative;z-index:1}'
+        + P + '.lf-kick{font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#ff8a98;margin-bottom:3px}'
+        + P + '.lf-ti{font-size:18px;font-weight:700;color:#fff;line-height:1.25}'
+        + P + '.lf-de{font-size:13.5px;line-height:1.5;color:#b8c3d9;margin-top:3px}'
+        + P + '.lf-in .lf-ic,' + P + '.lf-in .lf-tx{animation:lfIn .5s cubic-bezier(.16,1,.3,1) both}' + P + '.lf-in .lf-tx{animation-delay:.05s}'
+        + '@keyframes lfIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}'
+        // แถบลำดับ
+        + P + '.lf-bar{display:flex;gap:6px;margin:10px 2px 0}'
+        + P + '.lf-seg{flex:1;height:4px;border:0;padding:0;border-radius:4px;background:rgba(255,255,255,.18);overflow:hidden;cursor:pointer;position:relative}'
+        + P + '.lf-seg i{position:absolute;inset:0;width:0;background:#ff8a98;border-radius:4px}'
+        + P + '.lf-seg.done i{width:100%}' + P + '.lf-seg.on i{animation:lfFill var(--lf-t,5s) linear forwards}' + P + '.lf.pause .lf-seg.on i{animation-play-state:paused}'
+        + '@keyframes lfFill{to{width:100%}}'
+        // แถวล่าง: จุดเด่น + ปุ่มดูทั้งหมด
+        + P + '.lf-row{display:flex;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap}'
+        + P + '.lf-pill{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px;border-radius:999px;font-size:12.5px;font-weight:600;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);color:#cbd5e1}'
+        + P + '.lf-pill i{color:#ff8a98}'
+        + P + '.lf-all{margin-left:auto;display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,138,152,.55);background:rgba(200,16,46,.18);color:#fff;font-weight:700;font-size:13px;cursor:pointer;transition:background .2s,transform .2s}'
+        + P + '.lf-all:hover{background:#c8102e;transform:translateY(-1px)}'
+        + P + '.lf-all b{background:#fff;color:#c8102e;border-radius:999px;font-size:11px;padding:1px 7px}'
+        // ธีมกลางวัน
+        + D + '.lf-spot{background:rgba(255,255,255,.78);border-color:rgba(15,23,42,.08);color:#1e293b;box-shadow:0 8px 24px rgba(15,23,42,.08)}'
+        + D + '.lf-spot::after{opacity:.1}' + D + '.lf-kick{color:#c8102e}' + D + '.lf-ti{color:#0f172a}' + D + '.lf-de{color:#475569}'
+        + D + '.lf-seg{background:rgba(15,23,42,.12)}' + D + '.lf-seg i{background:#c8102e}'
+        + D + '.lf-pill{background:rgba(255,255,255,.72);border-color:rgba(15,23,42,.08);color:#334155}' + D + '.lf-pill i{color:#c8102e}'
+        + D + '.lf-all{background:#c8102e;border-color:#c8102e;box-shadow:0 8px 18px rgba(200,16,46,.28)}' + D + '.lf-all:hover{background:#a80d26}'
+        // จอเตี้ย
+        + '@media (max-height:880px){' + P + '.lf{margin-top:16px}' + P + '.lf-pill{display:none}}'
+        + '@media (max-height:760px){' + P + '.lf-de{display:none}' + P + '.lf-spot{min-height:0;padding:12px 14px}' + P + '.lf-ic{flex-basis:46px;height:46px;font-size:22px}}'
+        + '@media (max-height:640px){' + P + '.lf-bar{display:none}}'
+        // หน้าต่างดูทั้งหมด
+        + '.lf-ov{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(2,6,23,.62);backdrop-filter:blur(6px);opacity:0;transition:opacity .25s;font-family:inherit}'
+        + '.lf-ov.show{opacity:1}'
+        + '.lf-sheet{width:min(1120px,100%);max-height:100%;overflow:auto;background:#fff;border-radius:24px;box-shadow:0 40px 100px rgba(0,0,0,.45);padding:26px 28px 28px;transform:translateY(16px) scale(.98);transition:transform .35s cubic-bezier(.16,1,.3,1);color:#0f172a}'
+        + '.lf-ov.show .lf-sheet{transform:none}'
+        + '.lf-hd{display:flex;align-items:flex-start;gap:14px;margin-bottom:18px}'
+        + '.lf-hd h3{margin:0;font-size:24px;font-weight:800;letter-spacing:-.3px}' + '.lf-hd p{margin:4px 0 0;color:#64748b;font-size:14px}'
+        + '.lf-x{margin-left:auto;width:40px;height:40px;border-radius:12px;border:1px solid #e2e8f0;background:#f8fafc;font-size:18px;cursor:pointer;flex:none}' + '.lf-x:hover{background:#fee2e2;border-color:#fecaca;color:#c8102e}'
+        + '.lf-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}'
+        + '.lf-tab{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px;border-radius:999px;border:1px solid #e2e8f0;background:#fff;font-weight:600;font-size:13.5px;color:#334155;cursor:pointer}'
+        + '.lf-tab.on{background:#0f172a;border-color:#0f172a;color:#fff}' + '.lf-tab em{font-style:normal;font-size:11px;opacity:.7}'
+        + '.lf-grp{margin-bottom:18px}' + '.lf-gh{display:flex;align-items:center;gap:9px;font-weight:800;font-size:15px;margin:0 0 10px}'
+        + '.lf-gh .gi{flex:none;width:28px;height:28px;border-radius:9px;display:grid;place-items:center;color:#fff;font-size:14px}'
+        + '.lf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}'
+        + '.lf-card{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:16px;border:1px solid #edf0f5;background:#fbfcfe;transition:border-color .2s,box-shadow .2s,transform .2s}'
+        + '.lf-card:hover{border-color:#dbe1ea;box-shadow:0 10px 24px rgba(15,23,42,.07);transform:translateY(-2px)}'
+        + '.lf-card .ci{flex:0 0 40px;height:40px;border-radius:12px;display:grid;place-items:center;color:#fff;font-size:19px}'
+        + '.lf-card b{display:block;font-size:14.5px;line-height:1.3}' + '.lf-card small{display:block;color:#64748b;font-size:12.5px;line-height:1.5;margin-top:3px}'
+        + '.lf-ov .lf-en{display:none}' + '.lf-ov.en .lf-en{display:inline}.lf-ov.en .lf-th{display:none}'
+        + '@media (prefers-reduced-motion:reduce){' + P + '.lf-in .lf-ic,' + P + '.lf-in .lf-tx{animation:none}' + P + '.lf-seg.on i{animation:none;width:100%}}';
+    document.head.appendChild(css);
+
+    const isEn = function () { try { return sessionStorage.getItem('currentLanguage') === 'en'; } catch (e) { return false; } };
+    const MS = 5200;
+    let idx = 0, timer = 0, root = null;
+
+    function spotHtml(n) {
+        const s = SPOT[n], g = GROUPS[s[0]], it = g.items[s[1]];
+        return '<div class="lf-ic"><i class="bi ' + it[0] + '"></i></div><div class="lf-tx"><div class="lf-kick">' + tt(g.th, g.en) + '</div><div class="lf-ti">' + tt(it[2], it[3]) + '</div><div class="lf-de">' + tt(it[4], it[5]) + '</div></div>';
+    }
+    function show(n) {
+        if (!root) return;
+        idx = (n + SPOT.length) % SPOT.length;
+        const sp = root.querySelector('.lf-spot'), it = GROUPS[SPOT[idx][0]].items[SPOT[idx][1]];
+        sp.style.setProperty('--lf-c', it[1]); sp.classList.remove('lf-in'); sp.innerHTML = spotHtml(idx); void sp.offsetWidth; sp.classList.add('lf-in');
+        root.querySelectorAll('.lf-seg').forEach(function (b, i) { b.classList.toggle('done', i < idx); b.classList.remove('on'); if (i === idx) { void b.offsetWidth; b.classList.add('on'); } });
+        clearTimeout(timer); if (!root.classList.contains('pause')) timer = setTimeout(function () { show(idx + 1); }, MS);
+    }
+    function pause(on) {
+        if (!root) return; root.classList.toggle('pause', on); clearTimeout(timer);
+        if (!on) { const b = root.querySelector('.lf-seg.on'); if (b) { b.classList.remove('on'); void b.offsetWidth; b.classList.add('on'); } timer = setTimeout(function () { show(idx + 1); }, MS); }
+    }
+    function openAll(focusGroup) {
+        if (document.querySelector('.lf-ov')) return;
+        const ov = document.createElement('div'); ov.className = 'lf-ov' + (isEn() ? ' en' : ''); ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
+        const tabs = '<button type="button" class="lf-tab on" data-g="*">' + tt('ทั้งหมด', 'All') + ' <em>' + ALL + '</em></button>'
+            + GROUPS.map(function (g) { return '<button type="button" class="lf-tab" data-g="' + g.k + '"><i class="bi ' + g.ic + '"></i>' + tt(g.th, g.en) + ' <em>' + g.items.length + '</em></button>'; }).join('');
+        const body = GROUPS.map(function (g) {
+            return '<section class="lf-grp" data-g="' + g.k + '"><h4 class="lf-gh"><span class="gi" style="background:' + g.c + '"><i class="bi ' + g.ic + '"></i></span>' + tt(g.th, g.en) + '</h4><div class="lf-grid">'
+                + g.items.map(function (it) { return '<div class="lf-card"><div class="ci" style="background:' + it[1] + '"><i class="bi ' + it[0] + '"></i></div><div><b>' + tt(it[2], it[3]) + '</b><small>' + tt(it[4], it[5]) + '</small></div></div>'; }).join('')
+                + '</div></section>';
+        }).join('');
+        ov.innerHTML = '<div class="lf-sheet"><div class="lf-hd"><div><h3>' + tt('ระบบเราทำอะไรได้บ้าง', 'What the system can do') + '</h3><p>' + tt(ALL + ' ฟังก์ชันเด่นของ ATECH FG STOCK · เข้าสู่ระบบเพื่อใช้งานตามสิทธิ์ของคุณ', ALL + ' highlights of ATECH FG STOCK · sign in to use them with your permissions') + '</p></div><button type="button" class="lf-x" aria-label="ปิด"><i class="bi bi-x-lg"></i></button></div>'
+            + '<div class="lf-tabs">' + tabs + '</div>' + body + '</div>';
+        document.body.appendChild(ov);
+        const close = function () { ov.classList.remove('show'); window.removeEventListener('keydown', onKey, true); setTimeout(function () { ov.remove(); pause(false); }, 250); };
+        const onKey = function (e) { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); close(); } };
+        window.addEventListener('keydown', onKey, true);
+        ov.addEventListener('click', function (e) {
+            if (e.target === ov || e.target.closest('.lf-x')) { close(); return; }
+            const tb = e.target.closest('.lf-tab'); if (!tb) return;
+            const g = tb.getAttribute('data-g');
+            ov.querySelectorAll('.lf-tab').forEach(function (b) { b.classList.toggle('on', b === tb); });
+            ov.querySelectorAll('.lf-grp').forEach(function (s) { s.style.display = (g === '*' || s.getAttribute('data-g') === g) ? '' : 'none'; });
+        });
+        pause(true);
+        requestAnimationFrame(function () { ov.classList.add('show'); const x = ov.querySelector('.lf-x'); if (x) x.focus({ preventScroll: true }); });
+        if (focusGroup) { const tb = ov.querySelector('.lf-tab[data-g="' + focusGroup + '"]'); if (tb) tb.click(); }
+    }
+    function build() {
+        const lp = document.getElementById('login-page'); if (!lp) return false;
+        const hero = lp.querySelector('.atx-hero'); if (!hero) return false;
+        if (hero.querySelector('.lf')) return true;
+        root = document.createElement('div'); root.className = 'lf';
+        root.innerHTML = '<div class="lf-spot" role="button" tabindex="0" title="ดูฟังก์ชันทั้งหมด"></div>'
+            + '<div class="lf-bar">' + SPOT.map(function (_, i) { return '<button type="button" class="lf-seg" data-i="' + i + '" aria-label="' + (i + 1) + '"><i></i></button>'; }).join('') + '</div>'
+            + '<div class="lf-row"><span class="lf-pill"><i class="bi bi-qr-code"></i>' + tt('สแกน QR', 'QR scan') + '</span><span class="lf-pill"><i class="bi bi-phone"></i>' + tt('ใช้บนมือถือได้', 'Works on mobile') + '</span><span class="lf-pill"><i class="bi bi-translate"></i>TH / EN</span>'
+            + '<button type="button" class="lf-all"><i class="bi bi-grid-3x3-gap-fill"></i>' + tt('ดูฟังก์ชันทั้งหมด', 'See all features') + '<b>' + ALL + '</b></button></div>';
+        root.style.setProperty('--lf-t', MS + 'ms');
+        const anchor = hero.querySelector('.atx-wide') || hero.querySelector('.atx-chips');
+        if (anchor) anchor.insertAdjacentElement('afterend', root); else hero.appendChild(root);
+        root.querySelector('.lf-spot').style.setProperty('--lf-c', '#c8102e');
+        root.addEventListener('click', function (e) {
+            const sg = e.target.closest('.lf-seg'); if (sg) { show(+sg.getAttribute('data-i')); return; }
+            if (e.target.closest('.lf-all')) { openAll(); return; }
+            if (e.target.closest('.lf-spot')) openAll(GROUPS[SPOT[idx][0]].k);
+        });
+        root.querySelector('.lf-spot').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); openAll(GROUPS[SPOT[idx][0]].k); } });
+        root.addEventListener('mouseenter', function () { pause(true); });
+        root.addEventListener('mouseleave', function () { if (!document.querySelector('.lf-ov')) pause(false); });
+        show(0);
+        return true;
+    }
+    if (!build()) { let n = 0; const iv = setInterval(function () { if (build() || ++n > 60) clearInterval(iv); }, 250); }
+    window.__openLoginFeatures = openAll;
+})();
+// ===== จบ LOGIN-FEAT =====
 // ===== LG-RETURN-CHECK: หลังคืนแท็ก → ซิงก์ชีตทันที + ตรวจว่าชีตลบแถวจริงหรือไม่ + เตือนถ้า Google Script ยังเป็นเวอร์ชันเก่า =====
 (function () {
     if (window.__tagIssSheet) return; window.__tagIssSheet = true;
