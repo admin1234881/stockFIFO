@@ -39010,22 +39010,35 @@ renderLGTagPrintWindow = function(tags, printWin) {
         });
         let trackFrom = null;
         if (first) { const d = new Date(first); trackFrom = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); }
+        // ไลน์ของแท็ก: หาจากแผน LG (WO+พาร์ท) ก่อน ไม่เจอค่อยอ่านจากบาร์โค้ด — กติกาเดียวกับหน้ารับแท็ก
+        const planLine = new Map();
+        (db.lgPlan || []).forEach(p => {
+            if (!p || p.planCancelledAt) return;
+            const ln = String(p.line == null ? '' : p.line).trim();
+            if (ln) planLine.set(up(p.WO) + '|' + up(p.partNo), ln);
+        });
         const map = new Map();
         (db.lgScanLog || []).forEach(s => {
             const d = docOf(s.rawBarcode); if (!d || rec.has(d)) return;
             const t = ms(s.scannedAt);
             let g = map.get(d);
-            if (!g) { g = { doc: d, t, by: s.scannedBy, part: up(s.partNo), wos: [], qty: 0 }; map.set(d, g); }
+            if (!g) { g = { doc: d, t, by: s.scannedBy, part: up(s.partNo), wos: [], qty: 0, line: '', raw: s.rawBarcode || '' }; map.set(d, g); }
             if (t && (!g.t || t < g.t)) { g.t = t; g.by = s.scannedBy; }
             const w = up(s.WO); if (w && g.wos.indexOf(w) < 0) g.wos.push(w);
+            if (!g.line) g.line = planLine.get(up(s.WO) + '|' + up(s.partNo)) || '';
             g.qty += Number(s.rackQty) || 0;
         });
+        map.forEach(g => {
+            if (!g.line) { try { const p = typeof parseLGBarcode === 'function' ? parseLGBarcode(g.raw) : null; g.line = p && p.line ? String(p.line).trim() : ''; } catch (e) { } }
+            if (!g.line) g.line = '-';
+        });
         const all = Array.from(map.values()).sort((a, b) => (a.t || 0) - (b.t || 0));
+        const lines = Array.from(new Set(all.map(g => g.line))).sort((a, b) => a === '-' ? 1 : b === '-' ? -1 : a.localeCompare(b, undefined, { numeric: true }));
         const scope = [], old = [];
         all.forEach(g => { (trackFrom !== null && (!g.t || g.t >= trackFrom) ? scope : old).push(g); });
         const today = dayKey(now);
         return {
-            now, all, scope, old,
+            now, all, scope, old, lines,
             stuck: scope.filter(g => g.t && now - g.t > STUCK_MS),
             today: all.filter(g => g.t && dayKey(g.t) === today)
         };
@@ -39085,13 +39098,31 @@ renderLGTagPrintWindow = function(tags, printWin) {
     #lgb-ov .al.ok{background:#dcfce7;color:#166534}#lgb-ov .al.er{background:#fee2e2;color:#991b1b}#lgb-ov .al.wn{background:#fef3c7;color:#92580a}
     #lgb-ov .empty{text-align:center;color:#8a97ab;padding:26px 0}`;
 
-    const S = { filter: 'all', q: '', date: '', sel: new Set(), form: false, busy: false, msg: '', fmsg: '', fv: { ri: '0', other: '', note: '', at: '', useOut: false, big: false } };
+    const S = { filter: 'all', q: '', date: '', line: '', sel: new Set(), form: false, busy: false, msg: '', fmsg: '', fv: { ri: '0', other: '', note: '', at: '', useOut: false, big: false } };
     let ov = null;
+    const LINE_LSK = 'lgrLineSel_v1';   // ไลน์ที่เลือกไว้บนหน้ารับแท็ก (ใช้เป็นค่าเริ่มต้นของหน้าต่างนี้)
+    const okLine = (g) => !S.line || g.line === S.line;
+    const okDate = (g) => !S.date || (g.t && dayKey(g.t) === S.date);
+    function ensureLnCss() {
+        if (document.getElementById('lgb-ln-style')) return;
+        const st = document.createElement('style'); st.id = 'lgb-ln-style';
+        st.textContent = `
+    #lgb-ov .lnb{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 10px;padding:8px 10px;background:#f7f9fc;border-radius:14px}
+    #lgb-ov .lnb .lbl{font-size:.72rem;font-weight:800;color:#6b7a90;margin-right:2px;white-space:nowrap}
+    #lgb-ov .lc{position:relative;border:1.5px solid #d5dce8;border-radius:10px;padding:5px 12px;font-weight:800;font-size:.78rem;color:#0b1b33;background:#fff;cursor:pointer;white-space:nowrap}
+    #lgb-ov .lc em{font-style:normal;margin-left:4px;background:#eef2f8;color:#4a5a70;border-radius:20px;padding:0 7px;font-size:.7rem}
+    #lgb-ov .lc:hover{border-color:#93b4f5}
+    #lgb-ov .lc.on{background:#0b1b33;border-color:#0b1b33;color:#fff}#lgb-ov .lc.on em{background:rgba(255,255,255,.2);color:#fff}
+    #lgb-ov .lc.z{color:#a0abbd}
+    #lgb-ov .lc .dot{position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:#ef4444;box-shadow:0 0 0 2px #fff}`;
+        document.head.appendChild(st);
+    }
 
     function items(c) {
         const base = S.filter === 'stuck' ? c.stuck : S.filter === 'today' ? c.today : S.filter === 'old' ? c.old : S.filter === 'transit' ? c.scope : c.all;
         const words = S.q.toLowerCase().split(/\s+/).filter(Boolean);
         return base.filter(g => {
+            if (!okLine(g)) return false;
             if (S.date && (!g.t || dayKey(g.t) !== S.date)) return false;
             if (!words.length) return true;
             const hay = [g.doc, g.wos.join(' '), g.part, g.by, (window.__lgdnOfDoc ? window.__lgdnOfDoc(g.doc) : '')].join(' ').toLowerCase();   // LG-DELIVERY-NO
@@ -39103,6 +39134,8 @@ renderLGTagPrintWindow = function(tags, printWin) {
         if (!canBack()) return;
         if (!document.getElementById('lgb-style')) { const st = document.createElement('style'); st.id = 'lgb-style'; st.textContent = CSS; document.head.appendChild(st); }
         if (ov) ov.remove();
+        S.line = ''; try { S.line = localStorage.getItem(LINE_LSK) || ''; } catch (e) { }
+        if (S.line && compute().lines.indexOf(S.line) < 0) S.line = '';
         S.filter = 'all'; S.q = ''; S.date = ''; S.sel = new Set(); S.form = false; S.busy = false; S.msg = ''; S.fmsg = ''; S.fv = { ri: '0', other: '', note: '', at: '', useOut: false, big: false };
         ov = document.createElement('div'); ov.id = 'lgb-ov';
         ov.addEventListener('mousedown', (e) => { if (e.target === ov && !S.busy) closeModal(); });
@@ -39139,10 +39172,19 @@ renderLGTagPrintWindow = function(tags, printWin) {
         const selDocs = selectedDocs(c);
         const selQty = selDocs.reduce((a, g) => a + g.qty, 0);
 
+        if (S.line && c.lines.indexOf(S.line) < 0) S.line = '';
+        ensureLnCss();
         const chip = (k, label, n) => {
-            if (S.date) { const a = k === 'stuck' ? c.stuck : k === 'today' ? c.today : k === 'old' ? c.old : k === 'transit' ? c.scope : c.all; n = a.filter(g => g.t && dayKey(g.t) === S.date).length; }
+            if (S.date || S.line) { const a = k === 'stuck' ? c.stuck : k === 'today' ? c.today : k === 'old' ? c.old : k === 'transit' ? c.scope : c.all; n = a.filter(g => okDate(g) && okLine(g)).length; }
             return `<span class="fc ${S.filter === k ? 'on' : ''}" data-f="${k}">${label} ${n}</span>`;
         };
+        // ปุ่มเลือกไลน์ (ตัวเลข = แท็กค้างของไลน์นั้น ตามวันที่ที่เลือก / จุดแดง = มีค้างเกิน 1 ชม.)
+        const lineBar = c.lines.length > 1 || (c.lines.length === 1 && c.lines[0] !== '-') ? `<div class="lnb"><span class="lbl"><i class="bi bi-diagram-3"></i> ไลน์</span>`
+            + `<button type="button" class="lc ${S.line ? '' : 'on'}" data-ln="">ทุกไลน์ <em>${c.all.filter(okDate).length}</em></button>`
+            + c.lines.map(l => {
+                const a = c.all.filter(g => g.line === l && okDate(g)), st = a.some(g => g.t && c.now - g.t > STUCK_MS && c.scope.indexOf(g) >= 0);
+                return `<button type="button" class="lc ${S.line === l ? 'on' : ''}${a.length ? '' : ' z'}" data-ln="${esc(l)}">${l === '-' ? 'ไม่ระบุไลน์' : 'ไลน์ ' + esc(l)} <em>${a.length}</em>${st ? '<i class="dot"></i>' : ''}</button>`;
+            }).join('') + `</div>` : '';
         const rows = list.slice(0, 200).map(g => {
             const stuck = g.t && c.now - g.t > STUCK_MS;
             const tOut = g.t ? (dayKey(g.t) === dayKey(c.now) ? hm(g.t) : dmhm(g.t)) : '-';
@@ -39181,6 +39223,7 @@ renderLGTagPrintWindow = function(tags, printWin) {
             <div class="tool"><input id="lgb-q" placeholder="ค้นหา เลขแท็ก / WO / พาร์ท" value="${esc(S.q)}" autocomplete="off">
             <span style="display:inline-flex;align-items:center;gap:4px;flex:0 0 auto"><input type="date" id="lgb-date" value="${S.date}" max="${dayKey(Date.now())}" title="เลือกวันที่ ATECH สแกนออก" style="flex:0 0 auto;min-width:0;width:auto;border-radius:10px;padding:4px 8px">${S.date ? '<button type="button" class="rb g" id="lgb-dateclr" style="padding:5px 10px">ล้างวันที่</button>' : ''}</span>
               ${chip('all', 'ทั้งหมด', c.all.length)}${chip('transit', 'ระหว่างทาง', c.scope.length)}${chip('stuck', 'ค้างเกิน 1 ชม.', c.stuck.length)}${chip('today', 'วันนี้', c.today.length)}${c.old.length ? chip('old', 'แท็กเก่า (ก่อนเริ่มใช้ระบบรับ)', c.old.length) : ''}</div>
+            ${lineBar}
             <div class="list">${rows}</div>
             ${list.length > 200 ? `<div class="sub mt-1">แสดง 200 รายการแรก — ใช้ช่องค้นหาเพื่อกรอง</div>` : ''}
             ${form}
@@ -39201,6 +39244,13 @@ renderLGTagPrintWindow = function(tags, printWin) {
         ov.querySelectorAll('.fc').forEach(el => el.onclick = () => { S.filter = el.dataset.f; draw(false); });
         const dt = $('#lgb-date'); if (dt) dt.onchange = () => { S.date = dt.value || ''; const c2 = compute(); Array.from(S.sel).forEach(d => { const g = c2.all.find(x => x.doc === d); if (S.date && (!g || !g.t || dayKey(g.t) !== S.date)) S.sel.delete(d); }); draw(false); };
         const dc = $('#lgb-dateclr'); if (dc) dc.onclick = () => { S.date = ''; draw(false); };
+        // เลือกไลน์: ตัดแท็กที่ติ๊กไว้ของไลน์อื่นออก กันรับย้อนหลังแท็กที่มองไม่เห็น
+        ov.querySelectorAll('.lc[data-ln]').forEach(el => el.onclick = () => {
+            if (S.busy) return;
+            S.line = el.dataset.ln || '';
+            if (S.line) { const c2 = compute(); Array.from(S.sel).forEach(d => { const g = c2.all.find(x => x.doc === d); if (!g || g.line !== S.line) S.sel.delete(d); }); }
+            draw(false);
+        });
         ov.querySelectorAll('input[data-d]').forEach(el => el.onchange = () => { el.checked ? S.sel.add(el.dataset.d) : S.sel.delete(el.dataset.d); draw(false); });
         ov.querySelectorAll('[data-one]').forEach(el => el.onclick = () => { S.sel = new Set([el.dataset.one]); S.form = true; S.fmsg = ''; draw(false); const r = ov && ov.querySelector('#lgb-reason'); if (r) r.focus(); });
         $('#lgb-all').onchange = (e) => { const c = compute(); items(c).forEach(g => e.target.checked ? S.sel.add(g.doc) : S.sel.delete(g.doc)); draw(false); };
