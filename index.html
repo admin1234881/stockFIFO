@@ -5150,6 +5150,13 @@ async function loadDataFromSheet(isInitialLoad = false) {
                 //    ใช้กติกาเดียวกับ handleLogin (ชื่อผู้ใช้+รหัสตรงตัว) และ attemptUnlock (รหัสของผู้ใช้ปัจจุบัน)
                 window.__pinOk = function (u, p) { return !!p && !!db && Array.isArray(db.users) && db.users.some(x => x.username === u && x.password === p); };
                 window.__unlockOk = function (p) { return !!p && !!currentUser && p === String(currentUser.password); };
+                // TAG-PARTIAL-V1: แท็กกล่องเศษ — std = จำนวนเต็มกล่อง (ใช้ค่าที่มากสุดของพาร์ทเดียวกันในชุด ถ้ามี ≥2 ใบ เพราะผู้ใช้อาจแก้จำนวน/กล่องเอง; ไม่งั้นใช้ข้อมูลสินค้า)
+                window.__tagPart = function (t, batch) {
+                    var q = parseInt(t && t.qtyPerPack, 10) || 0, pn = String((t && t.partNo) || '').trim(), std = 0, n = 0;
+                    (batch || []).forEach(function (x) { if (String(x.partNo || '').trim() === pn) { n++; std = Math.max(std, parseInt(x.qtyPerPack, 10) || 0); } });
+                    if (n < 2) { std = 0; var p = (db && Array.isArray(db.products)) ? db.products.find(function (x) { return String(x.id).trim() === pn; }) : null; std = p ? (parseInt(p.fullBoxQuantity, 10) || 0) : 0; }
+                    return { on: std > 0 && q > 0 && q < std, std: std };
+                };
                 let editingProductId = null;
                 let originalUsernameForEdit = null;
 
@@ -16564,16 +16571,55 @@ window.renderLGMatchTable = function() {
     }
  
     /* ---- หน้าต่างปริ้น (A4 แนวตั้ง 8 ใบ/หน้า เหมือนแท็ก LG) ---- */
+    // BROSE-INVSEQ-V2: นับ "ใบที่ / ทั้งหมด" ต่อ Invoice จากแท็กทุกรอบของวันส่งนั้น (ดึงจากชีต BROSE_TagLog)
+    //   ใบแทนแท็กหายได้ลำดับของใบเดิม · ใบที่หายไม่นับ · ดึงไม่ได้ (เน็ต/ชีต) → นับจากชุดที่พิมพ์แทน
     function renderPrint(tags, printWin, dateYmd) {
+        if (!printWin || typeof callAppsScript !== 'function' || !dateYmd) return renderPrint0(tags, printWin, dateYmd);
+        try { printWin.document.open(); printWin.document.write('<html><body style="font-family:sans-serif;text-align:center;padding:60px;font-size:18px;">⏳ กำลังนับจำนวนแท็กต่อ Invoice...</body></html>'); printWin.document.close(); } catch (e) { }
+        var done = false;
+        var go = function (day) {
+            if (done) return; done = true;
+            try {
+                if (day && day.length) {
+                    var bySer = {}; day.forEach(function (x) { bySer[x.serial] = x; });
+                    var root = function (x) { var n = 0; while (x && x.replaces && bySer[x.replaces] && n++ < 20) x = bySer[x.replaces]; return x ? x.serial : ''; };
+                    var live = {};
+                    day.forEach(function (x) { var k = String(x.invoiceNumber || '').trim(); if (!k || x.status === 'lost') return; (live[k] = live[k] || []).push(root(x)); });
+                    Object.keys(live).forEach(function (k) { live[k].sort(); });
+                    tags.forEach(function (t) {
+                        if (t.invSeq > 0 && t.invTotal > 0) return;
+                        var k = String(t.invoiceNumber || '').trim(), L = live[k]; if (!L) return;
+                        var at = L.indexOf(root(bySer[t.serial] || t)); if (at >= 0) { t.invSeq = at + 1; t.invTotal = L.length; }
+                    });
+                }
+            } catch (e) { }
+            renderPrint0(tags, printWin, dateYmd);
+        };
+        setTimeout(function () { go(null); }, 10000);   // รอชีตไม่เกิน 10 วิ
+        Promise.resolve().then(function () { return callAppsScript('getBroseTags', { deliveryDate: dateYmd }); })
+            .then(function (r) { go(r && r.status !== 'error' ? (r.tags || []) : null); }, function () { go(null); });
+    }
+    function renderPrint0(tags, printWin, dateYmd) {
         if (!printWin) { Swal.fire('เปิดหน้าต่างไม่สำเร็จ', 'เบราว์เซอร์บล็อกป๊อปอัพ กรุณาอนุญาตป๊อปอัพ แล้วกด "พิมพ์ชุดล่าสุดซ้ำ"', 'warning'); return; }
         var total = tags.length, now = new Date();
         var printed = now.getFullYear() + '.' + String(now.getMonth() + 1).padStart(2, '0') + '.' + String(now.getDate()).padStart(2, '0');
+        // BROSE-INVSEQ-V1: ลำดับแท็กภายใน Invoice เดียวกัน (ใบที่ / ทั้งหมด) — ใช้ invSeq/invTotal ที่ส่งมา (ใบแทนแท็กหาย) ไม่งั้นนับจากชุดที่พิมพ์
+        var invTot = {}, invRun = {};
+        tags.forEach(function (t) { var k = String(t.invoiceNumber || '').trim(); if (k) invTot[k] = (invTot[k] || 0) + 1; });
+        tags.forEach(function (t) {
+            var k = String(t.invoiceNumber || '').trim(); if (!k) return;
+            invRun[k] = (invRun[k] || 0) + 1;
+            if (!(t.invSeq > 0 && t.invTotal > 0)) { t._is = invRun[k]; t._it = invTot[k]; } else { t._is = t.invSeq; t._it = t.invTotal; }
+        });
         var card = function (t) {
+            var P = window.__tagPart ? window.__tagPart(t, tags) : { on: false };
             return '<div class="bt">'
                 + '<div class="r1"><div class="sp"><div class="sup">SUPPLIER: A TECH AUTOMOTIVE CO.,LTD.</div><div class="sla">SLA0048</div></div>'
-                + '<div class="inv"><div class="il">Invoice No.</div><div class="iv">' + esc(t.invoiceNumber || '') + '</div></div></div>'
+                + '<div class="inv">' + (t._is ? '<div class="ic"><span>TAG</span><b>' + esc(t._is) + '</b><i>/</i><b>' + esc(t._it) + '</b></div>' : '') + '<div class="il">Invoice No.</div><div class="iv">' + esc(t.invoiceNumber || '') + '</div></div></div>'
                 + '<div class="r2"><div class="c dt"><div class="lb">DELIVERY DATE:</div><div class="vl">' + esc(dmy(dateYmd)) + '</div></div>'
-                + '<div class="c qt"><div class="lb">QTY:</div><div class="vl">' + esc(t.qtyPerPack) + '</div></div></div>'
+                + (P.on
+                    ? '<div class="c qt pt"><div class="lb">QTY:<span class="pb">PARTIAL</span></div><div class="vl">' + esc(t.qtyPerPack) + (P.std ? '<small>/ STD ' + esc(P.std) + '</small>' : '') + '</div></div></div>'
+                    : '<div class="c qt"><div class="lb">QTY:</div><div class="vl">' + esc(t.qtyPerPack) + '</div></div></div>')
                 + '<div class="r3"><div class="c pt"><div class="rw"><span class="lb">PART NUMBER:</span><span class="vl pn">' + esc(t.partNo) + '</span></div>'
                 + '<div class="rw"><span class="lb">PART NAME:</span><span class="vl pm">' + esc(t.productName || '') + '</span></div></div>'
                 + '<div class="c qrc"><span class="lb">QR Code:</span><img src="' + t.qrUrl + '"></div></div>'
@@ -16607,6 +16653,9 @@ window.renderLGMatchTable = function() {
             + '.r3 .pt{padding:0 3.5mm;gap:4mm}.rw .lb{flex:0 0 36mm}.pn,.pm{font-size:18px}.qrc{padding:2mm 3.5mm}.qrc .lb{font-size:12px;margin-top:1.5mm}.qrc img{width:25mm;height:25mm}'
             + '.r4 .po{padding:1.5mm 3.5mm;gap:2.5mm}.r4 .vl.pov{font-size:20px}.sq{font-size:10.5px}.sqv{font-size:11.5px;margin-left:3mm}.r4 .po .rw .lb{flex:0 0 42mm}'
             + '.to{padding:1.5mm 3.5mm;gap:2.5mm}.tl{font-size:10.5px}.lb2{font-size:12px;width:13mm}.cv{font-size:11.5px}'
+            + '.inv{position:relative}.ic{position:absolute;top:1mm;right:1.5mm;display:flex;align-items:baseline;gap:.8mm;border:1.5px solid #000;border-radius:1mm;padding:.2mm 1.8mm;line-height:1.1}.ic span{font-size:8px;font-weight:bold;letter-spacing:.5px;margin-right:.6mm}.ic b{font-size:15px;font-weight:900}.ic i{font-style:normal;font-size:12px}.ic~.il{margin-left:1.5mm!important;margin-top:1.8mm!important}'
+            + '.r2 .qt.pt{background:#000;color:#fff}.qt.pt .lb{display:flex;justify-content:space-between;align-items:center;font-weight:bold}.qt.pt .pb{border:1.5px solid #fff;border-radius:1mm;padding:.2mm 2mm;font-size:11px;letter-spacing:1.5px}'
+            + '.r2 .qt.pt .vl{font-size:30px;font-weight:900;margin-top:.6mm;line-height:1}.qt.pt .vl small{font-size:11px;font-weight:bold;margin-left:2mm}'
             + '@media print{.bt{page-break-inside:avoid}}</style></head><body>' + pages
             + '<script>window.onload=function(){setTimeout(function(){window.print()},300)};<\/script></body></html>');
         printWin.document.close();
@@ -16712,6 +16761,14 @@ window.renderLGMatchTable = function() {
             if (!r.tags || r.tags.length !== sel.length) throw new Error('เซิร์ฟเวอร์ตอบกลับไม่ครบ กรุณาตรวจชีต BROSE_TagLog');
             issued = true;
             var tags = r.tags.map(function (t) { return { serial: t.serial, qr: t.qr, partNo: t.partNo, qtyPerPack: t.qtyPerPack, invoiceNumber: t.invoiceNumber, productName: t.productName }; });
+            // BROSE-INVSEQ-V1: ใบแทนได้ลำดับเดิมของใบที่หาย (นับจากแท็กของวันนั้นที่ยังใช้งานใน Invoice เดียวกัน)
+            try {
+                tags.forEach(function (t, i) {
+                    var inv = String(t.invoiceNumber || '').trim(), old = sel[i]; if (!inv || !old) return;
+                    var live = S.tags.filter(function (x) { return String(x.invoiceNumber || '').trim() === inv && x.status !== 'lost'; }).map(function (x) { return x.serial; }).sort();
+                    var at = live.indexOf(old); if (at >= 0) { t.invSeq = at + 1; t.invTotal = live.length; }
+                });
+            } catch (e) { }
             try { localStorage.setItem('broseLastBatch_v1', JSON.stringify({ date: S.date, tags: tags })); } catch (e) { }
             window.__broseTagPrint(tags, S.date, w);
             fb('✔ ออกใหม่ ' + tags.length + ' ใบ: ' + esc(tags[0].serial) + (tags.length > 1 ? ' – ' + esc(tags[tags.length - 1].serial) : ''), 'ok');
@@ -19403,10 +19460,11 @@ window.renderLGMatchTable = function() {
         if (!w) { Swal.fire(T('popupT'), T('popup'), 'warning'); return; }
         var d8 = dmy8(dateYmd);
         var card = function (t) {
+            var P = window.__tagPart ? window.__tagPart(t, tags) : { on: false };
             return '<div class="tg"><div class="tt"><span class="co">A TECH AUTOMOTIVE CO.,LTD.</span><span class="ti">Production Tag</span><span class="sq">No. <b>' + esc(t.serial) + '</b></span></div>'
                 + '<div class="r"><div class="a">Part No.</div><div class="b pn">' + esc(t.partNo) + '</div><div class="c h">Production Date</div></div>'
                 + '<div class="r"><div class="a">Part Name</div><div class="b nm">' + esc(t.productName || '') + '</div><div class="c v">' + esc(d8) + '</div></div>'
-                + '<div class="r q"><div class="a">QR Code</div><div class="b qc"><img src="' + t.qrUrl + '"></div><div class="ql">Qty</div><div class="c v qv">' + esc(t.qtyPerPack) + '</div></div></div>';
+                + '<div class="r q"><div class="a">QR Code</div><div class="b qc"><img src="' + t.qrUrl + '"></div><div class="ql' + (P.on ? ' pt' : '') + '">Qty</div><div class="c v qv' + (P.on ? ' pt' : '') + '">' + (P.on ? '<span class="pl">PARTIAL</span><b>' + esc(t.qtyPerPack) + '</b>' + (P.std ? '<span class="ps">STD ' + esc(P.std) + '</span>' : '') : esc(t.qtyPerPack)) + '</div></div></div>';
         };
         var pages = '';
         for (var p = 0; p < tags.length; p += 10) pages += '<div class="pg">' + tags.slice(p, p + 10).map(card).join('') + '</div>';
@@ -19420,6 +19478,7 @@ window.renderLGMatchTable = function() {
             + '.r>div{display:flex;align-items:center;justify-content:center;font-size:9.5pt;border-right:.35mm solid #000;text-align:center;overflow:hidden;padding:0 1mm}.r>div:last-child{border-right:0}'
             + '.pn{font-weight:bold;font-size:10.5pt!important}.nm{font-size:8.5pt!important;line-height:1.15}.h{font-size:9pt!important}.v{font-size:10.5pt!important}'
             + '.q{grid-template-columns:26% 1fr 9% 29%}.qc{padding:0!important}.qc img{width:21mm;height:21mm;display:block}.ql{font-size:7.5pt!important}.qv{font-size:14pt!important;font-weight:bold}'
+            + '.ql.pt,.qv.pt{background:#000!important;color:#fff!important;border-right-color:#fff!important}.ql.pt{font-weight:bold}.qv.pt{flex-direction:column;gap:.4mm;line-height:1}.qv.pt b{font-size:19pt;font-weight:900}.qv.pt .pl{font-size:6pt;font-weight:bold;letter-spacing:.5pt;border:.3mm solid #fff;border-radius:.6mm;padding:.3mm 1mm}.qv.pt .ps{font-size:5.5pt;font-weight:bold}'
             + '@media print{.tg{page-break-inside:avoid}}</style></head><body>' + pages
             + '<script>window.onload=function(){setTimeout(function(){window.print()},300)};<\/script></body></html>');
         w.document.close();
@@ -19566,10 +19625,11 @@ window.renderLGMatchTable = function() {
         if (!w) { Swal.fire(T('popupT'), T('popup'), 'warning'); return; }
         var d8 = dmy8(dateYmd);
         var card = function (t) {
+            var P = window.__tagPart ? window.__tagPart(t, tags) : { on: false };
             return '<div class="tg"><div class="tt"><span class="co">A TECH AUTOMOTIVE CO.,LTD.</span><span class="ti">Production Tag</span><span class="sq">No. <b>' + esc(t.serial) + '</b></span></div>'
                 + '<div class="r"><div class="a">Part No.</div><div class="b pn">' + esc(t.partNo) + '</div><div class="c h">Production Date</div></div>'
                 + '<div class="r"><div class="a">Part Name</div><div class="b nm">' + esc(t.productName || '') + '</div><div class="c v">' + esc(d8) + '</div></div>'
-                + '<div class="r q"><div class="a">QR Code</div><div class="b qc"><img src="' + t.qrUrl + '"></div><div class="ql">Qty</div><div class="c v qv">' + esc(t.qtyPerPack) + '</div></div></div>';
+                + '<div class="r q"><div class="a">QR Code</div><div class="b qc"><img src="' + t.qrUrl + '"></div><div class="ql' + (P.on ? ' pt' : '') + '">Qty</div><div class="c v qv' + (P.on ? ' pt' : '') + '">' + (P.on ? '<span class="pl">PARTIAL</span><b>' + esc(t.qtyPerPack) + '</b>' + (P.std ? '<span class="ps">STD ' + esc(P.std) + '</span>' : '') : esc(t.qtyPerPack)) + '</div></div></div>';
         };
         var pages = '';
         for (var p = 0; p < tags.length; p += 10) pages += '<div class="pg">' + tags.slice(p, p + 10).map(card).join('') + '</div>';
@@ -19583,6 +19643,7 @@ window.renderLGMatchTable = function() {
             + '.r>div{display:flex;align-items:center;justify-content:center;font-size:9.5pt;border-right:.35mm solid #000;text-align:center;overflow:hidden;padding:0 1mm}.r>div:last-child{border-right:0}'
             + '.pn{font-weight:bold;font-size:10.5pt!important}.nm{font-size:8.5pt!important;line-height:1.15}.h{font-size:9pt!important}.v{font-size:10.5pt!important}'
             + '.q{grid-template-columns:26% 1fr 9% 29%}.qc{padding:0!important}.qc img{width:21mm;height:21mm;display:block}.ql{font-size:7.5pt!important}.qv{font-size:14pt!important;font-weight:bold}'
+            + '.ql.pt,.qv.pt{background:#000!important;color:#fff!important;border-right-color:#fff!important}.ql.pt{font-weight:bold}.qv.pt{flex-direction:column;gap:.4mm;line-height:1}.qv.pt b{font-size:19pt;font-weight:900}.qv.pt .pl{font-size:6pt;font-weight:bold;letter-spacing:.5pt;border:.3mm solid #fff;border-radius:.6mm;padding:.3mm 1mm}.qv.pt .ps{font-size:5.5pt;font-weight:bold}'
             + '@media print{.tg{page-break-inside:avoid}}</style></head><body>' + pages
             + '<script>window.onload=function(){setTimeout(function(){window.print()},300)};<\/script></body></html>');
         w.document.close();
@@ -19865,10 +19926,11 @@ window.renderLGMatchTable = function() {
         if (!w) { Swal.fire(T('popupT'), T('popup'), 'warning'); return; }
         var d8 = dmy8(dateYmd);
         var card = function (t) {
+            var P = window.__tagPart ? window.__tagPart(t, tags) : { on: false };
             return '<div class="tg"><div class="tt"><span class="co">A TECH AUTOMOTIVE CO.,LTD.</span><span class="ti">Production Tag</span><span class="sq">No. <b>' + esc(t.serial) + '</b></span></div>'
                 + '<div class="r"><div class="a">Part No.</div><div class="b pn">' + esc(t.partNo) + '</div><div class="c h">Production Date</div></div>'
                 + '<div class="r"><div class="a">Part Name</div><div class="b nm">' + esc(t.productName || '') + '</div><div class="c v">' + esc(d8) + '</div></div>'
-                + '<div class="r q"><div class="a">QR Code</div><div class="b qc"><img src="' + t.qrUrl + '"></div><div class="ql">Qty</div><div class="c v qv">' + esc(t.qtyPerPack) + '</div></div></div>';
+                + '<div class="r q"><div class="a">QR Code</div><div class="b qc"><img src="' + t.qrUrl + '"></div><div class="ql' + (P.on ? ' pt' : '') + '">Qty</div><div class="c v qv' + (P.on ? ' pt' : '') + '">' + (P.on ? '<span class="pl">PARTIAL</span><b>' + esc(t.qtyPerPack) + '</b>' + (P.std ? '<span class="ps">STD ' + esc(P.std) + '</span>' : '') : esc(t.qtyPerPack)) + '</div></div></div>';
         };
         var pages = '';
         for (var p = 0; p < tags.length; p += 10) pages += '<div class="pg">' + tags.slice(p, p + 10).map(card).join('') + '</div>';
@@ -19882,6 +19944,7 @@ window.renderLGMatchTable = function() {
             + '.r>div{display:flex;align-items:center;justify-content:center;font-size:9.5pt;border-right:.35mm solid #000;text-align:center;overflow:hidden;padding:0 1mm}.r>div:last-child{border-right:0}'
             + '.pn{font-weight:bold;font-size:10.5pt!important}.nm{font-size:8.5pt!important;line-height:1.15}.h{font-size:9pt!important}.v{font-size:10.5pt!important}'
             + '.q{grid-template-columns:26% 1fr 9% 29%}.qc{padding:0!important}.qc img{width:21mm;height:21mm;display:block}.ql{font-size:7.5pt!important}.qv{font-size:14pt!important;font-weight:bold}'
+            + '.ql.pt,.qv.pt{background:#000!important;color:#fff!important;border-right-color:#fff!important}.ql.pt{font-weight:bold}.qv.pt{flex-direction:column;gap:.4mm;line-height:1}.qv.pt b{font-size:19pt;font-weight:900}.qv.pt .pl{font-size:6pt;font-weight:bold;letter-spacing:.5pt;border:.3mm solid #fff;border-radius:.6mm;padding:.3mm 1mm}.qv.pt .ps{font-size:5.5pt;font-weight:bold}'
             + '@media print{.tg{page-break-inside:avoid}}</style></head><body>' + pages
             + '<script>window.onload=function(){setTimeout(function(){window.print()},300)};<\/script></body></html>');
         w.document.close();
@@ -20153,10 +20216,11 @@ window.renderLGMatchTable = function() {
         if (!w) { Swal.fire(T('popupT'), T('popup'), 'warning'); return; }
         var d8 = dmy8(dateYmd);
         var card = function (t) {
+            var P = window.__tagPart ? window.__tagPart(t, tags) : { on: false };
             return '<div class="tg"><div class="tt"><span class="co">A TECH AUTOMOTIVE CO.,LTD.</span><span class="ti">Production Tag</span><span class="sq">No. <b>' + esc(t.serial) + '</b></span></div>'
                 + '<div class="r"><div class="a">Part No.</div><div class="b pn">' + esc(t.partNo) + '</div><div class="c h">Production Date</div></div>'
                 + '<div class="r"><div class="a">Part Name</div><div class="b nm">' + esc(t.productName || '') + '</div><div class="c v">' + esc(d8) + '</div></div>'
-                + '<div class="r q"><div class="a">QR Code</div><div class="b qc"><img src="' + t.qrUrl + '"></div><div class="ql">Qty</div><div class="c v qv">' + esc(t.qtyPerPack) + '</div></div></div>';
+                + '<div class="r q"><div class="a">QR Code</div><div class="b qc"><img src="' + t.qrUrl + '"></div><div class="ql' + (P.on ? ' pt' : '') + '">Qty</div><div class="c v qv' + (P.on ? ' pt' : '') + '">' + (P.on ? '<span class="pl">PARTIAL</span><b>' + esc(t.qtyPerPack) + '</b>' + (P.std ? '<span class="ps">STD ' + esc(P.std) + '</span>' : '') : esc(t.qtyPerPack)) + '</div></div></div>';
         };
         var pages = '';
         for (var p = 0; p < tags.length; p += 10) pages += '<div class="pg">' + tags.slice(p, p + 10).map(card).join('') + '</div>';
@@ -20170,6 +20234,7 @@ window.renderLGMatchTable = function() {
             + '.r>div{display:flex;align-items:center;justify-content:center;font-size:9.5pt;border-right:.35mm solid #000;text-align:center;overflow:hidden;padding:0 1mm}.r>div:last-child{border-right:0}'
             + '.pn{font-weight:bold;font-size:10.5pt!important}.nm{font-size:8.5pt!important;line-height:1.15}.h{font-size:9pt!important}.v{font-size:10.5pt!important}'
             + '.q{grid-template-columns:26% 1fr 9% 29%}.qc{padding:0!important}.qc img{width:21mm;height:21mm;display:block}.ql{font-size:7.5pt!important}.qv{font-size:14pt!important;font-weight:bold}'
+            + '.ql.pt,.qv.pt{background:#000!important;color:#fff!important;border-right-color:#fff!important}.ql.pt{font-weight:bold}.qv.pt{flex-direction:column;gap:.4mm;line-height:1}.qv.pt b{font-size:19pt;font-weight:900}.qv.pt .pl{font-size:6pt;font-weight:bold;letter-spacing:.5pt;border:.3mm solid #fff;border-radius:.6mm;padding:.3mm 1mm}.qv.pt .ps{font-size:5.5pt;font-weight:bold}'
             + '@media print{.tg{page-break-inside:avoid}}</style></head><body>' + pages
             + '<script>window.onload=function(){setTimeout(function(){window.print()},300)};<\/script></body></html>');
         w.document.close();
