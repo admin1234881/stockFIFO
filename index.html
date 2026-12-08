@@ -34363,6 +34363,7 @@ renderLGTagPrintWindow = function(tags, printWin) {
     if (FORMAT === 'A4P') {
         // ---------- แบบยาว (A4P) ----------
         const longTag = (tag, idx) => {
+            const cap = parseFloat(tag.refPlan && tag.refPlan.carrierQty) || 0, PT = cap > 0 && tag.total < cap;   // LG-TAG-PARTIAL
             const groups = tag.groups.length ? tag.groups : [{ WO: '-', modelSuffix: '-', qty: tag.total }];
             const nRows = Math.max(4, groups.length);
             const small = groups.length > 4 ? ' small' : '';
@@ -34378,7 +34379,7 @@ renderLGTagPrintWindow = function(tags, printWin) {
                 <div class="c lab-l" style="grid-area:1/1/2/2"><i>Line</i><b class="v">${esc(tag.refPlan.line || '-')}</b></div>
                 <div class="c" style="grid-area:1/2/2/6"><i>Seq No</i></div>
                 <div class="c qrc" style="grid-area:1/6/3/7"><img src="${tag.qrDataUrl}"></div>
-                <div class="c lab-l" style="grid-area:2/1/3/2"><i>Qty</i><b class="v">${esc(tag.total)}</b></div>
+                <div class="c lab-l${PT ? ' pt' : ''}" style="grid-area:2/1/3/2"><i>Qty</i>${PT ? `<span class="pl">PARTIAL</span><b class="v">${esc(tag.total)}</b><span class="ps">STD ${esc(cap)}</span>` : `<b class="v">${esc(tag.total)}</b>`}</div>
                 <div class="c" style="grid-area:2/2/3/6"><i>Description</i><b class="v desc">${esc(tag.refPlan.partName || '-')}</b></div>
                 <div class="c lab-l" style="grid-area:3/1/4/2"><i>Made by</i><b class="v">ATECH</b></div>
                 <div class="c" style="grid-area:3/2/4/3"><i>Part No</i><b class="v part">${esc(tag.refPlan.partNo)}</b></div>
@@ -34418,6 +34419,11 @@ renderLGTagPrintWindow = function(tags, printWin) {
         .lt .sub tbody tr:first-child td { border-top: 0; }
         .lt .sub td.q { font-size: 10pt; } .lt .sub td.wo { font-size: 8pt; } .lt .sub td.ms { font-size: 7.5pt; }
         .lt .sub.small td, .lt .sub.small th { font-size: 6.5pt; }
+        .lt .c.pt { background: #000; color: #fff; flex-direction: row; align-items: center; gap: 1.5mm; }
+        .lt .c.pt i { color: #fff; font-weight: 700; }
+        .lt .c.pt .v { font-size: 17pt; font-weight: 900; line-height: 1; }
+        .lt .c.pt .pl { position: absolute; right: .8mm; top: .4mm; font-size: 5.5pt; font-weight: 800; letter-spacing: .5px; border: .25mm solid #fff; border-radius: .6mm; padding: 0 .8mm; line-height: 1.25; }
+        .lt .c.pt .ps { font-size: 6pt; font-weight: 700; line-height: 1; align-self: flex-end; margin-bottom: .6mm; }
         .lt .ft { display: flex; justify-content: space-between; align-items: center; padding: 0 3mm; font-size: 8.5pt; border: 0; border-bottom: 1px solid #000; }
         .lt .stp { position: relative; border-right: 1px solid #000; }
         .lt .stp:last-child { border-right: 0; }
@@ -34429,6 +34435,7 @@ renderLGTagPrintWindow = function(tags, printWin) {
         const LAYOUTS = { 8: { rows: 4, k: 1.0 }, 6: { rows: 3, k: 1.2 }, 4: { rows: 2, k: 1.9 } };
         const LY = LAYOUTS[A4L_PER_PAGE] || LAYOUTS[6];
         const tagCardHtml = (tag, idx) => {
+            const cap = parseFloat(tag.refPlan && tag.refPlan.carrierQty) || 0, PT = cap > 0 && tag.total < cap;   // LG-TAG-PARTIAL
             const woList = tag.groups.map(g => g.WO).join(', ');
             const modelSuffixList = [...new Set(tag.groups.map(g => g.modelSuffix || '-'))].join(' + ');
             return `
@@ -34444,8 +34451,8 @@ renderLGTagPrintWindow = function(tags, printWin) {
                         <td class="val part-big">${tag.refPlan.partNo}</td>
                     </tr>
                     <tr>
-                        <td class="lbl">Qty</td>
-                        <td class="val big" colspan="2">${tag.total}</td>
+                        <td class="lbl${PT ? ' pt' : ''}">Qty</td>
+                        <td class="val big${PT ? ' pt' : ''}" colspan="2">${PT ? `<span class="pl">PARTIAL</span><b>${tag.total}</b><span class="ps">STD ${cap}</span>` : tag.total}</td>
                     </tr>
                     <tr>
                         <td class="lbl">Description</td>
@@ -34456,7 +34463,7 @@ renderLGTagPrintWindow = function(tags, printWin) {
                     <tr>
                         <td class="lbl">Made by</td><td class="val">ATECH</td>
                         <td class="lbl">Seq No</td><td class="val"></td>
-                        <td class="lbl">Qty</td><td class="val">${tag.total}</td>
+                        <td class="lbl">Qty</td><td class="val${PT ? ' pt2' : ''}">${tag.total}</td>
                         <td class="lbl">W/O</td><td class="val brk" colspan="3">${woList}</td>
                     </tr>
                     <tr>
@@ -34496,6 +34503,12 @@ renderLGTagPrintWindow = function(tags, printWin) {
         .val.big { font-size: calc(10px * var(--k)); }
         .val.part-big { font-size: calc(13px * var(--k)); letter-spacing: 0.2px; }
         .qr img { width: 100%; display: block; }
+        .lbl.pt { background: #000; color: #fff; font-weight: 800; }
+        .val.big.pt { background: #000; color: #fff; }
+        .val.big.pt b { font-size: calc(19px * var(--k)); font-weight: 900; margin: 0 2.5mm; vertical-align: middle; }
+        .val.big.pt .pl { display: inline-block; vertical-align: middle; font-size: calc(6.5px * var(--k)); font-weight: 800; letter-spacing: .6px; border: 1px solid #fff; border-radius: 1mm; padding: 0 1.2mm; }
+        .val.big.pt .ps { vertical-align: middle; font-size: calc(6.5px * var(--k)); font-weight: 700; }
+        .val.pt2 { background: #000; color: #fff; }
         .lg-stamps { flex: none; height: 17mm; display: grid; grid-template-columns: 1fr 1fr; gap: 2mm; margin: auto 0 1mm; }
         .lg-stamp { position: relative; border: 1.4px dashed #6b7280; border-radius: 2mm; }
         .lg-stamp span { position: absolute; left: 2mm; top: 1mm; font-size: calc(7px * var(--k)); font-weight: 800; color: #374151; letter-spacing: .6px; }
