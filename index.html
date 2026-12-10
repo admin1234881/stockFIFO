@@ -43216,6 +43216,7 @@ renderLGTagPrintWindow = function(tags, printWin) {
     // เมนู -> [สี, เส้นสัญลักษณ์]
     const MAP = {
         'pills-home-tab': ['#E11D48', 'M4 11.5L12 4l8 7.5 M6.5 9.8V20h11V9.8 M10 20v-5.5h4V20'],   // HOME-PAGE
+        'nav-custtag-item': ['#2563EB', 'M3.5 12.5V4h8.5l8.5 8.5-8 8z M8 8.2v.01'],   // PERM-MORE
         'pills-stock-tab': ['#F59E0B', 'M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9'],
         'pills-dashboard-tab': ['#8B5CF6', 'M5 20v-7 M12 20V5 M19 20v-10'],
         'nav-import-item': ['#10B981', 'M12 4v11 M7.5 10.5L12 15l4.5-4.5 M5 19h14'],
@@ -45608,9 +45609,19 @@ return (_acc && _d.get ? _d.get.call(window) : _plain).apply(this, arguments);
     CATS[0].items.push(['canReverseHistory', 'ยกเลิกรายการในประวัติ', 'กดยกเลิก (ย้อนกลับ) รายการรับ/จ่ายในหน้า "ประวัติการทำรายการ"', 'arrow-counterclockwise']); EXTRA_KEYS.push('canReverseHistory');   // REVERSE-PERM
     (CATS.find(c => c.name === 'งาน LG') || CATS[CATS.length - 1]).items.push(['canEditDeliveryNo', 'แก้เลขที่ใบส่งของ', 'แก้เลขที่ใบส่งของของแท็กที่ยิงออกไปแล้ว', 'pencil-square', () => window.__lgDeliveryNo]); EXTRA_KEYS.push('canEditDeliveryNo');   // LG-DELIVERY-NO
     { const lgc = (CATS.find(c => c.name === 'งาน LG') || CATS[CATS.length - 1]); [['canAssyView', 'ดูหน้า Assy', 'เห็นแท็บ Assy และดูยอดประกอบเทียบแพลน', 'eye'], ['canAssyKey', 'คีย์ยอดประกอบ (Assy)', 'คีย์ยอดประกอบงาน LG ที่แท็บ Assy', 'tools'], ['canAssyEdit', 'แก้ยอดประกอบ (Assy)', 'แก้ / ยกเลิกยอดที่ Assy คีย์ไปแล้ว', 'pencil-square']].forEach(k => { lgc.items.push([k[0], k[1], k[2], k[3], () => !!window.__assyKeyin]); EXTRA_KEYS.push(k[0]); }); }   // ASSY-KEYIN
+    // PERM-MORE: สิทธิ์ดูสต็อก / แดชบอร์ด / เตือนความจำ (ยังไม่เคยตั้ง = เปิด) + ออกแท็ก BROSE/HANON
+    CATS.unshift({ name: 'ภาพรวม', icon: 'grid-1x2', color: '#0891b2', items: [
+        ['canViewStock', 'ดูสต็อกคงเหลือ', 'เห็นเมนูสต็อกคงเหลือ ยอดแต่ละสินค้าและล็อต', 'boxes'],
+        ['canViewDashboard', 'ดูแดชบอร์ดงานขาย', 'เห็นยอดขาย มูลค่าสต็อก และยอดแยกลูกค้า', 'bar-chart-line'],
+        ['canUseReminder', 'เตือนความจำ', 'ดูและเพิ่มรายการเตือนความจำ', 'bell']] });
+    (CATS.find(c => c.items.some(it => it[0] === 'canManageDeliveryPlan')) || CATS[0]).items.push(['printTags', 'ออกแท็ก BROSE / HANON', 'ออกแท็ก รีปริ้น และออกใบแทนแท็กหาย (ไม่ต้องมีสิทธิ์จัดการแผนจัดส่ง)', 'qr-code']);
+    EXTRA_KEYS.push('canViewStock', 'canViewDashboard', 'canUseReminder', 'printTags');
+    PRESETS.forEach(p => { p.keys.push('canViewStock', 'canUseReminder'); });
+    const PM_DEFAULT_ON = ['canViewStock', 'canViewDashboard', 'canUseReminder'];
     const LEGACY_KEYS = ['canLGPrintTags', 'canLGManualPlan', 'canLGPrintPlan'];
     const onOf = (u, k) => {
         const v = u ? u[k] : undefined;
+        if (PM_DEFAULT_ON.indexOf(k) >= 0 && (v === undefined || v === null || v === '')) return true;   // PERM-MORE: ยังไม่เคยตั้ง = เปิด
         if (LEGACY_KEYS.indexOf(k) >= 0 && window.__lgPlanPermLegacy && u && u.username && (v === undefined || v === null || v === '')) return true;
         return isTrue(v);
     };   // ฟิลด์ที่ปุ่มบันทึกเดิมไม่ส่ง → แพตช์นี้ส่งให้
@@ -49453,17 +49464,20 @@ ${R}.cd .b.ic,${R}.cd .b.g,${R}.cd .b.x{background:#f1edff!important;box-shadow:
             const id = b.getAttribute('data-bs-target').slice(1), ico = b.querySelector('.icon-nav-icon');
             return '<button type="button" class="hm-card" data-go="' + id + '"><span class="ti">' + (ico ? ico.innerHTML : '') + '</span><span class="lb">' + esc(labelOf(b)) + '</span>' + (recent.indexOf(id) >= 0 ? '<span class="rc">' + L('ใช้ล่าสุด', 'Recent') + '</span>' : '') + '</button>';
         }).join('');
-        const tip = TIPS[tipN];
+        const tip = TIPS[tipN]; lastSig = menuSig();
+        const okDP = usable(document.querySelector('#pills-tab [data-bs-target="#pills-delivery-plan"]')), okQ = usable(document.querySelector('#pills-tab [data-bs-target="#pills-lot-hold"]'));   // PERM-MORE
+        const statCards = (okDP ? stat(s.wait, L('รอส่ง', 'Waiting'), 'bi-hourglass-split', '#f59e0b', 'pills-delivery-plan') + stat(s.run, L('กำลังจัดส่ง', 'On the road'), 'bi-truck', '#3b82f6', 'pills-delivery-plan') + stat(s.done, L('ส่งเสร็จแล้ว', 'Delivered'), 'bi-check2-circle', '#10b981', 'pills-delivery-plan') : '')
+            + (okQ ? stat(s.q, L('รอตรวจสอบ (Q)', 'Awaiting review (Q)'), 'bi-shield-exclamation', '#ef4444', 'pills-lot-hold') : '');
+        const statSec = !statCards ? '' : '<div class="hm-sec"><i class="bi bi-truck" style="color:#c8102e"></i>' + (okDP ? L('งานจัดส่งวันนี้', "Today's deliveries") + ' <small>' + L('นับเป็นรายการในแผน', 'counted by plan items') + '</small>' : L('งานรอตรวจสอบ', 'Awaiting review')) + '</div>'
+            + '<div class="hm-stats' + (anim ? ' hm-fade' : '') + '" style="grid-template-columns:repeat(' + ((okDP ? 3 : 0) + (okQ ? 1 : 0)) + ',minmax(0,1fr))">' + statCards + '</div>';
         root.innerHTML = '<div class="hm-hero' + (anim ? ' hm-fade' : '') + '"><div class="hm-hi"><div class="hm-kick"><i class="bi ' + ic + '"></i>' + esc(greet) + '</div>'
             + '<h1 class="hm-h1">' + (name ? L('คุณ', '') + '<span>' + esc(name) + '</span> 👋' : 'ATECH FG STOCK') + '</h1>'
             + '<div class="hm-sub">' + L('พร้อมลุยงานวันนี้แล้ว เลือกงานด้านล่าง หรือกด + ที่แถบแท็บด้านบนเพื่อเปิดฟังก์ชันที่ต้องการ', 'Ready for today. Pick a task below, or press + on the tab bar to open any function.') + '</div>'
             + '<div class="hm-when"><span class="hm-chip"><i class="bi bi-calendar3"></i>' + esc(dateTx) + '</span><span class="hm-chip"><i class="bi bi-clock"></i><b class="hm-clock">' + now.toTimeString().slice(0, 5) + '</b></span></div></div>'
             + '<div class="hm-art">' + art(p) + '</div></div>'
-            + '<div class="hm-sec"><i class="bi bi-truck" style="color:#c8102e"></i>' + L('งานจัดส่งวันนี้', "Today's deliveries") + ' <small>' + L('นับเป็นรายการในแผน', 'counted by plan items') + '</small></div>'
-            + '<div class="hm-stats' + (anim ? ' hm-fade' : '') + '">' + stat(s.wait, L('รอส่ง', 'Waiting'), 'bi-hourglass-split', '#f59e0b', 'pills-delivery-plan') + stat(s.run, L('กำลังจัดส่ง', 'On the road'), 'bi-truck', '#3b82f6', 'pills-delivery-plan')
-            + stat(s.done, L('ส่งเสร็จแล้ว', 'Delivered'), 'bi-check2-circle', '#10b981', 'pills-delivery-plan') + stat(s.q, L('รอตรวจสอบ (Q)', 'Awaiting review (Q)'), 'bi-shield-exclamation', '#ef4444', 'pills-lot-hold') + '</div>'
-            + '<div class="hm-sec"><i class="bi bi-lightning-charge-fill" style="color:#f59e0b"></i>' + L('เริ่มงานเลย', 'Jump in') + ' <a class="hm-more">' + L('ดูฟังก์ชันทั้งหมด', 'All functions') + ' <i class="bi bi-arrow-right"></i></a></div>'
-            + '<div class="hm-go' + (anim ? ' hm-fade' : '') + '">' + cards + '</div>'
+            + statSec
+            + (!cards ? '' : '<div class="hm-sec"><i class="bi bi-lightning-charge-fill" style="color:#f59e0b"></i>' + L('เริ่มงานเลย', 'Jump in') + ' <a class="hm-more">' + L('ดูฟังก์ชันทั้งหมด', 'All functions') + ' <i class="bi bi-arrow-right"></i></a></div>'
+            + '<div class="hm-go' + (anim ? ' hm-fade' : '') + '">' + cards + '</div>')   // PERM-MORE: ไม่มีเมนูให้ไป → ไม่โชว์หัวข้อ
             + '<div class="hm-tip"><div class="bulb"><i class="bi bi-lightbulb-fill"></i></div><div><b>' + L('รู้หรือไม่?', 'Did you know?') + '</b><p>' + esc(isEn() ? tip[1] : tip[0]) + '</p></div><button type="button" class="hm-next">' + L('เกร็ดถัดไป', 'Next tip') + ' <i class="bi bi-arrow-right-short"></i></button></div>';
         // ปุ่มสถิติ: ซ่อนลิงก์ไปหน้าที่ไม่มีสิทธิ์
         root.querySelectorAll('[data-go]').forEach(function (el) { const b = document.querySelector('#pills-tab [data-bs-target="#' + el.getAttribute('data-go') + '"]'); if (!usable(b)) el.style.cursor = 'default'; });
@@ -49482,6 +49496,8 @@ ${R}.cd .b.ic,${R}.cd .b.g,${R}.cd .b.x{background:#f1edff!important;box-shadow:
         return true;
     }
     const visible = function () { const p = document.getElementById('pills-home'); return !!p && p.classList.contains('active'); };
+    let lastSig = '';   // PERM-MORE
+    const menuSig = function () { return Array.prototype.slice.call(document.querySelectorAll('#pills-tab [data-bs-toggle="pill"]')).filter(usable).map(function (b) { return b.id; }).join(','); };
     document.addEventListener('shown.bs.tab', function (e) { const t = e.target && e.target.getAttribute && e.target.getAttribute('data-bs-target'); if (t === '#pills-home') { bind(); render(true); } });
     setInterval(function () {
         try {
@@ -49489,13 +49505,312 @@ ${R}.cd .b.ic,${R}.cd .b.g,${R}.cd .b.x{background:#f1edff!important;box-shadow:
             if (!visible()) return;
             const c = document.querySelector('#home-root .hm-clock'); const now = new Date();
             if (c) c.textContent = now.toTimeString().slice(0, 5);
-            if (now.getSeconds() < 2 || !c) render(false);   // ทุกต้นนาที อัปเดตคำทักทาย/ตัวเลข
+            const sig = menuSig();   // PERM-MORE
+            if (now.getSeconds() < 2 || !c || sig !== lastSig) render(false);   // ทุกต้นนาที อัปเดตคำทักทาย/ตัวเลข · หรือเมื่อเมนูที่มีสิทธิ์เปลี่ยน
         } catch (e) { }
     }, 1000);
     try { new MutationObserver(function () { label(); if (visible()) render(false); }).observe(document.body, { attributes: true, attributeFilter: ['class'] }); } catch (e) { }
     label();
 })();
 // ===== จบ HOME-PAGE =====
+// ===== I18N-AUTO: ตัวแปลกลาง ไทย → อังกฤษ (แปลข้อความไทยที่ยังค้างบนจอเมื่อเลือก English · เปลี่ยนกลับไทยแล้วคืนข้อความเดิม) + ปุ่มเลือกภาษาบนหน้าล็อกอิน =====
+//   เพิ่มคำแปลใหม่: ใส่ในตาราง D ด้านล่าง ('ข้อความไทยตรงตามที่เห็นบนจอ': 'English')
+(function () {
+    if (window.__i18nAuto) return; window.__i18nAuto = true;
+    const D = {
+        // ---------- หน้าล็อกอิน ----------
+        'ระบบบริหารสต็อกสินค้าสำเร็จรูป': 'Finished-goods stock management', 'สต็อกถูกต้อง': 'Accurate stock', 'รถออกตรงเวลา': 'Trucks on time',
+        'รับเข้า ส่งออก แผนจัดส่ง และจับคู่แท็ก LG ครบจบในที่เดียว ข้อมูลอัปเดตตลอด ทุกแผนกเห็นตรงกัน': 'Receiving, shipping, delivery plans and LG tag matching in one place — always up to date, the same view for every department.',
+        'สต็อกคงเหลือ': 'Stock balance', 'รับเข้า / ส่งออก': 'Import / Export', 'ติดตามรถและการจัดส่ง': 'Track trucks and deliveries', 'ดูสถานะรถออก-เข้า และแผนจัดส่งของวันนี้ได้ทันทีหลังเข้าสู่ระบบ': "See truck departures, arrivals and today's delivery plan right after you sign in.",
+        'คู่มือการใช้งาน': 'User guide', 'คู่มือในระบบ (โต้ตอบ)': 'In-app guide (interactive)', 'ใหม่': 'New', 'คู่มือระบบ STOCK FG (ฉบับใหม่)': 'STOCK FG guide (new edition)', 'คู่มือระบบ ERP': 'ERP guide',
+        'ยินดีต้อนรับ': 'Welcome', 'เข้าสู่ระบบ': 'Sign in', 'ใช้บัญชีของคุณเพื่อเข้าใช้งานระบบ': 'Use your account to sign in', 'ชื่อผู้ใช้ (Username)': 'Username', 'รหัสผ่าน (Password)': 'Password',
+        'กรอกชื่อผู้ใช้': 'Enter username', 'กรอกรหัสผ่าน': 'Enter password', 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง': 'Wrong username or password', 'ถัดไป': 'Next', 'ใช้รหัสผ่านตัวอักษร': 'Use a text password', 'เปลี่ยนผู้ใช้': 'Switch user',
+        'หรือ': 'or', 'จองรถขนส่ง': 'Book a truck', 'ไม่ต้องล็อกอิน': 'no login needed', 'คัดลอกลิงก์': 'Copy link', 'คัดลอกแล้ว': 'Copied', 'มีปัญหาในการเข้าใช้งาน? ติดต่อผู้ดูแลระบบ': 'Trouble signing in? Contact the administrator',
+        'แตะที่รถเพื่อเข้าสู่ระบบ': 'Tap the truck to sign in', 'กำลังซิงค์ข้อมูล…': 'Syncing data…', 'ดึงข้อมูลล่าสุดจาก Google Sheets': 'Fetching the latest data from Google Sheets', 'ดูฟังก์ชันทั้งหมด': 'See all features',
+        // ---------- หัวเว็บ ----------
+        'ยังโหลดข้อมูลสต็อกไม่สำเร็จ กำลังลองใหม่...': 'Stock data not loaded yet — retrying...',
+        'รอบงานวันนี้': "Today's rounds", 'ไม่มีแผนวันนี้': 'No plan today', 'ไปหน้าแผนการจัดส่ง': 'Go to delivery plan', 'ภาษา': 'Language',
+        // ---------- สต็อกคงเหลือ ----------
+        'ยังไม่มีสต็อกคงเหลือให้แสดง': 'No stock to show yet', 'แสดงสต็อกไม่พอ 3 วัน': 'Show stock short for 3 days', 'รายการสินค้า': 'Products', 'สต็อกรวม': 'Total stock', 'สต็อกต่ำ (ไม่พอ 3 วัน)': 'Low stock (short for 3 days)',
+        'กดเพื่อกรอง': 'click to filter', 'ค้างเกิน 3 เดือน': 'Older than 3 months', 'เป้า 3 วัน': '3-day target', 'ความพอเพียงเทียบเป้า': 'Coverage vs target',
+        // ---------- แดชบอร์ด ----------
+        'แดชบอร์ดงานขาย': 'Sales dashboard', 'อัปเดตล่าสุด': 'last updated', 'ไตรมาสนี้': 'This quarter', 'ปีนี้': 'This year', 'เดือนนี้': 'This month', 'ยอดขายรวมช่วงที่เลือก': 'Total sales in range',
+        'ไม่มียอดขายในช่วงก่อนหน้าให้เทียบ': 'No sales in the previous period to compare', 'ยอดขายรายวัน': 'Daily sales', 'มูลค่าสต็อกคงเหลือ': 'Stock value on hand', 'ณ ปัจจุบัน (ไม่ขึ้นกับช่วงวันที่)': 'As of now (not tied to the date range)',
+        'ลูกค้าเรียงตามยอดขาย': 'Customers by sales', 'สัดส่วนยอดขาย (มูลค่า)': 'Sales share (value)', 'ยอดขายรายเดือน แยกตามลูกค้า': 'Monthly sales by customer', 'ขยายเต็มหน้าจอ': 'Full screen',
+        // ---------- Packing ----------
+        'โอนย้าย & สรุปสถานะ': 'Transfers & status', '🕘 ประวัติการโอนย้าย': '🕘 Transfer history', '🖼 บันทึกภาพ': '🖼 Save image', '📋 คัดลอกภาพ': '📋 Copy image', 'บันทึกภาพ': 'Save image', 'คัดลอกภาพ': 'Copy image',
+        'สรุปสถานะ Packing ทั้งหมด': 'All packing status summary', 'รหัส ERP / ชื่อแพ็คกิ้ง': 'ERP code / packing name', 'ค้นหา รหัส ERP, ชื่อรุ่น...': 'Search ERP code, model...',
+        // ---------- LG ----------
+        'No plan yetของวันที่เลือก': 'No plan yet for the selected date', 'วันที่ ATECH ยิงออก': 'ATECH scan-out date', 'เมื่อวาน': 'Yesterday',
+        'ยังไม่ได้ตั้ง UPH ของLineใดเลย — press "UPH settings"': 'No line has a UPH yet — press "UPH settings"',
+        // ---------- รายการรอตรวจสอบ (Q) ----------
+        'รายการรอตรวจสอบ (Q)': 'Awaiting review (Q)', 'ล็อตที่พนักงานแจ้งว่าของจริงน้อยกว่าในระบบ ส่วนที่ขาดถูกล็อกไว้ ไม่ให้หยิบ จนกว่าแอดมินจะตรวจสอบ': 'Lots where staff reported less than the system shows. The missing part is locked from picking until an admin reviews it.',
+        'รีเฟรช': 'Refresh', 'รอตรวจสอบ': 'Awaiting review', 'ยอดที่ถูกล็อกรวม': 'Total locked qty', 'ค้างนานที่สุด': 'Oldest pending', 'สินค้าที่เกี่ยวข้อง': 'Products involved',
+        'ค้าง 3 วันขึ้นไป': 'Pending 3+ days', 'แจ้งวันนี้': 'Reported today', 'ไม่มีรายการค้างตรวจสอบครับ': 'Nothing awaiting review', 'เรียงตามค้างนานที่สุดก่อน': 'Oldest first',
+        'ค้นหา รหัสสินค้า / ชื่อ / ผู้แจ้ง': 'Search product code / name / reporter',
+        // ---------- Archive ----------
+        'จัดการ Archive ประวัติเก่า': 'Manage history archive', 'ย้ายประวัติของล็อตที่ปิดจบแล้ว (ยอดคงเหลือ = 0) ไปเก็บในชีต History_Archive เพื่อให้ระบบโหลดเร็วขึ้น': 'Move the history of closed lots (balance = 0) to the History_Archive sheet so the system loads faster.',
+        'คุณได้รับสิทธิ์ใช้งานหน้านี้': 'You have access to this page', 'เลือกช่วงเวลา': 'Choose a period', 'ดูตัวอย่างก่อนย้าย': 'Preview before moving', 'ยืนยันย้าย': 'Confirm move',
+        'ย้ายล็อตที่ไม่มีความเคลื่อนไหวมานานเกิน': 'Move lots with no movement for more than', 'แนะนำ': 'Recommended', '1 ปี': '1 year', '2 ปี': '2 years', '90 วัน': '90 days', '180 วัน': '180 days', 'หรือกำหนดเอง': 'or custom', 'ก่อนกดย้าย ควรรู้': 'Before you move',
+        'ย้ายเฉพาะล็อตที่ปิดจบแล้ว ล็อตที่ยังมีของคงเหลือไม่ถูกแตะ': 'Only closed lots are moved; lots with stock left are untouched.', 'ข้อมูลไม่หาย ดูย้อนหลังได้จากปุ่ม “โหลดประวัติเก่า” ในหน้าประวัติ': 'Nothing is lost — view it with “Load old history” on the History page.',
+        'ย้ายแล้วดึงกลับเข้าประวัติหลักอัตโนมัติไม่ได้ แนะนำให้สำรองข้อมูลก่อน': 'Moved data cannot be pulled back automatically — back up first.', 'เลือกช่วงเวลา แล้วกด “ดูตัวอย่างก่อนย้าย”': 'Choose a period, then press “Preview before moving”',
+        'ระบบจะแสดงว่าจะย้ายอะไรบ้าง โดยยังไม่เปลี่ยนแปลงข้อมูลจริง': 'The system shows what will move without changing real data yet.',
+        // ---------- จัดการผู้ใช้ ----------
+        '👥 จัดการผู้ใช้': '👥 Manage users', '＋ เพิ่มผู้ใช้': '＋ Add user', 'ผู้ใช้ใหม่': 'New user', 'เพิ่มผู้ใช้ใหม่': 'Add a new user', 'เปิดใช้งานแล้ว': 'Active', 'ชื่อ-สกุลจริง': 'Full name', 'ลิงก์รูปโปรไฟล์ (ถ้ามี)': 'Profile picture link (optional)',
+        '⚡ ชุดสิทธิ์สำเร็จรูป': '⚡ Permission presets', 'พนักงานคลัง': 'Warehouse staff', 'หัวหน้าไลน์ LG': 'LG line leader', 'พนักงาน LG': 'LG staff', 'ล้างทั้งหมด': 'Clear all', 'เปิดทั้งหมวด': 'Enable group',
+        'รับสินค้าเข้า': 'Receive goods', 'บันทึกรับเข้าสต็อก': 'Record stock in', 'จ่ายสินค้าออก': 'Issue goods', 'บันทึกจ่ายออก / ขาย': 'Record issue / sale', 'ดูประวัติ': 'View history', 'ดูประวัติรับ-จ่ายทั้งหมด': 'View all in/out history',
+        'ทำรายการนับสต็อก': 'Do stock counts', 'เปลี่ยนรหัสสินค้า': 'Convert product code', 'Convert รหัสสินค้าในสต็อก': 'Convert product codes in stock', 'ยกเลิกรายการในประวัติ': 'Cancel history entries',
+        'กดยกเลิก (ย้อนกลับ) รายการรับ/จ่ายในหน้า "ประวัติการทำรายการ"': 'Cancel (reverse) in/out entries on the History page', 'จัดส่ง & แพ็คกิ้ง': 'Delivery & packing', 'จัดการแผนจัดส่ง': 'Manage delivery plan', 'สร้าง / แก้ไขแผนการจัดส่ง': 'Create / edit delivery plans',
+        'จัดการ Rack (แพ็คกิ้ง)': 'Manage racks (packing)', 'ระบบแพ็คกิ้งและ Rack': 'Packing and rack system', 'ปลดล็อกล็อตค้าง (Q)': 'Unlock held lots (Q)', 'ตรวจสอบ / ปลดล็อกล็อตค้าง': 'Review / unlock held lots',
+        'จัดการคำขอจองรถ': 'Manage truck bookings', 'กดอนุมัติ / ปฏิเสธ / แก้ไขเวลา / ยกเลิก คำขอจองรถในหน้า Delivery plan': 'Approve / reject / reschedule / cancel truck bookings on Delivery plan', 'งาน LG': 'LG work',
+        'เช็คแท็กค้างสแกน': 'Check unscanned tags', 'เช็คแท็ก LG ที่ยังไม่สแกน': 'Check LG tags not yet scanned', 'รับแท็กที่ LG': 'Receive tags at LG', 'ยิงรับแท็กที่หน้างาน LG': 'Scan tags in at LG', 'รับแท็กย้อนหลัง': 'Back-date tag receipt',
+        'บันทึกรับย้อนหลังพร้อมเหตุผล': 'Record back-dated receipts with a reason', 'คืนแท็ก': 'Return tags', 'ยกเลิกการยิงออกเมื่อของถูกคืน': 'Cancel a scan-out when goods come back', 'ปริ้นแท็ก LG': 'Print LG tags', 'ปริ้นแท็กจากแพลน': 'Print tags from the plan',
+        'อัปโหลดแพลน LG': 'Upload LG plan', 'อัปโหลดไฟล์แพลน / เทมเพลต': 'Upload plan file / template', 'เพิ่มแพลน LG ด้วยมือ': 'Add LG plan manually', 'คีย์แพลนเองทีละรายการ': 'Key in plan lines one by one', 'ปริ้นแพลน LG': 'Print LG plan', 'ปริ้นใบแพลนของวัน': "Print the day's plan sheet",
+        'แก้ไขยอด / ยกเลิกแพลน LG': 'Edit qty / cancel LG plan', 'แก้จำนวนสั่งผลิต และยกเลิกรายการในแพลน': 'Change order qty and cancel plan lines', 'แก้เลขที่ใบส่งของ': 'Edit delivery note no.', 'แก้เลขที่ใบส่งของของแท็กที่ยิงออกไปแล้ว': 'Edit the delivery note no. of tags already scanned out',
+        'ดูหน้า Assy': 'View Assy page', 'เห็นแท็บ Assy และดูยอดประกอบเทียบแพลน': 'See the Assy tab and output vs plan', 'คีย์ยอดประกอบ (Assy)': 'Key in assembly (Assy)', 'คีย์ยอดประกอบงาน LG ที่แท็บ Assy': 'Key in LG assembly output on the Assy tab',
+        'แก้ยอดประกอบ (Assy)': 'Edit assembly (Assy)', 'แก้ / ยกเลิกยอดที่ Assy คีย์ไปแล้ว': 'Edit / cancel Assy entries', 'ข้อมูลหลัก & แผน': 'Master data & plans', 'จัดการสินค้า': 'Manage products', 'เพิ่ม / แก้ไข / ลบข้อมูลสินค้า': 'Add / edit / delete products',
+        'อัปโหลด Forecast': 'Upload Forecast', 'นำเข้าข้อมูลพยากรณ์': 'Import forecast data', 'ผู้ดูแลระบบ': 'Administration', 'จัดการผู้ใช้': 'Manage users', 'เพิ่ม / แก้ไข / ลบผู้ใช้และสิทธิ์': 'Add / edit / delete users and permissions',
+        'จัดการประกาศ': 'Manage announcements', 'ประกาศข่าวในระบบ': 'Post announcements', 'ดูรายการแจ้งปัญหา': 'View problem reports', 'รับเรื่องแจ้งปัญหาการใช้งาน': 'Handle problem reports', 'ย้ายล็อตที่ปิดจบแล้วไปเก็บใน Archive': 'Move closed lots to the archive',
+        '🔍 ค้นหาชื่อ / username': '🔍 Search name / username', 'แสดง/ซ่อนรหัสผ่าน': 'Show/hide password', 'เช่น คนสวย': 'e.g. Somchai',
+        // ---------- คำทั่วไป (ใช้แทนทั้งคำ เมื่ออยู่โดดๆ หรือคั่นด้วยช่องว่าง/เครื่องหมาย) ----------
+        'รายการ': 'items', 'ชิ้น': 'pcs', 'วัน': 'days', 'รวม': 'Total', 'สถานะ': 'Status', 'ลูกค้า': 'Customer', 'จำนวน': 'Qty', 'มูลค่า': 'Value', 'สัดส่วน': 'Share', 'ทั้งหมด': 'All', 'รหัส': 'Code',
+        'วันนี้': 'Today', 'สิทธิ์': 'Permissions', 'คลังสินค้า': 'Warehouse', 'จัดส่ง': 'Delivery', 'นับสต็อก': 'Stock count', 'ปี': 'year', 'บันทึก': 'Save', 'ยกเลิก': 'Cancel', 'ปิด': 'Close', 'ตกลง': 'OK', 'ค้นหา': 'Search',
+        'ลบ': 'Delete', 'แก้ไข': 'Edit', 'เพิ่ม': 'Add', 'ยืนยัน': 'Confirm', 'ดาวน์โหลด': 'Download', 'กำลังโหลด...': 'Loading...', 'กำลังโหลด…': 'Loading…', 'ไม่พบข้อมูล': 'No data found', 'หน้าแรก': 'Home',
+        'ภาพรวม': 'Overview', 'ดูสต็อกคงเหลือ': 'View stock balance', 'เห็นเมนูสต็อกคงเหลือ ยอดแต่ละสินค้าและล็อต': 'See the stock menu with product and lot balances', 'ดูแดชบอร์ดงานขาย': 'View sales dashboard',
+        'เห็นยอดขาย มูลค่าสต็อก และยอดแยกลูกค้า': 'See sales, stock value and sales by customer', 'เตือนความจำ': 'Reminders', 'ดูและเพิ่มรายการเตือนความจำ': 'View and add reminders', 'ออกแท็ก BROSE / HANON': 'Issue BROSE / HANON tags',
+        'ออกแท็ก รีปริ้น และออกใบแทนแท็กหาย (ไม่ต้องมีสิทธิ์จัดการแผนจัดส่ง)': 'Issue, reprint and replace lost tags (no delivery-plan permission needed)', 'งานรอตรวจสอบ': 'Awaiting review'
+    };
+    const MON = { 'มกราคม': 'January', 'กุมภาพันธ์': 'February', 'มีนาคม': 'March', 'เมษายน': 'April', 'พฤษภาคม': 'May', 'มิถุนายน': 'June', 'กรกฎาคม': 'July', 'สิงหาคม': 'August', 'กันยายน': 'September', 'ตุลาคม': 'October', 'พฤศจิกายน': 'November', 'ธันวาคม': 'December',
+        'ม.ค.': 'Jan', 'ก.พ.': 'Feb', 'มี.ค.': 'Mar', 'เม.ย.': 'Apr', 'พ.ค.': 'May', 'มิ.ย.': 'Jun', 'ก.ค.': 'Jul', 'ส.ค.': 'Aug', 'ก.ย.': 'Sep', 'ต.ค.': 'Oct', 'พ.ย.': 'Nov', 'ธ.ค.': 'Dec' };
+    const DAY = { 'อาทิตย์': 'Sunday', 'จันทร์': 'Monday', 'อังคาร': 'Tuesday', 'พุธ': 'Wednesday', 'พฤหัสบดี': 'Thursday', 'ศุกร์': 'Friday', 'เสาร์': 'Saturday' };
+    // ประโยคที่มีตัวเลข/ค่าแทรก
+    const PAT = [
+        [/^ข้อมูลวันที่ (.+) · last updated (\d{1,2}:\d{2})$/, 'Data for $1 · last updated $2'],
+        [/^([\d.,]+)% ของยอดขายรวม$/, '$1% of total sales'],
+        [/^(\d+) ผู้ใช้ · เลือกคนทางซ้ายเพื่อแก้ไขสิทธิ์$/, '$1 users · pick someone on the left to edit permissions'],
+        [/^(\d+) \/ (\d+) สิทธิ์$/, '$1 / $2 permissions'],
+        [/^สิทธิ์: (.+)$/, 'Role: $1'],
+        [/^นับจากวันที่ล่าสุดที่ล็อตนั้นมีรายการเข้า-ออก \(ย้อนหลังถึง (.+)\)$/, "Counted from each lot's last movement (data back to $1)"]
+    ];
+    const TH = /[ก-ฺเ-๛]/;   // อักษรไทย (ไม่นับ ฿)
+    const reEsc = function (s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
+    const MONRE = new RegExp('(\\d{1,2})\\s+(' + Object.keys(MON).sort(function (a, b) { return b.length - a.length; }).map(reEsc).join('|') + ')(?:\\s+(\\d{4}))?', 'g');
+    const DAYRE = new RegExp('(?:วัน)?(' + Object.keys(DAY).map(reEsc).join('|') + ')(?:ที่)?(?=\\s|$)', 'g');
+    const KEYS = Object.keys(D).sort(function (a, b) { return b.length - a.length; });
+    const FRAG = new RegExp('(?<![\\u0E01-\\u0E5B])(' + KEYS.map(reEsc).join('|') + ')(?![\\u0E01-\\u0E5B])', 'g');
+    const cache = new Map();
+    function tr(raw) {
+        const lead = raw.match(/^\s*/)[0], tail = raw.match(/\s*$/)[0], s = raw.trim().replace(/\s+/g, ' ');
+        if (!s || !TH.test(s)) return null;
+        if (cache.has(s)) { const c = cache.get(s); return c == null ? null : lead + c + tail; }
+        let out = D[s];
+        if (out == null) {
+            out = s.replace(MONRE, function (_, d, m, y) { return d + ' ' + MON[m] + (y ? ' ' + (+y > 2400 ? +y - 543 : +y) : ''); })
+                .replace(DAYRE, function (_, d) { return DAY[d] + ','; }).replace(/,\s*,/g, ',').replace(/,(\s*)$/, '$1');
+            if (D[out] != null) out = D[out];
+            PAT.forEach(function (p) { out = out.replace(p[0], p[1]); });
+            out = out.replace(FRAG, function (k) { return D[k]; });
+            PAT.forEach(function (p) { out = out.replace(p[0], p[1]); });
+        }
+        if (out === s || TH.test(out)) out = null;   // แปลได้ไม่ครบทั้งประโยค → ไม่แตะ (กันข้อความครึ่งไทยครึ่งอังกฤษ)
+        if (cache.size > 5000) cache.clear();
+        cache.set(s, out);
+        return out == null ? null : lead + out + tail;
+    }
+    window.__i18nTr = function (s) { const r = tr(String(s)); return r == null ? String(s) : r; };
+
+    // ---------- แปลบนหน้าจอ / คืนข้อความเดิม ----------
+    const isEn = function () { try { return sessionStorage.getItem('currentLanguage') === 'en'; } catch (e) { return false; } };
+    const ATTRS = ['placeholder', 'title', 'aria-label'];
+    const SKIP = /^(SCRIPT|STYLE|TEXTAREA|CODE|PRE|NOSCRIPT)$/;
+    let on = false, touched = [], mo = null, queue = new Set(), raf = 0;
+    function skipEl(el) { return !el || SKIP.test(el.tagName) || el.isContentEditable || !!el.closest('[data-no-i18n],.no-i18n'); }
+    function doText(n) {
+        const v = n.nodeValue; if (!v || !TH.test(v)) return;
+        if (n.__i18nT === v) return;
+        if (skipEl(n.parentElement)) return;
+        const t = tr(v); if (t == null || t === v) return;
+        n.__i18nO = v; n.__i18nT = t; n.nodeValue = t; touched.push(n);
+    }
+    function doAttrs(el) {
+        for (let i = 0; i < ATTRS.length; i++) {
+            const a = ATTRS[i], v = el.getAttribute(a); if (!v || !TH.test(v)) continue;
+            const m = el.__i18nA || (el.__i18nA = {}); if (m[a] && m[a].t === v) continue;
+            const t = tr(v); if (t == null || t === v) continue;
+            m[a] = { o: v, t: t }; el.setAttribute(a, t); touched.push(el);
+        }
+    }
+    function walk(root) {
+        if (!root) return;
+        if (root.nodeType === 3) { doText(root); return; }
+        if (root.nodeType !== 1 || skipEl(root)) return;
+        doAttrs(root);
+        const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, { acceptNode: function (n) { return n.nodeType === 1 && skipEl(n) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; } });
+        let n; while ((n = w.nextNode())) { if (n.nodeType === 3) doText(n); else if (n.hasAttribute('placeholder') || n.hasAttribute('title') || n.hasAttribute('aria-label')) doAttrs(n); }
+    }
+    function flush() { raf = 0; if (!on) { queue.clear(); return; } const q = Array.from(queue); queue.clear(); q.forEach(function (n) { if (n.isConnected) walk(n); }); if (touched.length > 20000) touched = touched.filter(function (x) { return x.isConnected; }); }
+    function enable() {
+        if (on) return; on = true;
+        setTimeout(function () { if (on) walk(document.body); }, 400);
+        mo = new MutationObserver(function (ms) {
+            for (let i = 0; i < ms.length; i++) {
+                const m = ms[i];
+                if (m.type === 'characterData') queue.add(m.target);
+                else if (m.type === 'attributes') queue.add(m.target);
+                else m.addedNodes.forEach(function (n) { queue.add(n); });
+            }
+            if (!raf) raf = setTimeout(flush, 350);   // รอให้ตัวแปลเฉพาะหน้า (FC/PK/SC-I18N ฯลฯ) ทำงานก่อน
+        });
+        mo.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+    }
+    function disable() {
+        if (!on) return; on = false; if (mo) mo.disconnect(); mo = null; queue.clear();
+        touched.forEach(function (n) {
+            if (n.nodeType === 3) { if (n.__i18nT === n.nodeValue) n.nodeValue = n.__i18nO; n.__i18nT = null; }
+            else if (n.__i18nA) { Object.keys(n.__i18nA).forEach(function (a) { const r = n.__i18nA[a]; if (n.getAttribute(a) === r.t) n.setAttribute(a, r.o); }); n.__i18nA = null; }
+        });
+        touched = [];
+    }
+    function sync() { if (isEn()) enable(); else disable(); }
+    window.__i18nSync = sync;
+
+    // ---------- ปุ่มเลือกภาษาบนหน้าล็อกอิน ----------
+    const css = document.createElement('style'); css.id = 'i18nLoginCss';
+    css.textContent = ''
+        + '#login-page .atx-manual{display:flex!important;align-items:center;gap:10px}'
+        + '#login-page .lgl{position:relative;display:inline-flex;align-items:center;height:42px;padding:4px;border-radius:999px;background:#fff;box-shadow:0 6px 18px rgba(15,23,42,.14);font-family:Prompt,Mitr,sans-serif}'
+        + '#login-page .lgl-ic{width:34px;height:34px;display:grid;place-items:center;color:#c8102e;font-size:17px}'
+        + '#login-page .lgl-ind{position:absolute;top:4px;bottom:4px;left:42px;width:74px;border-radius:999px;background:linear-gradient(135deg,#c8102e,#ef4565);box-shadow:0 6px 14px -4px rgba(200,16,46,.55);transition:transform .35s cubic-bezier(.16,1,.3,1)}'
+        + '#login-page .lgl[data-l="en"] .lgl-ind{transform:translateX(74px)}'
+        + '#login-page .lgl button{position:relative;z-index:1;width:74px;height:34px;border:0;background:none;border-radius:999px;font-weight:700;font-size:13.5px;color:#475569;cursor:pointer;transition:color .25s;line-height:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}'
+        + '#login-page .lgl button small{font-size:9px;font-weight:600;opacity:.7;letter-spacing:.3px}'
+        + '#login-page .lgl button[aria-pressed="true"]{color:#fff}'
+        + '#login-page .lgl button:focus-visible{outline:2px solid #c8102e;outline-offset:2px}'
+        + '#login-page .lgl-tip{position:absolute;top:calc(100% + 8px);right:0;white-space:nowrap;background:#0f172a;color:#fff;font-size:12px;padding:6px 10px;border-radius:9px;opacity:0;transform:translateY(-4px);transition:.2s;pointer-events:none}'
+        + '#login-page .lgl.flash .lgl-tip{opacity:1;transform:none}'
+        + '#login-page.lgn-en .atx-desc{max-width:600px;font-size:16px}';   // คำอังกฤษยาวกว่า → ขยายความกว้างให้เหลือ 2 บรรทัด ไม่ดันชนปุ่มรถ
+    document.head.appendChild(css);
+    function setLang(l) {
+        try { sessionStorage.setItem('currentLanguage', l); } catch (e) { }
+        try { if (typeof window.setLanguage === 'function') window.setLanguage(l); } catch (e) { console.warn('I18N setLanguage', e); }
+        const lp = document.getElementById('login-page'); if (lp) lp.classList.toggle('lgn-en', l === 'en');
+        sync(); paint(true);
+    }
+    function paint(flash) {
+        const box = document.querySelector('#login-page .lgl'); if (!box) return;
+        const l = isEn() ? 'en' : 'th'; box.setAttribute('data-l', l);
+        box.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-l') === l)); });
+        const tip = box.querySelector('.lgl-tip'); tip.textContent = l === 'en' ? 'Language: English' : 'ภาษา: ไทย';
+        if (flash) { box.classList.add('flash'); clearTimeout(box.__t); box.__t = setTimeout(function () { box.classList.remove('flash'); }, 1400); }
+    }
+    function build() {
+        const man = document.querySelector('#login-page .atx-manual'); if (!man) return false;
+        if (man.querySelector('.lgl')) return true;
+        const box = document.createElement('div'); box.className = 'lgl'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Language / ภาษา'); box.setAttribute('data-no-i18n', '');
+        box.innerHTML = '<span class="lgl-ic"><i class="bi bi-globe2"></i></span><span class="lgl-ind"></span>'
+            + '<button type="button" data-l="th">ไทย<small>TH</small></button><button type="button" data-l="en">English<small>EN</small></button><span class="lgl-tip"></span>';
+        man.insertBefore(box, man.firstChild);
+        box.addEventListener('click', function (e) { const b = e.target.closest('button[data-l]'); if (b && b.getAttribute('data-l') !== (isEn() ? 'en' : 'th')) setLang(b.getAttribute('data-l')); });
+        paint(false);
+        return true;
+    }
+    // ภาษาเปลี่ยนจากที่ไหนก็ตาม (ปุ่มบนหัวเว็บ / ปุ่มหน้าล็อกอิน) → แปลตาม
+    if (typeof window.setLanguage === 'function') {
+        const _sl = window.setLanguage;
+        window.setLanguage = function () { const r = _sl.apply(this, arguments); setTimeout(function () { sync(); paint(false); }, 120); return r; };
+    }
+    let last = null;
+    function tick() { build(); const e = isEn(); if (e !== last) { last = e; sync(); paint(false); } }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tick); else tick();
+    setInterval(function () { try { tick(); } catch (e) { } }, 1000);
+})();
+// ===== จบ I18N-AUTO =====
+// ===== PERM-MORE: สิทธิ์ใหม่ — ดูสต็อกคงเหลือ / ดูแดชบอร์ดงานขาย / เตือนความจำ (ยังไม่เคยตั้ง = เปิด) + ออกแท็ก BROSE/HANON (printTags) =====
+//   ซ่อนเมนูที่ไม่มีสิทธิ์ (แถบแท็บ / หน้าแรก / ปุ่ม + จะไม่แสดงเมนูที่ซ่อนเอง) · คนที่มีแค่สิทธิ์ออกแท็ก (ไม่มีสิทธิ์แผนจัดส่ง) ได้ปุ่ม "ออกแท็กลูกค้า" ในเมนูซ้าย
+(function () {
+    if (window.__permMore) return; window.__permMore = true;
+    const isT = function (v) { return v === true || String(v).toUpperCase() === 'TRUE'; };
+    const unset = function (v) { return v === undefined || v === null || v === ''; };
+    const me = function () { try { return (typeof currentUser !== 'undefined' && currentUser) || null; } catch (e) { return null; } };
+    const isEn = function () { try { return sessionStorage.getItem('currentLanguage') === 'en'; } catch (e) { return false; } };
+    const L = function (th, en) { return isEn() ? en : th; };
+    const NAV = { canViewStock: ['pills-stock-tab', 'pills-stock'], canViewDashboard: ['pills-dashboard-tab', 'pills-dashboard'], canUseReminder: ['nav-reminder-item', 'pills-reminder'] };
+    function allow(k) {
+        const u = me(); if (!u) return false;
+        if (u.username === 'admin') return true;
+        if (k === 'printTags') return u.role === 'admin' || isT(u.canManageDeliveryPlan) || isT(u.printTags);
+        return unset(u[k]) || isT(u[k]);   // ยังไม่เคยตั้ง = เปิด
+    }
+    window.__permAllow = allow;
+    const shown = function (el) { if (!el || !el.isConnected) return false; for (let e = el; e && e.id !== 'pills-tab' && e !== document.body; e = e.parentElement) { if (getComputedStyle(e).display === 'none') return false; } return true; };
+
+    // ---------- ปุ่ม "ออกแท็กลูกค้า" (สำหรับคนที่ไม่เห็นหน้าแผนจัดส่ง) ----------
+    const MENU = [
+        { h: 'BROSE THAILAND', c: '#1d4ed8', items: [
+            ['openBroseTagDialog', 'bi-box-seam', 'แท็กชิ้นงาน', 'Part tag'], ['openBroseInvoiceDialog', 'bi-receipt', 'แท็ก Invoice', 'Invoice tag'],
+            ['__broseReprintLast', 'bi-printer', 'รีปริ้นชุดล่าสุด', 'Reprint last batch'], ['openBroseHistoryDialog', 'bi-arrow-repeat', 'แท็กหาย / ออกเลขใหม่', 'Lost tag / new number']] },
+        { h: 'HANON', c: '#0f766e', items: [
+            ['openHanonTagDialog', 'bi-qr-code', 'แท็กชิ้นงาน', 'Part tag'], ['__hanonReprintLast', 'bi-printer', 'รีปริ้นชุดล่าสุด', 'Reprint last batch'], ['openHanonHistoryDialog', 'bi-arrow-repeat', 'แท็กหาย / ออกเลขใหม่', 'Lost tag / new number']] }
+    ];
+    const css = document.createElement('style'); css.id = 'permMoreCss';
+    css.textContent = ''
+        + '#pills-tab .icon-nav-btn.pm-off{display:none!important}'
+        + '.pm-pop{position:fixed;z-index:3000;width:270px;background:#fff;border:1px solid #e5e9f2;border-radius:16px;box-shadow:0 20px 50px rgba(15,23,42,.25);padding:6px;animation:pmIn .18s ease-out}'
+        + '@keyframes pmIn{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}'
+        + '.pm-pop .pm-h{font-size:11px;font-weight:800;letter-spacing:.5px;padding:8px 10px 4px}'
+        + '.pm-pop button{display:flex;align-items:center;gap:10px;width:100%;height:40px;border:0;background:none;border-radius:10px;padding:0 10px;font-size:13.5px;font-weight:600;color:#1e293b;text-align:left;cursor:pointer}'
+        + '.pm-pop button:hover{background:#f1f5f9}' + '.pm-pop button i{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:#f1f5f9;font-size:14px}'
+        + '.pm-pop hr{margin:4px 8px;border-color:#eef1f5}';
+    document.head.appendChild(css);
+    function closePop() { document.querySelectorAll('.pm-pop').forEach(function (p) { p.remove(); }); }
+    function openPop(btn) {
+        if (document.querySelector('.pm-pop')) { closePop(); return; }
+        const p = document.createElement('div'); p.className = 'pm-pop';
+        p.innerHTML = MENU.map(function (g) {
+            return '<div class="pm-h" style="color:' + g.c + '">' + g.h + '</div>' + g.items.map(function (it) { return '<button type="button" data-fn="' + it[0] + '"><i class="bi ' + it[1] + '" style="color:' + g.c + '"></i>' + L(it[2], it[3]) + '</button>'; }).join('');
+        }).join('<hr>');
+        document.body.appendChild(p);
+        const r = btn.getBoundingClientRect(), pr = p.getBoundingClientRect();
+        p.style.left = Math.min(r.right + 10, innerWidth - pr.width - 10) + 'px';
+        p.style.top = Math.max(10, Math.min(r.top, innerHeight - pr.height - 10)) + 'px';
+        p.addEventListener('click', function (e) {
+            const b = e.target.closest('button[data-fn]'); if (!b) return; closePop();
+            const fn = window[b.getAttribute('data-fn')];
+            if (typeof fn === 'function') fn(); else if (window.Swal) Swal.fire(L('ยังไม่พร้อมใช้งาน', 'Not available yet'), '', 'info');
+        });
+    }
+    document.addEventListener('mousedown', function (e) { if (!e.target.closest('.pm-pop,#nav-custtag-item')) closePop(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closePop(); });
+    function custTag() {
+        const dp = document.getElementById('nav-delivery-plan-item');
+        let b = document.getElementById('nav-custtag-item');
+        const want = allow('printTags') && !shown(dp);
+        if (!want) { if (b) b.style.display = 'none'; return; }
+        if (!b) {
+            b = document.createElement('button'); b.type = 'button'; b.className = 'icon-nav-btn'; b.id = 'nav-custtag-item';
+            b.innerHTML = '<span class="icon-nav-icon"><i class="bi bi-qr-code" style="color:#60a5fa"></i></span><span class="icon-nav-label"></span>';
+            b.addEventListener('click', function (e) { e.preventDefault(); openPop(b); });
+            const anchor = dp || document.querySelector('#pills-tab .nav-group:last-child > :last-child');
+            if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(b, anchor.nextSibling); else return;
+        }
+        b.style.display = '';
+        const lb = b.querySelector('.icon-nav-label'), t = L('ออกแท็กลูกค้า', 'Customer tags'); if (lb && lb.textContent !== t) lb.textContent = t;
+    }
+    function apply() {
+        const u = me(); if (!u) return;
+        Object.keys(NAV).forEach(function (k) {
+            const b = document.getElementById(NAV[k][0]); if (!b) return;
+            if (!allow(k)) {
+                b.classList.add('pm-off');   // ใช้คลาส (display:none !important) กันโค้ดเมนูเดิมตั้ง style.display กลับมาโชว์
+                const pane = document.getElementById(NAV[k][1]);
+                if (pane && pane.classList.contains('active')) { const h = document.getElementById('pills-home-tab'); if (h) h.click(); }
+            } else b.classList.remove('pm-off');
+        });
+        custTag();
+    }
+    setInterval(function () { try { apply(); } catch (e) { } }, 800);
+})();
+// ===== จบ PERM-MORE =====
 // ===== LG-RETURN-CHECK: หลังคืนแท็ก → ซิงก์ชีตทันที + ตรวจว่าชีตลบแถวจริงหรือไม่ + เตือนถ้า Google Script ยังเป็นเวอร์ชันเก่า =====
 (function () {
     if (window.__tagIssSheet) return; window.__tagIssSheet = true;
@@ -59556,6 +59871,7 @@ window.pkFilter = window.pkFilter || 'all';
     LABEL.canReverseHistory = 'ยกเลิกรายการในประวัติ';   // REVERSE-PERM
     LABEL.canAssyView = 'ดูหน้า Assy'; LABEL.canAssyKey = 'คีย์ยอดประกอบ (Assy)'; LABEL.canAssyEdit = 'แก้ยอดประกอบ (Assy)';   // ASSY-KEYIN
     LABEL.canEditDeliveryNo = 'แก้เลขที่ใบส่งของ';   // LG-DELIVERY-NO
+    LABEL.canViewStock = 'ดูสต็อกคงเหลือ'; LABEL.canViewDashboard = 'ดูแดชบอร์ดงานขาย'; LABEL.canUseReminder = 'เตือนความจำ'; LABEL.printTags = 'ออกแท็ก BROSE / HANON';   // PERM-MORE
     const BASE_KEYS = ['canImport', 'canExport', 'canViewHistory', 'canCountStock', 'canManageProducts', 'canManageUsers', 'canManageAnnouncements', 'canManageDeliveryPlan', 'canConvertPart', 'canManageRack', 'canForecast', 'canManageLotHold', 'canManageSupport', 'canCheckLGTags'];
     let dlg = null, busy = false;
  
