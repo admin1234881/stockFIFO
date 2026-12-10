@@ -47519,6 +47519,300 @@ return (_acc && _d.get ? _d.get.call(window) : _plain).apply(this, arguments);
     tick(true);
 })();
 // ===== จบ DASH-3D =====
+// ===== LG-CLAY-3D: โหมด "3 มิติ" ของแดชบอร์ด LG Delivery Status แบบ Clay Bento (การ์ดนูนนุ่ม + โดนัท 3 มิติ + ถังแต่ละไลน์) — ใช้หน้าเดิมทั้งหมด แค่แต่งใหม่ ปุ่ม/ตัวกรอง/ป๊อปอัปยังทำงานเหมือนเดิม =====
+(function () {
+    if (window.__lgClay3d) return; window.__lgClay3d = true;
+    const TX = {
+        th: { hero: 'ภาพรวมวันนี้ (ชิ้น)', lines: 'ความคืบหน้าแต่ละไลน์', got: 'LG รับแล้ว', wait: 'ส่งแล้ว รอ LG รับ', notyet: 'ยังไม่ส่ง', plan: 'แพลนรวม', sent: 'ATECH ส่งแล้ว', line: 'ไลน์', pcs: 'ชิ้น', noLine: 'ยังไม่มีแพลนของวันที่เลือก' },
+        en: { hero: "Today's overview (pcs)", lines: 'Progress by line', got: 'Received by LG', wait: 'Shipped, awaiting LG', notyet: 'Not shipped', plan: 'Total plan', sent: 'ATECH shipped', line: 'Line', pcs: 'pcs', noLine: 'No plan for the selected date' }
+    };
+    const lang = () => { try { return ((typeof currentLanguage !== 'undefined' && currentLanguage) || sessionStorage.getItem('currentLanguage')) === 'en' ? 'en' : 'th'; } catch (e) { return 'th'; } };
+    const t = (k) => (TX[lang()] || TX.th)[k];
+    const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const fmt = (v) => (Math.round(v * 10) / 10).toLocaleString('en-US');
+    const nums = (s) => (String(s || '').replace(/,/g, '').match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
+    const is3d = () => { try { return localStorage.getItem('atech_dash3d_lg') === '3d'; } catch (e) { return false; } };
+
+    const V = '#view-dash-lg.d3-on.lgc';
+    const css = `
+${V}{background:#eef1f8!important;border-radius:28px;padding:18px 18px 24px}
+${V} .lgd-head h2{text-shadow:none!important;background:linear-gradient(90deg,#c8102e,#ff5f7e);-webkit-background-clip:text;background-clip:text;color:transparent!important}
+${V} .lgd-head h2 i{-webkit-text-fill-color:#c8102e}
+${V} .lgd-live,${V} #lgd-linebtn,${V} #lgd-date,${V} #lgr-track-btn{background:linear-gradient(145deg,#fff,#f1f4fb)!important;border:0!important;border-radius:14px!important;box-shadow:6px 6px 14px #d2d9e8,-6px -6px 14px #fff!important}
+${V} #lgd-btns{box-shadow:none!important;gap:8px}
+${V} #lgd-btns .btn{border-radius:14px!important;border:0!important}
+${V} #lgd-btns .btn-danger{background:linear-gradient(145deg,#ef3a57,#c8102e)!important;box-shadow:0 10px 18px -6px rgba(200,16,46,.6)!important}
+${V} #lgd-btns .btn-outline-danger{background:linear-gradient(145deg,#fff,#f1f4fb)!important;color:#c8102e;box-shadow:6px 6px 14px #d2d9e8,-6px -6px 14px #fff!important}
+${V} .lgd-card,${V} #lgrun-card,${V} .lgc-card{background:linear-gradient(145deg,#ffffff,#f1f4fb)!important;border:0!important;border-radius:26px!important;box-shadow:12px 12px 28px #d2d9e8,-10px -10px 24px #ffffff,inset 0 1px 0 #fff!important;transition:transform .25s ease,box-shadow .25s}
+${V} .lgd-card:hover,${V} .lgc-card:hover{transform:none}
+${V} .lgd-card h3,${V} .lgc-card h3{color:#334155!important}
+${V} .lgd-card h3 i,${V} .lgc-card h3 i{color:#3b5bff}
+${V} .lgd-kpis{gap:16px!important;margin-bottom:20px!important}
+${V} .lgd-k{--c:#3b82f6;background:linear-gradient(145deg,#ffffff,#f1f4fb)!important;color:#0f172a!important;border-radius:22px!important;box-shadow:10px 10px 22px #d2d9e8,-8px -8px 20px #fff!important;flex-direction:column;align-items:flex-start!important;gap:8px!important;padding:14px 14px 12px!important;transition:transform .25s ease,box-shadow .25s!important}
+${V} .lgd-k::after{display:none!important}
+${V} .lgd-k:hover{transform:perspective(900px) rotateX(4deg) rotateY(-4deg) translateY(-4px)!important;box-shadow:16px 20px 30px #cdd5e6,-8px -8px 20px #fff!important}
+${V} .lgd-k .ic{width:42px!important;height:42px!important;border-radius:15px!important;color:#fff;font-size:1.15rem!important;background:radial-gradient(circle at 30% 25%,color-mix(in srgb,var(--c),#fff 45%),var(--c) 62%)!important;box-shadow:0 8px 14px -4px color-mix(in srgb,var(--c),transparent 40%),inset 0 -4px 6px rgba(0,0,0,.15),inset 0 3px 4px rgba(255,255,255,.5)!important}
+${V} .lgd-k .l{color:#64748b;opacity:1!important}
+${V} .lgd-k .n{color:#0f172a;font-size:1.9rem!important}
+${V} .lgd-k .s{color:#94a3b8;opacity:1!important}
+${V} .lgd-k.k1{--c:#3b82f6}${V} .lgd-k.k2{--c:#22c55e}${V} .lgd-k[data-lgr="recv"]{--c:#14b8a6}
+${V} .lgd-k.lgr-kt{--c:#6366f1}${V} .lgd-k.lgr-kt.stuck{--c:#ef4444}${V} .lgd-k.k3{--c:#f59e0b}${V} .lgd-k.k4{--c:#94a3b8}${V} .lgd-k.k5{--c:#ef4444}
+${V} .lgd-k.k5 .n{color:#dc2626}
+${V} #lgd-ring>.lgd-ring{display:none!important}
+${V} #lgd-ring .lgd-lines{margin-top:0}
+${V} .lgd-bar{height:12px!important;border-radius:12px!important;background:#e3e9f5!important;box-shadow:inset 3px 3px 6px #cfd7e6,inset -3px -3px 6px #fff!important}
+${V} .lgd-bar>i{box-shadow:inset 0 -3px 0 rgba(0,0,0,.14),inset 0 3px 0 rgba(255,255,255,.35)!important;background-image:none!important}
+${V} .lgd-fc,${V} .lgr-tab{border:0!important;border-radius:14px!important;background:#eef1f8!important;color:#475569!important;box-shadow:inset 3px 3px 6px #d2d9e8,inset -3px -3px 6px #fff!important;transform:none!important}
+${V} .lgd-fc.on{background:linear-gradient(145deg,#3b5bff,#2440d8)!important;color:#fff!important;box-shadow:0 8px 14px -6px rgba(59,91,255,.7)!important}
+${V} .lgr-tab.on{background:linear-gradient(145deg,#ef3a57,#c8102e)!important;color:#fff!important;box-shadow:0 8px 14px -6px rgba(200,16,46,.6)!important}
+${V} .lgd-q{border:0!important;border-radius:14px!important;background:#eef1f8;box-shadow:inset 3px 3px 6px #d2d9e8,inset -3px -3px 6px #fff}
+${V} table.lgd-t{border-collapse:separate!important;border-spacing:0 10px!important}
+${V} table.lgd-t thead th{background:#eef1f8!important;box-shadow:none!important;color:#64748b}
+${V} table.lgd-t tbody td{background:linear-gradient(145deg,#fff,#f5f7fc)!important;border:0!important;box-shadow:0 6px 12px -6px #c9d2e4!important}
+${V} table.lgd-t tbody tr.od td,${V} table.lgd-t tbody tr.lgr-stuck td{background:linear-gradient(145deg,#fff5f6,#ffe9ec)!important}
+${V} table.lgd-t tbody tr.od td:first-child,${V} table.lgd-t tbody tr.lgr-stuck td:first-child{box-shadow:inset 4px 0 0 #ef4444,0 6px 12px -6px #c9d2e4!important}
+${V} table.lgd-t tbody td:first-child{border-radius:16px 0 0 16px}
+${V} table.lgd-t tbody td:last-child{border-radius:0 16px 16px 0}
+${V} table.lgd-t tbody tr:hover td{background:#f3f6ff!important}
+${V} .lgd-st,${V} .lgd-mod,${V} .lgd-l2,${V} .lgd-chip{box-shadow:none!important;border-radius:9px!important}
+${V} .lgi-box{border-radius:18px!important}
+#lgc-hero{display:none}
+${V} #lgc-hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:18px;margin-bottom:20px}
+#lgc-hero h3{margin:0 0 6px;font-size:.95rem;font-weight:800;display:flex;align-items:center;gap:8px}
+#lgc-hero .lgc-card{padding:18px 20px}
+#lgc-hero .lgc-pie{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#lgc-hero .lgc-pie svg{flex:1 1 240px;max-width:340px}
+#lgc-hero .lgc-lgd{display:flex;flex-direction:column;gap:10px;font-size:.82rem;min-width:180px;flex:1}
+#lgc-hero .lgc-lgd>div{display:flex;align-items:center;gap:8px}
+#lgc-hero .lgc-lgd i{width:14px;height:14px;border-radius:5px;flex:none;box-shadow:0 3px 0 rgba(0,0,0,.15)}
+#lgc-hero .lgc-lgd b{margin-left:auto;font-variant-numeric:tabular-nums}
+#lgc-hero .lgc-lgd .tot{border-top:1px dashed #cbd5e1;padding-top:8px;color:#64748b}
+#lgc-hero .lgc-lgd .tot b{color:#0f172a}
+#lgc-hero .lgd-chips{margin-top:2px}
+#lgc-hero .lgc-tk{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;text-align:center;align-items:end}
+#lgc-hero .lgc-tk svg{width:100%;max-width:100px;height:auto;display:block;margin:0 auto}
+#lgc-hero .lgc-tk .nm{font-weight:800;font-size:.9rem}
+#lgc-hero .lgc-tk small{display:block;color:#64748b;font-size:.72rem;font-variant-numeric:tabular-nums}
+#lgc-hero .lgc-empty{color:#94a3b8;text-align:center;padding:30px 0;font-weight:700}
+@media (max-width:991px){${V} #lgc-hero{grid-template-columns:1fr}}
+`;
+    function injectCss() {
+        if (document.getElementById('lgc-style')) return;
+        const st = document.createElement('style'); st.id = 'lgc-style'; st.textContent = css; document.head.appendChild(st);
+    }
+
+    // ---------- โดนัท 3 มิติ ----------
+    const shade = (h, f) => { const v = parseInt(h.slice(1), 16), q = (x) => Math.max(0, Math.min(255, Math.round(x * f))); return 'rgb(' + q(v >> 16 & 255) + ',' + q(v >> 8 & 255) + ',' + q(v & 255) + ')'; };
+    function donut(parts, total, pct, label) {
+        const cx = 150, cy = 100, rx = 120, ry = 62, ir = .58, dep = 26;
+        const pt = (a, k) => [(cx + Math.cos(a) * rx * k).toFixed(2), (cy + Math.sin(a) * ry * k).toFixed(2)];
+        let a0 = -Math.PI / 2, top = '', side = '';
+        parts.forEach((p) => {
+            if (!(p.v > 0) || !(total > 0)) return;
+            let span = p.v / total * Math.PI * 2; if (span >= Math.PI * 2) span = Math.PI * 2 - 0.0005;
+            const a1 = a0 + span, lg = span > Math.PI ? 1 : 0;
+            const [x0, y0] = pt(a0, 1), [x1, y1] = pt(a1, 1), [i0, j0] = pt(a0, ir), [i1, j1] = pt(a1, ir);
+            top += `<path d="M${x0},${y0} A${rx},${ry} 0 ${lg} 1 ${x1},${y1} L${i1},${j1} A${(rx * ir).toFixed(2)},${(ry * ir).toFixed(2)} 0 ${lg} 0 ${i0},${j0}Z" fill="${p.c}" stroke="#fff" stroke-width="2"/>`;
+            const s0 = Math.max(a0, 0), s1 = Math.min(a1, Math.PI);
+            if (s1 > s0) {
+                const [u0, v0] = pt(s0, 1), [u1, v1] = pt(s1, 1);
+                side += `<path d="M${u0},${v0} A${rx},${ry} 0 0 1 ${u1},${v1} L${u1},${(+v1 + dep).toFixed(2)} A${rx},${ry} 0 0 0 ${u0},${(+v0 + dep).toFixed(2)}Z" fill="${shade(p.c, .78)}"/>`;
+            }
+            a0 = a1;
+        });
+        if (!top) top = `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#e2e8f0"/>`;
+        return `<svg viewBox="0 0 300 210" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="lgc-pg" cx=".35" cy=".3"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+<ellipse cx="${cx}" cy="${cy + dep + 22}" rx="128" ry="20" fill="rgba(30,41,59,.13)"/>${side}${top}
+<ellipse cx="${cx}" cy="${cy}" rx="${(rx * ir).toFixed(1)}" ry="${(ry * ir).toFixed(1)}" fill="#f4f6fb"/>
+<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="url(#lgc-pg)" pointer-events="none"/>
+<text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="28" font-weight="800" fill="#0f172a">${pct}%</text>
+<text x="${cx}" y="${cy + 21}" text-anchor="middle" font-size="10.5" font-weight="600" fill="#64748b">${esc(label == null ? t('sent') : label)}</text></svg>`;
+    }
+    // ---------- ถัง 3 มิติ ----------
+    function tank(p, col, id) {
+        const h = 100 * Math.max(0, Math.min(100, p)) / 100, y = 126 - h;
+        return `<svg viewBox="0 0 110 150" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="${id}" x1="0" x2="1"><stop offset="0" stop-color="${col}" stop-opacity=".75"/><stop offset=".45" stop-color="${col}"/><stop offset="1" stop-color="${col}" stop-opacity=".7"/></linearGradient><linearGradient id="${id}g" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".5" stop-color="#e2e8f0" stop-opacity=".5"/><stop offset="1" stop-color="#cbd5e1" stop-opacity=".9"/></linearGradient></defs>
+<ellipse cx="55" cy="138" rx="46" ry="9" fill="rgba(30,41,59,.15)"/>
+<path d="M15,22 v104 a40,11 0 0 0 80,0 v-104" fill="url(#${id}g)" stroke="#cbd5e1"/>
+${h > 0 ? `<path d="M15,${y} v${h} a40,11 0 0 0 80,0 v-${h}" fill="url(#${id})"/><ellipse cx="55" cy="${y}" rx="40" ry="11" fill="${col}" style="filter:brightness(1.25)"/>` : ''}
+<ellipse cx="55" cy="22" rx="40" ry="11" fill="rgba(255,255,255,.5)" stroke="#cbd5e1"/>
+<text x="55" y="84" text-anchor="middle" font-size="20" font-weight="800" fill="#0f172a" stroke="#fff" stroke-width="4" paint-order="stroke">${Math.round(p)}%</text></svg>`;
+    }
+    const TONE = (p) => p >= 90 ? '#22c55e' : p >= 50 ? '#3b82f6' : '#f59e0b';
+
+    // ---------- อ่านตัวเลขจากหน้าเดิม ----------
+    function read(view) {
+        const ringBox = view.querySelector('#lgd-ring');
+        if (!ringBox || ringBox.querySelector('.lgd-empty') || !ringBox.querySelector('.lgd-ring')) return null;
+        const r1 = ringBox.querySelector('.lgd-ring:not(.lgr-ring2)'), r2 = ringBox.querySelector('.lgr-ring2');
+        const S = r1 ? (nums(r1.querySelector('.lgd-big') && r1.querySelector('.lgd-big').textContent)[0] || 0) : 0;
+        const O = r1 ? (nums(r1.querySelector('.lgd-u') && r1.querySelector('.lgd-u').textContent)[0] || 0) : 0;
+        const G = r2 ? (nums(r2.querySelector('.lgd-big') && r2.querySelector('.lgd-big').textContent)[0] || 0) : 0;
+        const chips = r1 && r1.querySelector('.lgd-chips') ? r1.querySelector('.lgd-chips').outerHTML : '';
+        const lines = Array.from(ringBox.querySelectorAll('.lgd-ln')).map((ln) => {
+            const sp = ln.querySelectorAll('.t span'), nm = sp[0] ? sp[0].textContent.trim() : '';
+            const nn = nums(sp[1] && sp[1].textContent), bar = ln.querySelector('.lgd-bar i');
+            const p = bar ? (parseFloat(bar.style.width) || 0) : (nn[1] ? nn[0] / nn[1] * 100 : 0);
+            return { nm, s: nn[0] || 0, o: nn[1] || 0, p };
+        });
+        return { S, O, G, chips, lines };
+    }
+
+    let sig = '';
+    function build(force) {
+        const view = document.getElementById('view-dash-lg'); if (!view) return;
+        const on = is3d();
+        view.classList.toggle('lgc', on);
+        let hero = document.getElementById('lgc-hero');
+        if (!on) { return; }
+        const grid = view.querySelector(':scope > .lgd-grid'); if (!grid) return;
+        if (!hero) { hero = document.createElement('div'); hero.id = 'lgc-hero'; }
+        if (hero.nextSibling !== grid || hero.parentNode !== view) view.insertBefore(hero, grid);
+        const d = read(view);
+        const s = lang() + '|' + JSON.stringify(d);
+        if (!force && s === sig && hero.firstChild) return;
+        sig = s;
+        if (!d) { hero.innerHTML = `<div class="lgc-card" style="grid-column:1/-1"><div class="lgc-empty">${esc(t('noLine'))}</div></div>`; return; }
+        const O = Math.max(d.O, 0), S = Math.min(d.S, O || d.S), G = Math.min(d.G, S);
+        const parts = [{ l: t('got'), v: G, c: '#14b8a6' }, { l: t('wait'), v: Math.max(0, S - G), c: '#3b82f6' }, { l: t('notyet'), v: Math.max(0, O - S), c: '#cbd5e1' }];
+        const pct = O > 0 ? Math.round(S / O * 100) : 0;
+        hero.innerHTML =
+            `<div class="lgc-card"><h3><i class="bi bi-pie-chart-fill"></i>${esc(t('hero'))}</h3><div class="lgc-pie">${donut(parts, O, pct)}<div class="lgc-lgd">` +
+            parts.map((p) => `<div><i style="background:${p.c}"></i>${esc(p.l)}<b>${fmt(p.v)}</b></div>`).join('') +
+            `<div class="tot">${esc(t('plan'))}<b>${fmt(O)}</b></div>${d.chips}</div></div></div>` +
+            `<div class="lgc-card"><h3><i class="bi bi-diagram-3-fill"></i>${esc(t('lines'))}</h3><div class="lgc-tk">` +
+            (d.lines.length ? d.lines.map((L, i) => `<div>${tank(L.p, TONE(L.p), 'lgc-tk' + i)}<div class="nm">${esc(L.nm)}</div><small>${fmt(L.s)} / ${fmt(L.o)} ${esc(t('pcs'))}</small></div>`).join('') : `<div class="lgc-empty">-</div>`) +
+            `</div></div>`;
+    }
+
+    // ---------- รูปรายงาน (บันทึกภาพ / คัดลอกภาพ / PDF) แบบ Clay — ทำเฉพาะตอนเลือก 3 มิติ ----------
+    // ใช้ได้กับ html2canvas: เงานอกอย่างเดียว ไล่สีแบบเส้นตรง ไม่ใช้ color-mix / inset
+    function rgbOf(s) { const m = /rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.]+))?/.exec(s || ''); return m ? [+m[1], +m[2], +m[3], m[4] === undefined ? 1 : +m[4]] : null; }
+    const mix = (c, k) => 'rgb(' + [0, 1, 2].map((i) => Math.round(c[i] + (255 - c[i]) * k)).join(',') + ')';
+    const dkc = (c, f) => 'rgb(' + [0, 1, 2].map((i) => Math.max(0, Math.round(c[i] * f))).join(',') + ')';
+    const SH = '8px 8px 18px #d2d9e8, -6px -6px 14px #ffffff';
+    function clayReport(root) {
+        if (!root || root.getAttribute('data-lgclay')) return;
+        root.setAttribute('data-lgclay', '1'); root.setAttribute('data-d3', '1');   // data-d3 = กันสกิน 3 มิติแบบเก่าไม่ให้ทับซ้ำ
+        root.style.background = '#eef1f8';
+        if (root.parentNode && root.parentNode.style) root.parentNode.style.background = '#eef1f8';
+        // วงแหวน → โดนัท 3 มิติ
+        root.querySelectorAll('svg').forEach((svg) => {
+            const cs = Array.prototype.filter.call(svg.querySelectorAll('circle'), (c) => c.getAttribute('stroke-dasharray'));
+            if (cs.length !== 1) return;
+            const c = cs[0], C = parseFloat(c.getAttribute('stroke-dasharray')) || 0, off = parseFloat(c.getAttribute('stroke-dashoffset')) || 0;
+            if (!(C > 0)) return;
+            const p = Math.max(0, Math.min(100, Math.round((1 - off / C) * 100)));
+            const rc = rgbOf(c.getAttribute('stroke')); let col = c.getAttribute('stroke') || '#16a34a';
+            if (rc) col = '#' + rc.slice(0, 3).map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
+            if (!/^#[0-9a-f]{6}$/i.test(col)) col = '#16a34a';
+            const w = (parseFloat(svg.getAttribute('width')) || 130) * 1.5;
+            const holder = document.createElement('div');
+            holder.style.cssText = 'width:' + w + 'px;flex:none;';
+            holder.innerHTML = donut([{ v: p, c: col }, { v: 100 - p, c: '#dfe5ef' }], 100, p, '');
+            const ns = holder.firstChild; ns.setAttribute('width', String(w)); ns.setAttribute('height', String(Math.round(w * 210 / 300)));
+            svg.parentNode.replaceChild(holder, svg);
+        });
+        const all = Array.prototype.slice.call(root.querySelectorAll('div,span,th,table'));
+        all.forEach((el) => {
+            if (el.closest('svg')) return;
+            const cs = getComputedStyle(el), r = parseFloat(cs.borderTopLeftRadius) || 0, h = el.offsetHeight, bg = rgbOf(cs.backgroundColor);
+            if (el.tagName === 'TH') { el.style.background = '#e6ebf5'; el.style.borderBottom = '0'; return; }
+            if (el.tagName === 'TABLE') return;
+            if (el.closest('td')) {                                                     // ของในตาราง: ทำแค่หลอดความคืบหน้า
+                if (cs.overflow === 'hidden' && h <= 16 && el.children.length) bar(el);
+                return;
+            }
+            if (cs.overflow === 'hidden' && h <= 18 && r >= 3 && el.children.length) { bar(el); return; }   // หลอดความคืบหน้า
+            if (el.tagName === 'DIV' && r >= 8 && h >= 22 && el !== root) {
+                const solid = bg && bg[3] > .9, lum = bg ? bg[0] * .3 + bg[1] * .59 + bg[2] * .11 : 255, tint = bg ? Math.max(bg[0], bg[1], bg[2]) - Math.min(bg[0], bg[1], bg[2]) : 0;
+                if (solid && lum < 140) return;                                          // ป้ายสีเข้ม เช่น "ไลน์ L1" ปล่อยไว้
+                el.style.border = '0';
+                el.style.borderRadius = Math.max(r, 18) + 'px';
+                el.style.boxShadow = SH;
+                if (solid && (lum < 244 || tint > 9)) el.style.background = 'linear-gradient(145deg,' + mix(bg, .55) + ',' + 'rgb(' + bg.slice(0, 3).join(',') + '))';
+                else el.style.background = 'linear-gradient(145deg,#ffffff,#f3f6fc)';
+                return;
+            }
+            if (el.tagName === 'SPAN' && r >= 6 && h >= 14 && h <= 30 && bg && bg[3] > .9) el.style.borderRadius = '9px';
+        });
+        // หลอด: ราง + เงาเงา + เส้นล่างเข้ม
+        function bar(el) {
+            el.style.background = '#e3e9f5'; el.style.borderTop = '1px solid #cfd7e6'; el.style.borderRadius = '14px';
+            Array.prototype.forEach.call(el.children, (ch) => {
+                const c = rgbOf(getComputedStyle(ch).backgroundColor); if (!c || c[3] < .5) return;
+                ch.style.boxSizing = 'border-box'; ch.style.borderRadius = '14px';
+                ch.style.borderBottom = '3px solid ' + dkc(c, .75);
+                ch.style.backgroundImage = 'linear-gradient(180deg,rgba(255,255,255,.45) 0,rgba(255,255,255,0) 60%)';
+            });
+        }
+        // ตาราง → การ์ดนูน
+        root.querySelectorAll('table').forEach((tb) => {
+            if (tb.parentNode && tb.parentNode.getAttribute && tb.parentNode.getAttribute('data-lgclay-t')) return;
+            const w = document.createElement('div'); w.setAttribute('data-lgclay-t', '1');
+            w.style.cssText = 'background:linear-gradient(145deg,#ffffff,#f3f6fc);border-radius:22px;padding:10px 12px 8px;margin:4px 0 14px;box-shadow:' + SH + ';';
+            tb.parentNode.insertBefore(w, tb); w.appendChild(tb);
+            const ths = tb.querySelectorAll('thead th');
+            if (ths.length) { ths[0].style.borderRadius = '12px 0 0 12px'; ths[ths.length - 1].style.borderRadius = '0 12px 12px 0'; }
+        });
+    }
+    // จับตอนรายงานถูกวางลงหน้า (ทั้งรูปและ PDF) — ตัวนี้อยู่หลังแพตช์อื่นที่เติมข้อมูลรายงาน จึงแต่งหลังสุด
+    new MutationObserver((list) => {
+        if (!is3d()) return;
+        list.forEach((m) => m.addedNodes.forEach((node) => {
+            try { const rep = node && node.querySelector ? (node.id === 'lgd-report' ? node : node.querySelector('#lgd-report')) : null; if (rep) clayReport(rep); } catch (e) { console.warn('LG-CLAY-3D report', e); }
+        }));
+    }).observe(document.body, { childList: true });
+    // บันทึกภาพ / คัดลอกภาพ เรียก html2canvas ทันทีหลังวางรายงาน (เร็วกว่าตัวจับด้านบน) จึงครอบ html2canvas ให้แต่งก่อนถ่ายด้วย
+    (function () {
+        let real = window.html2canvas;
+        const wrap = function (el) {
+            try { if (is3d() && el && el.id === 'lgd-report') clayReport(el); } catch (e) { console.warn('LG-CLAY-3D skin', e); }
+            return real.apply(this, arguments);
+        };
+        try {
+            Object.defineProperty(window, 'html2canvas', {
+                configurable: true, enumerable: true,
+                get: function () { return typeof real === 'function' ? wrap : real; },
+                set: function (v) { real = v; }
+            });
+        } catch (e) { console.warn('LG-CLAY-3D: เชื่อม html2canvas ไม่ได้', e); }
+    })();
+    // PDF ใช้ html2pdf (มี html2canvas ในตัว) → แต่งตอนส่งรายงานเข้า .from()
+    function hookPdf() {
+        const H = window.html2pdf, W = H && H.Worker;
+        if (!W || !W.prototype || typeof W.prototype.from !== 'function' || W.prototype.from.__lgc) return;
+        const of = W.prototype.from;
+        const nf = function (src) {
+            try { if (is3d() && src && src.id === 'lgd-report') clayReport(src); } catch (e) { console.warn('LG-CLAY-3D pdf', e); }
+            return of.apply(this, arguments);
+        };
+        nf.__lgc = true; W.prototype.from = nf;
+    }
+
+    // ---------- ตัวคุม ----------
+    let mo = null, moEl = null, tm = null;
+    function tick(force) {
+        try { injectCss(); build(force); hookPdf(); } catch (e) { console.warn('LG-CLAY-3D', e); }
+        const view = document.getElementById('view-dash-lg');
+        if (view && view !== moEl) {
+            if (mo) mo.disconnect(); moEl = view;
+            mo = new MutationObserver((list) => {
+                if (list.every((m) => m.target.closest && m.target.closest('#lgc-hero'))) return;
+                clearTimeout(tm); tm = setTimeout(() => tick(false), 150);
+            });
+            mo.observe(view, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
+        }
+    }
+    document.addEventListener('click', (e) => { if (e.target && e.target.closest && e.target.closest('.d3bar[data-w="lg"] button')) setTimeout(() => tick(true), 30); }, true);
+    if (typeof window.setLanguage === 'function') {
+        const _sl = window.setLanguage;
+        window.setLanguage = function () { const r = _sl.apply(this, arguments); setTimeout(() => tick(true), 120); return r; };
+    }
+    setInterval(() => tick(false), 2000);
+    tick(true);
+})();
+// ===== จบ LG-CLAY-3D =====
 (function () {
     if (window.__dash3dDp2) return; window.__dash3dDp2 = true;
  
