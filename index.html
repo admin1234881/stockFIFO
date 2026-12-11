@@ -21098,6 +21098,7 @@ window.renderLGMatchTable = function() {
     function selDate() { var d = document.getElementById('lgd-date'); return (d && d.value) || todayStr(); }
     function me() { return (typeof currentUser !== 'undefined' && currentUser && currentUser.username) || ''; }
     function isAdmin() { return typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'admin'; }
+    function canLine() { var u = (typeof currentUser !== 'undefined') ? currentUser : null; if (!u) return false; if (u.username === 'admin' || String(u.role).toLowerCase() === 'admin') return true; var v = u.canLogLineStop; return v === true || String(v).toUpperCase() === 'TRUE'; }   // LINESTOP-PERM: สิทธิ์ บันทึก / จบ จอดไลน์
     function dmy(d) { var a = String(d).split('-'); return a.length === 3 ? a[2] + '/' + a[1] : d; }
     function hm4(t) { var a = String(t || '').split(':'); return a.length > 2 ? p2(a[0]) + ':' + a[1] + ':' + a[2] : (a.length > 1 ? p2(a[0]) + ':' + a[1] : t); }
     function durS(s) { s = Math.max(0, Math.round(s)); var h = Math.floor(s / 3600), mi = Math.floor(s % 3600 / 60), sc = s % 60, o = []; if (h) o.push(h + ' ' + T('hr')); if (mi) o.push(mi + ' ' + T('min')); if (sc || !o.length) o.push(sc + ' ' + T('sc')); return o.join(' '); }
@@ -21193,7 +21194,7 @@ window.renderLGMatchTable = function() {
         var rs = String(r.reasons || '').split('|').filter(Boolean).map(function (x) { return '<span class="lgi-tag">' + esc(dispR(x.trim())) + '</span>'; }).join('');
         var sx = secsOf(r), tm = r.endTime ? hm4(r.startTime) + ' – ' + hm4(r.endTime) + ' (' + durS(sx) + (sx >= 60 ? ' = ' + sx + ' ' + T('sc') : '') + ')' : hm4(r.startTime) + ' → … ' + durS(sx);
         var act = '';
-        if (!r.endTime) act += '<button class="lgi-b p s" data-a="end" data-id="' + esc(r.id) + '">' + T('endBtn') + '</button>';
+        if (!r.endTime && canLine()) act += '<button class="lgi-b p s" data-a="end" data-id="' + esc(r.id) + '">' + T('endBtn') + '</button>';
         if (isAdmin()) act += '<button class="lgi-ic" data-a="edit" data-id="' + esc(r.id) + '" title="Edit"><i class="bi bi-pencil-fill"></i></button><button class="lgi-ic" data-a="del" data-id="' + esc(r.id) + '" title="Delete"><i class="bi bi-trash3-fill"></i></button>';
         return '<div class="lgi-ev">' + (r.endTime ? '' : '<span class="lgi-live">● ' + T('ongoing') + '</span>') + '<span class="lgi-ln">' + T('line') + ' ' + esc(r.line) + '</span>' + rs
             + (withDate ? '<span class="lgi-tag" style="color:#b45309;border-color:#fde68a">' + dmy(r.date) + '</span>' : '')
@@ -21206,7 +21207,7 @@ window.renderLGMatchTable = function() {
         var mon = S.rows.filter(function (r) { return mOf(r.date) === mo && atech(r); });
         var sd = stats(day), sm = stats(mon);
         var ttl = T('title') + ' — ' + (isToday ? T('today') : d.split('-').reverse().join('/'));
-        var h = '<div class="lgi-h"><div class="lgi-t"><i class="bi bi-pause-circle-fill"></i> ' + ttl + '</div><div class="lgi-bt"><button class="lgi-b" data-a="add"><i class="bi bi-plus-lg"></i> ' + T('add') + '</button><button class="lgi-b" data-a="rep"><i class="bi bi-bar-chart-line-fill"></i> ' + T('rep') + '</button></div></div>';
+        var h = '<div class="lgi-h"><div class="lgi-t"><i class="bi bi-pause-circle-fill"></i> ' + ttl + '</div><div class="lgi-bt">' + (canLine() ? '<button class="lgi-b" data-a="add"><i class="bi bi-plus-lg"></i> ' + T('add') + '</button>' : '') + '<button class="lgi-b" data-a="rep"><i class="bi bi-bar-chart-line-fill"></i> ' + T('rep') + '</button></div></div>';
         var monTxt = sm.n ? fmt(T('month'), { n: sm.n, m: dur(sm.min) }) : T('mo0');
         if (!day.length && !carry.length) {
             h += '<div class="lgi-box ok"><div class="lgi-n">0</div><div class="lgi-tx"><b>' + (isToday ? T('none') : T('none')) + ' 🎉</b><small>' + T('noneSub') + ' · ' + monTxt + '</small></div></div>';
@@ -21246,6 +21247,7 @@ window.renderLGMatchTable = function() {
     function find(id) { for (var i = 0; i < S.rows.length; i++) if (S.rows[i].id === id) return S.rows[i]; return null; }
     function after() { drawStrip(); var o = document.getElementById('lgi-rp-ov'); if (o) drawReport(); }
     function act(a, id) {
+        if ((a === 'add' || a === 'end') && !canLine()) return;   // LINESTOP-PERM
         if (a === 'add') openForm(null); else if (a === 'rep') openReport();
         else if (a === 'end') openEnd(find(id)); else if (a === 'edit') openForm(find(id)); else if (a === 'del') delRow(find(id));
     }
@@ -21389,7 +21391,7 @@ window.renderLGMatchTable = function() {
         if (S.month !== RM) load(RM, true).then(drawReport); else load(RM, true).then(drawReport);
     }
     window.__lgIdleApi = { rows: function () { return S.rows; }, atech: atech, minsOf: minsOf, secsOf: secsOf, durS: durS, dispR: dispR, dur: dur, hm4: hm4, dmy: dmy, end: function (id) { openEnd(find(id)); } };
-    window.lgIdleOpen = function () { openForm(null); }; window.lgIdleReport = openReport;
+    window.lgIdleOpen = function () { if (canLine()) openForm(null); }; window.lgIdleReport = openReport;
 })();
 // ===== จบ LG-IDLE-V2 =====
 // ===== LG-PROGRESS-FAST-V1 (จบ) =====
@@ -45617,6 +45619,8 @@ return (_acc && _d.get ? _d.get.call(window) : _plain).apply(this, arguments);
     (CATS.find(c => c.items.some(it => it[0] === 'canManageDeliveryPlan')) || CATS[0]).items.push(['printTags', 'ออกแท็ก BROSE / HANON', 'ออกแท็ก รีปริ้น และออกใบแทนแท็กหาย (ไม่ต้องมีสิทธิ์จัดการแผนจัดส่ง)', 'qr-code']);
     EXTRA_KEYS.push('canViewStock', 'canViewDashboard', 'canUseReminder', 'printTags');
     PRESETS.forEach(p => { p.keys.push('canViewStock', 'canUseReminder'); });
+    (CATS.find(c => c.name === 'งาน LG') || CATS[CATS.length - 1]).items.push(['canLogLineStop', 'บันทึกจอดไลน์', 'เพิ่ม / จบการจอดไลน์ ในหน้า LG Delivery Status', 'pause-circle']); EXTRA_KEYS.push('canLogLineStop');   // LINESTOP-PERM
+    (PRESETS.find(p => p.name === 'หัวหน้าไลน์ LG') || { keys: [] }).keys.push('canLogLineStop');   // LINESTOP-PERM
     const PM_DEFAULT_ON = ['canViewStock', 'canViewDashboard', 'canUseReminder'];
     const LEGACY_KEYS = ['canLGPrintTags', 'canLGManualPlan', 'canLGPrintPlan'];
     const onOf = (u, k) => {
@@ -49872,7 +49876,7 @@ ${R}.cd .b.ic,${R}.cd .b.g,${R}.cd .b.x{background:#f1edff!important;box-shadow:
         'ลบ': 'Delete', 'แก้ไข': 'Edit', 'เพิ่ม': 'Add', 'ยืนยัน': 'Confirm', 'ดาวน์โหลด': 'Download', 'กำลังโหลด...': 'Loading...', 'กำลังโหลด…': 'Loading…', 'ไม่พบข้อมูล': 'No data found', 'หน้าแรก': 'Home',
         'ภาพรวม': 'Overview', 'ดูสต็อกคงเหลือ': 'View stock balance', 'เห็นเมนูสต็อกคงเหลือ ยอดแต่ละสินค้าและล็อต': 'See the stock menu with product and lot balances', 'ดูแดชบอร์ดงานขาย': 'View sales dashboard',
         'เห็นยอดขาย มูลค่าสต็อก และยอดแยกลูกค้า': 'See sales, stock value and sales by customer', 'เตือนความจำ': 'Reminders', 'ดูและเพิ่มรายการเตือนความจำ': 'View and add reminders', 'ออกแท็ก BROSE / HANON': 'Issue BROSE / HANON tags',
-        'ออกแท็ก รีปริ้น และออกใบแทนแท็กหาย (ไม่ต้องมีสิทธิ์จัดการแผนจัดส่ง)': 'Issue, reprint and replace lost tags (no delivery-plan permission needed)', 'งานรอตรวจสอบ': 'Awaiting review'
+        'ออกแท็ก รีปริ้น และออกใบแทนแท็กหาย (ไม่ต้องมีสิทธิ์จัดการแผนจัดส่ง)': 'Issue, reprint and replace lost tags (no delivery-plan permission needed)', 'บันทึกจอดไลน์': 'Log line stops', 'เพิ่ม / จบการจอดไลน์ ในหน้า LG Delivery Status': 'Add / end line stops on the LG Delivery Status page','งานรอตรวจสอบ': 'Awaiting review'
     };
     const MON = { 'มกราคม': 'January', 'กุมภาพันธ์': 'February', 'มีนาคม': 'March', 'เมษายน': 'April', 'พฤษภาคม': 'May', 'มิถุนายน': 'June', 'กรกฎาคม': 'July', 'สิงหาคม': 'August', 'กันยายน': 'September', 'ตุลาคม': 'October', 'พฤศจิกายน': 'November', 'ธันวาคม': 'December',
         'ม.ค.': 'Jan', 'ก.พ.': 'Feb', 'มี.ค.': 'Mar', 'เม.ย.': 'Apr', 'พ.ค.': 'May', 'มิ.ย.': 'Jun', 'ก.ค.': 'Jul', 'ส.ค.': 'Aug', 'ก.ย.': 'Sep', 'ต.ค.': 'Oct', 'พ.ย.': 'Nov', 'ธ.ค.': 'Dec' };
@@ -60166,6 +60170,7 @@ window.pkFilter = window.pkFilter || 'all';
     LABEL.canAssyView = 'ดูหน้า Assy'; LABEL.canAssyKey = 'คีย์ยอดประกอบ (Assy)'; LABEL.canAssyEdit = 'แก้ยอดประกอบ (Assy)';   // ASSY-KEYIN
     LABEL.canEditDeliveryNo = 'แก้เลขที่ใบส่งของ';   // LG-DELIVERY-NO
     LABEL.canViewStock = 'ดูสต็อกคงเหลือ'; LABEL.canViewDashboard = 'ดูแดชบอร์ดงานขาย'; LABEL.canUseReminder = 'เตือนความจำ'; LABEL.printTags = 'ออกแท็ก BROSE / HANON';   // PERM-MORE
+    LABEL.canLogLineStop = 'บันทึกจอดไลน์';   // LINESTOP-PERM
     const BASE_KEYS = ['canImport', 'canExport', 'canViewHistory', 'canCountStock', 'canManageProducts', 'canManageUsers', 'canManageAnnouncements', 'canManageDeliveryPlan', 'canConvertPart', 'canManageRack', 'canForecast', 'canManageLotHold', 'canManageSupport', 'canCheckLGTags'];
     let dlg = null, busy = false;
  
