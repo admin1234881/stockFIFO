@@ -36453,6 +36453,9 @@ renderLGTagPrintWindow = function(tags, printWin) {
     }
     const retryable = (err) => { const m = String((err && err.message) || err || ''); return LOCKMSG.test(m) || /too many|simultaneous/i.test(m); };
     const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+    // LG-SCAN-NODUP: แท็กที่เครื่องนี้เพิ่งบันทึก — กันการซิงค์ที่ดึงข้อมูลไว้ก่อนหน้า มาทับจนลืมว่าเพิ่งยิงไป (จำ 90 วินาที)
+    const recent = window.__lgRecentScans = [];
+    const newCid = () => 'scan-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
 
     processLGScanRaw = async function (raw, feedbackEl) {
         if (!raw || !raw.trim()) return;
@@ -36467,39 +36470,41 @@ renderLGTagPrintWindow = function(tags, printWin) {
         const docNo = String(parsed.docNumber || '').trim();
         const getDoc = (s) => { const p = parseLGBarcode(s); return p ? String(p.docNumber).trim() : ''; };
 
+        for (let i = recent.length - 1; i >= 0; i--) if (Date.now() - recent[i].at > 90000) recent.splice(i, 1);
+
         // แยกว่าแต่ละ WO ของแท็กนี้ "บันทึกสำเร็จแล้ว" หรือยัง (นับจากข้อมูลที่ยืนยันแล้วเท่านั้น)
         const doneLogs = {};
         if (docNo) {
-            db.lgScanLog.forEach(l => {
+            db.lgScanLog.concat(recent.map(x => x.row)).forEach(l => {
                 if (getDoc(l.rawBarcode) === docNo) { const k = String(l.WO).trim(); if (!doneLogs[k]) doneLogs[k] = l; }
             });
         }
         const todo = parsed.groups.filter(g => !doneLogs[String(g.WO).trim()]);
 
-        if (docNo && todo.length === 0) {
-            const dup = doneLogs[String(parsed.groups[0].WO).trim()];
+        const showDup = (dup) => {
             const when = dup && dup.scannedAt ? new Date(dup.scannedAt).toLocaleString('th-TH') : '-';
             const by = (dup && dup.scannedBy) || '-';
             if (feedbackEl) feedbackEl.innerHTML = `<div class="alert alert-danger mb-0"><i class="bi bi-slash-circle-fill me-1"></i><b>สแกนซ้ำ!</b> แท็ก ${docNo} ถูกสแกนไปแล้วเมื่อ ${when} โดย ${by} — ไม่ได้บันทึก</div>`;
             if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
             Swal.fire({ icon: 'error', title: 'สแกนซ้ำ! ไม่บันทึก', html: `แท็กใบนี้ <b>${docNo}</b><br>ถูกสแกนไปแล้วเมื่อ <b>${when}</b><br>โดย <b>${by}</b>`, confirmButtonText: 'รับทราบ', confirmButtonColor: '#d33' });
-            return;
-        }
+        };
+        if (docNo && todo.length === 0) { showDup(doneLogs[String(parsed.groups[0].WO).trim()]); return; }
 
         const resultLines = [];
         const failed = [];
+        const srvDups = [];   // แท็กที่เซิร์ฟเวอร์บอกว่ามีในชีตแล้ว (เช่น เครื่องอื่นยิงไปก่อน)
         for (const group of todo) {
             const key = docNo + '|' + String(group.WO).trim();
             if (docNo && inflight.has(key)) { resultLines.push(`⚠️ WO <b>${group.WO}</b> กำลังบันทึกอยู่ (ไม่ต้องสแกนซ้ำ)`); continue; }
             if (docNo) inflight.add(key);
 
             const matchInPlan = (db.lgPlan || []).find(p => String(p.WO).trim() === group.WO && String(p.partNo).trim() === parsed.partNo);
-            const body = { WO: group.WO, partNo: parsed.partNo, rackQty: group.qty, rawBarcode: raw, scannedBy: currentUser.username };
+            const body = { WO: group.WO, partNo: parsed.partNo, rackQty: group.qty, rawBarcode: raw, scannedBy: currentUser.username, clientId: newCid() };
 
-            let ok = false, lastErr = null;
+            let ok = false, lastErr = null, res = null;
             for (let attempt = 0; attempt < 3 && !ok; attempt++) {
                 try {
-                    await callAppsScript('submitLGScan', body);
+                    res = await callAppsScript('submitLGScan', body);
                     ok = true;
                 } catch (e) {
                     lastErr = e;
@@ -36516,8 +36521,17 @@ renderLGTagPrintWindow = function(tags, printWin) {
                 continue;
             }
 
+            if (res && res.duplicate) {   // เซิร์ฟเวอร์ไม่ได้บันทึกเพิ่ม เพราะมีแท็กนี้ในชีตแล้ว
+                srvDups.push({ id: res.id, WO: group.WO, partNo: parsed.partNo, rackQty: group.qty, rawBarcode: raw, scannedBy: res.firstBy || '', scannedAt: res.firstAt || '', deliveryNo: res.firstDn || '' });
+                resultLines.push(`🚫 WO <b>${group.WO}</b> ถูกสแกนไปแล้ว — ไม่บันทึกซ้ำ`);
+                continue;
+            }
+
             // บันทึกสำเร็จแล้วจึงนับเป็น "สแกนแล้ว"
-            db.lgScanLog.push({ WO: group.WO, partNo: parsed.partNo, rackQty: group.qty, rawBarcode: raw, scannedBy: currentUser.username, scannedAt: new Date().toISOString() });
+            const newRow = { WO: group.WO, partNo: parsed.partNo, rackQty: group.qty, rawBarcode: raw, scannedBy: currentUser.username, scannedAt: new Date().toISOString() };
+            if (res && res.id) newRow.id = res.id;
+            db.lgScanLog.push(newRow);
+            recent.push({ at: Date.now(), row: newRow });
 
             if (!matchInPlan) {
                 resultLines.push(`⚠️ ไม่พบ WO <b>${group.WO}</b> / ${parsed.partNo} ในแพลน (บันทึกไว้แล้ว)`);
@@ -36528,9 +36542,16 @@ renderLGTagPrintWindow = function(tags, printWin) {
             }
         }
 
+        // แถวที่เครื่องอื่นยิงไว้ก่อน: เติมเข้าหน้าจอหลังจบรอบนี้ (ไม่ให้ถูกนับเป็นแท็กใหม่ของใบส่งของปัจจุบัน)
+        if (srvDups.length) setTimeout(() => {
+            srvDups.forEach(d => { if (!d.id || !db.lgScanLog.some(l => String(l.id) === String(d.id))) db.lgScanLog.push(d); });
+            window.renderLGMatchTable();
+        }, 0);
+        if (srvDups.length && srvDups.length === resultLines.length) { showDup(srvDups[0]); return; }
+
         window.renderLGMatchTable();
 
-        const alertClass = failed.length ? 'alert-danger' : resultLines.some(m => m.startsWith('⚠️')) ? 'alert-warning' : 'alert-success';
+        const alertClass = (failed.length || srvDups.length) ? 'alert-danger' : resultLines.some(m => m.startsWith('⚠️')) ? 'alert-warning' : 'alert-success';
         if (feedbackEl) feedbackEl.innerHTML = `<div class="alert ${alertClass} mb-0">${resultLines.join('<br>')}${failed.length ? '<br><b>แท็กนี้ยังไม่ถูกนับ — สแกนใหม่ได้เลย</b>' : ''}</div>`;
         if (failed.length) {
             if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
@@ -40228,7 +40249,7 @@ renderLGTagPrintWindow = function(tags, printWin) {
             return {
                 id: id, doc: doc, WO: wo, part: part, qty: parseFloat(s.rackQty) || 0, by: s.scannedBy || '',
                 t: ms(s.scannedAt), recv: !!(doc && rs.has(doc + '|' + wo)), plan: pl[wo + '|' + part] || [],
-                hay: (doc + ' ' + wo + ' ' + part), manual: isTrue(s.manual)
+                hay: (doc + ' ' + wo + ' ' + part), manual: isTrue(s.manual), raw: s.rawBarcode, dn: String(s.deliveryNo || '').trim()
             };
         });
     }
@@ -40238,7 +40259,7 @@ renderLGTagPrintWindow = function(tags, printWin) {
     }
 
     // ---------- หน้าต่าง ----------
-    const S = { tab: 'find', q: '', filt: 'all', sel: new Set(), reason: REASONS[0], note: '', confirm: false, busy: false, msg: null, hist: null, histErr: '', histSel: new Set(), histMsg: null, autoDoc: '' };
+    const S = { tab: 'find', q: '', filt: 'all', sel: new Set(), reason: REASONS[0], note: '', confirm: false, busy: false, msg: null, hist: null, histErr: '', histSel: new Set(), histMsg: null, autoDoc: '', dsel: new Set(), dconf: false, dload: false, dfresh: false, dmsg: null };
     let ov = null;
 
     function css() {
@@ -40291,6 +40312,7 @@ renderLGTagPrintWindow = function(tags, printWin) {
         ov.addEventListener('mousedown', (e) => { if (e.target === ov) close(); });
         document.body.appendChild(ov);
         S.tab = 'find'; S.q = ''; S.filt = 'all'; S.sel = new Set(); S.confirm = false; S.msg = null; S.autoDoc = ''; S.note = '';
+        S.dsel = new Set(); S.dconf = false; S.dfresh = false; S.dmsg = null;
         draw(true);
         const i = ov.querySelector('#lr-q'); if (i) i.focus();
         document.addEventListener('keydown', onKey, true);
@@ -40332,8 +40354,9 @@ renderLGTagPrintWindow = function(tags, printWin) {
           <div class="lr-tabs">
             <button class="lr-tab ${S.tab === 'find' ? 'on' : ''}" data-a="tab" data-v="find">ค้นหาเพื่อคืน</button>
             <button class="lr-tab ${S.tab === 'hist' ? 'on' : ''}" data-a="tab" data-v="hist">ประวัติการคืน${S.hist ? ' (' + S.hist.total + ')' : ''}</button>
+            <button class="lr-tab ${S.tab === 'dup' ? 'on' : ''}" data-a="tab" data-v="dup">${L('แท็กซ้ำ', 'Duplicates')}${dupExtra() ? ' <span class="bd b-r">' + fmtN(dupExtra()) + '</span>' : ''}</button>
           </div>
-          <div class="lr-bd" id="lr-body">${S.tab === 'find' ? bodyFind() : bodyHist()}</div>
+          <div class="lr-bd" id="lr-body">${S.tab === 'find' ? bodyFind() : S.tab === 'dup' ? bodyDup() : bodyHist()}</div>
         </div>`;
         const keepQ = ov.querySelector('#lr-q');
         const hadFocus = keepQ && document.activeElement === keepQ;
@@ -40416,7 +40439,13 @@ renderLGTagPrintWindow = function(tags, printWin) {
             const a = el.dataset.a, v = el.dataset.v;
             if (el.tagName === 'INPUT' && el.type === 'checkbox') return;   // checkbox ใช้ change
             if (a === 'close') close();
-            else if (a === 'tab') { S.tab = v; S.confirm = false; draw(); if (v === 'hist') loadHist(false); }
+            else if (a === 'tab') { S.tab = v; S.confirm = false; S.dconf = false; draw(); if (v === 'hist') loadHist(false); if (v === 'dup' && !S.dfresh) loadDup(); }
+            else if (a === 'dreload') loadDup();
+            else if (a === 'dpick') { dupGroups().forEach(g => { if (!g.rows.some(r => S.dsel.has(r.id))) g.sug.forEach(i => S.dsel.add(i)); }); S.dconf = false; S.dmsg = null; draw(); }
+            else if (a === 'dclear') { S.dsel = new Set(); S.dconf = false; draw(); }
+            else if (a === 'dask') { S.dmsg = null; S.dconf = true; draw(); }
+            else if (a === 'dback') { S.dconf = false; draw(); }
+            else if (a === 'dgo') doDup();
             else if (a === 'search') { search(); }
             else if (a === 'filt') { S.filt = v; draw(); }
             else if (a === 'reason') { S.reason = v; S.msg = null; draw(); }
@@ -40437,6 +40466,7 @@ renderLGTagPrintWindow = function(tags, printWin) {
                 const m = matches().list.slice(0, SHOW_MAX).filter(r => r.id && (S.filt === 'all' || (S.filt === 'transit' && !r.recv) || (S.filt === 'recv' && r.recv)));
                 m.forEach(r => { if (el.checked) S.sel.add(r.id); else S.sel.delete(r.id); }); S.confirm = false; draw();
             }
+            else if (a === 'drow') { if (el.checked) S.dsel.add(el.dataset.id); else S.dsel.delete(el.dataset.id); S.dconf = false; draw(); }
             else if (a === 'hrow') { if (el.checked) S.histSel.add(el.dataset.id); else S.histSel.delete(el.dataset.id); draw(); }
         };
         const q = ov.querySelector('#lr-q');
@@ -40489,6 +40519,7 @@ renderLGTagPrintWindow = function(tags, printWin) {
         } catch (e) { err = e; }
         // อัปเดตข้อมูลในหน้าทันที (ไม่ต้องรอรีเฟรช 30 วินาที)
         if (movedScan.size) db.lgScanLog = (db.lgScanLog || []).filter(s => !movedScan.has(String(s.id == null ? '' : s.id).trim()));
+        if (window.__lgRecentScans) window.__lgRecentScans.length = 0;   // LG-SCAN-NODUP: แท็กที่คืนแล้วต้องยิงใหม่ได้ทันที
         if (movedRecv.size) db.lgReceiveLog = (db.lgReceiveLog || []).filter(s => !movedRecv.has(String(s.id == null ? '' : s.id).trim()));
         movedScan.forEach(i => S.sel.delete(i));
         S.busy = false; S.confirm = false;
@@ -40516,6 +40547,117 @@ renderLGTagPrintWindow = function(tags, printWin) {
         await loadHist(true);
     }
 
+    // ---------- LG-DUP-TAB: รายการแท็กที่บันทึกซ้ำ (เลขแท็ก + WO เดียวกันมีมากกว่าที่ควร) ----------
+    // ย้ายแถวซ้ำออกด้วยคำสั่งคืนแท็กเดิม (ไปอยู่ชีต LG_ScanVoid กู้คืนได้จากแท็บประวัติ) และบังคับให้เหลือแถวจริงไว้เสมอ
+    function L(th, en) { return (typeof currentLanguage !== 'undefined' && currentLanguage === 'en') ? en : th; }
+    const DUP_REASON = 'แท็กบันทึกซ้ำ (เก็บไว้แถวเดียว)';
+    function dupGroups() {
+        const m = new Map(), idN = {};
+        allRows().forEach(r => {
+            if (r.id) idN[r.id] = (idN[r.id] || 0) + 1;
+            if (!r.doc || !r.WO) return;
+            const k = r.doc + '|' + r.WO;
+            if (m.has(k)) m.get(k).push(r); else m.set(k, [r]);
+        });
+        const out = [];
+        m.forEach((rows, k) => {
+            if (rows.length < 2) return;
+            // แท็กใบเดียวอาจมี WO เดียวกันหลายช่อง (ต่างโมลด์) = ต้องมีหลายแถวอยู่แล้ว ไม่ใช่แถวซ้ำ
+            let exp = [];
+            try { const p = parseLGBarcode(rows[0].raw); exp = ((p && p.groups) || []).filter(g => up(g.WO) === rows[0].WO).map(g => Number(g.qty) || 0); } catch (e) { }
+            const need = Math.max(1, exp.length);
+            if (rows.length <= need) return;
+            rows.sort((a, b) => (a.t || 0) - (b.t || 0));
+            const okId = (r) => !!r.id && idN[r.id] === 1;   // ไม่มีรหัสแถว หรือรหัสซ้ำกันเอง = ย้ายไม่ได้ ต้องเก็บไว้
+            const left = rows.filter(r => !okId(r)).concat(rows.filter(okId)), keep = [];
+            for (let i = 0; i < need; i++) {
+                let j = exp.length > 1 ? left.findIndex(r => r.qty === exp[i]) : 0;
+                if (j < 0) j = 0;
+                keep.push(left.splice(j, 1)[0]);
+            }
+            rows.forEach(r => { r.can = okId(r); });
+            out.push({ k: k, rows: rows, need: need, keep: new Set(keep), sug: left.filter(okId).map(r => r.id), extra: rows.length - need, extraQty: left.reduce((a, r) => a + r.qty, 0), last: Math.max.apply(null, rows.map(r => r.t || 0)) });
+        });
+        out.sort((a, b) => b.last - a.last);
+        return out;
+    }
+    const DC = { log: null, n: -1, v: 0 };
+    function dupExtra() {
+        const log = db.lgScanLog || [];
+        if (DC.log !== log || DC.n !== log.length) { DC.log = log; DC.n = log.length; DC.v = dupGroups().reduce((a, g) => a + g.extra, 0); }
+        return DC.v;
+    }
+    async function fetchLog() {
+        const r = await fetchWithRetry(SCRIPT_URL + '?action=getData&t=' + Date.now(), { method: 'GET', cache: 'no-store', redirect: 'follow' });
+        const j = await r.json();
+        if (!j || !Array.isArray(j.lgScanLog)) throw new Error(L('อ่านข้อมูลจากชีตไม่ได้', 'Could not read the sheet'));
+        db.lgScanLog = j.lgScanLog;
+        if (Array.isArray(j.lgReceiveLog)) db.lgReceiveLog = j.lgReceiveLog;
+    }
+    async function loadDup() {
+        if (S.dload || S.busy) return;
+        S.dload = true; S.dconf = false; draw();
+        try { await fetchLog(); S.dfresh = true; S.dmsg = null; }
+        catch (e) { S.dmsg = { ok: false, html: L('โหลดข้อมูลล่าสุดไม่สำเร็จ — รายการนี้อาจไม่ใช่ข้อมูลล่าสุด: ', 'Could not load the latest data — this list may be out of date: ') + esc((e && e.message) || e) }; }
+        S.dload = false; draw();
+    }
+    function bodyDup() {
+        if (S.dload) return `<div style="padding:34px;text-align:center;color:#64748b"><div class="spinner-border spinner-border-sm me-2"></div>${L('กำลังอ่านข้อมูลล่าสุดจากชีต…', 'Reading the latest data…')}</div>`;
+        let h = S.dmsg ? `<div class="${S.dmsg.ok ? 'lr-ok' : 'lr-er'}">${S.dmsg.html}</div>` : '';
+        const gs = dupGroups(), ids = new Set();
+        gs.forEach(g => g.rows.forEach(r => { if (r.can) ids.add(r.id); }));
+        Array.from(S.dsel).forEach(i => { if (!ids.has(i)) S.dsel.delete(i); });
+        const reload = `<button class="lr-btn s" data-a="dreload">${L('โหลดใหม่', 'Reload')}</button>`;
+        if (!gs.length) return h + `<div style="padding:30px;text-align:center;color:#166534;font-weight:800"><i class="bi bi-check-circle-fill" style="font-size:1.8rem;display:block;margin-bottom:6px"></i>${L('ไม่พบแท็กที่บันทึกซ้ำ', 'No duplicate tags found')}</div><div class="lr-ft">${reload}<button class="lr-btn s" data-a="close">${L('ปิด', 'Close')}</button></div>`;
+        const ex = gs.reduce((a, g) => a + g.extra, 0), exQ = gs.reduce((a, g) => a + g.extraQty, 0);
+        h += `<div class="lr-row" style="justify-content:space-between"><div><b style="color:#991b1b">${L('พบ ' + fmtN(gs.length) + ' รายการที่ซ้ำ', fmtN(gs.length) + ' duplicated item(s)')}</b> · ${L('เกินมา ' + fmtN(ex) + ' แถว (' + fmtN(exQ) + ' ชิ้น)', fmtN(ex) + ' extra row(s) (' + fmtN(exQ) + ' pcs)')}
+            <div class="lr-hint" style="margin:2px 0 0">${L('ติ๊กแถวที่จะเอาออก — ระบบให้เหลือแถวจริงไว้เสมอ และยอดที่ LG รับไม่ถูกตัด', 'Tick the rows to remove — one real row is always kept, and LG received qty is not touched')}</div></div>
+            <div class="lr-row">${S.dsel.size ? `<button class="lr-btn s" data-a="dclear">${L('ล้างที่เลือก', 'Clear')}</button>` : ''}<button class="lr-btn s" data-a="dpick">${L('เลือกตามที่แนะนำ', 'Select suggested')}</button></div></div>`;
+        h += `<div class="lr-wrap"><table><thead><tr><th></th><th>${L('ยิงออกเมื่อ', 'Scanned at')}</th><th>${L('ผู้ยิง', 'By')}</th><th style="text-align:right">${L('จำนวน', 'Qty')}</th><th>${L('ใบส่งของ', 'Delivery note')}</th><th></th></tr></thead><tbody>`;
+        gs.slice(0, SHOW_MAX).forEach(g => {
+            const f = g.rows[0], nSel = g.rows.filter(r => S.dsel.has(r.id)).length, full = nSel >= g.rows.length - g.need;
+            h += `<tr><td colspan="6" style="background:#f8fafc;border-top:2px solid #e2e8f0"><b class="mono">${esc(f.doc)}</b> <span class="mono ms-2">${esc(f.WO)} / ${esc(f.part)}</span> <span class="bd b-r ms-2">${L('มี ' + g.rows.length + ' แถว ควรมี ' + g.need, g.rows.length + ' rows, expected ' + g.need)}</span> ${f.recv ? '<span class="bd b-g">' + L('LG รับแล้ว', 'Received by LG') + '</span>' : ''}</td></tr>`;
+            g.rows.forEach(r => {
+                const on = r.can && S.dsel.has(r.id), dis = !r.can || (!on && full);
+                const tip = !r.can ? L('แถวนี้ไม่มีรหัสแถว หรือรหัสซ้ำกัน ต้องแก้ในชีตเอง', 'No unique row id — fix it in the sheet') : (dis ? L('ต้องเหลือแถวจริงไว้', 'A real row must be kept') : '');
+                h += `<tr class="${on ? 'sel' : ''}"><td><input type="checkbox" class="lr-ck" data-a="drow" data-id="${esc(r.id)}" ${on ? 'checked' : ''} ${dis ? 'disabled' : ''} title="${esc(tip)}"></td><td>${r.t ? dmhm(r.t) : '-'}</td><td>${esc(r.by || '-')}${r.manual ? ' <span class="bd b-n">' + L('คีย์มือ', 'Manual') + '</span>' : ''}</td><td style="text-align:right"><b>${fmtN(r.qty)}</b></td><td class="mono">${esc(r.dn || '-')}</td>
+                    <td>${on ? '<span class="bd b-r">' + L('จะเอาออก', 'To remove') + '</span>' : g.keep.has(r) ? '<span class="bd b-g">' + L('แนะนำให้เก็บ', 'Suggested keep') + '</span>' : '<span class="bd b-y">' + L('น่าจะซ้ำ', 'Likely duplicate') + '</span>'}</td></tr>`;
+            });
+        });
+        h += '</tbody></table></div>';
+        if (gs.length > SHOW_MAX) h += `<div class="lr-hint">${L('แสดง ' + SHOW_MAX + ' รายการแรก จาก ' + fmtN(gs.length) + ' (ปุ่มเลือกตามที่แนะนำเลือกให้ครบทุกรายการ)', 'Showing the first ' + SHOW_MAX + ' of ' + fmtN(gs.length) + ' (Select suggested covers all of them)')}</div>`;
+        const n = S.dsel.size, q = gs.reduce((a, g) => a + g.rows.reduce((x, r) => x + (r.can && S.dsel.has(r.id) ? r.qty : 0), 0), 0);
+        if (S.dconf && n) h += `<div class="lr-ft" style="justify-content:space-between"><div style="font-weight:800;color:#991b1b">${L('เอาออก ' + fmtN(n) + ' แถว (' + fmtN(q) + ' ชิ้น) ใช่ไหม?', 'Remove ' + fmtN(n) + ' row(s) (' + fmtN(q) + ' pcs)?')}<div class="lr-hint" style="margin:2px 0 0">${L('กู้คืนได้จากแท็บ "ประวัติการคืน"', 'Can be undone from the Return history tab')}</div></div>
+            <div class="lr-row"><button class="lr-btn s" data-a="dback" ${S.busy ? 'disabled' : ''}>${L('กลับไปแก้', 'Back')}</button><button class="lr-btn r" data-a="dgo" ${S.busy ? 'disabled' : ''}>${S.busy ? L('กำลังบันทึก…', 'Saving…') : L('ยืนยันเอาออก', 'Confirm')}</button></div></div>`;
+        else h += `<div class="lr-ft"><span class="lr-sum" style="margin:0 auto 0 0">${n ? L('เลือกแล้ว ' + fmtN(n) + ' แถว · ' + fmtN(q) + ' ชิ้น', fmtN(n) + ' row(s) · ' + fmtN(q) + ' pcs selected') : L('ยังไม่ได้เลือก', 'Nothing selected')}</span>${reload}<button class="lr-btn s" data-a="close">${L('ปิด', 'Close')}</button><button class="lr-btn r" data-a="dask" ${n ? '' : 'disabled'}>${L('เอาแถวซ้ำออก', 'Remove duplicates')}</button></div>`;
+        return h;
+    }
+    async function doDup() {
+        if (S.busy || !S.dsel.size) return;
+        S.busy = true; draw();
+        const by = (me() && me().username) || '', moved = new Set(), movedRecv = new Set();
+        let err = null, skip = 0;
+        try {
+            await fetchLog();   // ตรวจกับชีตอีกรอบก่อนย้าย กันคนอื่นเพิ่งแก้ไปแล้วเหลือแถวจริงแถวเดียว
+            const ids = [];
+            dupGroups().forEach(g => { g.rows.filter(r => r.can && S.dsel.has(r.id)).slice(0, g.rows.length - g.need).forEach(r => ids.push(r.id)); });
+            skip = S.dsel.size - ids.length;
+            for (let i = 0; i < ids.length; i += CHUNK) {
+                const r = await callAppsScript('voidLGTag', { op: 'lgReturn', ids: ids.slice(i, i + CHUNK), reason: DUP_REASON, note: '', by: by });
+                if (!r || r.op !== 'lgReturn') throw new Error('ไม่พบแท็กเลขที่ (Google Script เก่า)');
+                (r.scanIds || []).forEach(x => moved.add(String(x))); (r.recvIds || []).forEach(x => movedRecv.add(String(x)));
+            }
+        } catch (e) { err = e; }
+        if (moved.size) db.lgScanLog = (db.lgScanLog || []).filter(s => !moved.has(String(s.id == null ? '' : s.id).trim()));
+        if (movedRecv.size) db.lgReceiveLog = (db.lgReceiveLog || []).filter(s => !movedRecv.has(String(s.id == null ? '' : s.id).trim()));
+        if (window.__lgRecentScans) for (let i = window.__lgRecentScans.length - 1; i >= 0; i--) if (moved.has(String(window.__lgRecentScans[i].row.id))) window.__lgRecentScans.splice(i, 1);
+        S.dsel = new Set(); S.busy = false; S.dconf = false;
+        const sk = skip ? L(' · ข้าม ' + skip + ' แถวที่ไม่ซ้ำแล้ว', ' · skipped ' + skip + ' no longer duplicated') : '';
+        S.dmsg = err ? { ok: false, html: (moved.size ? L('เอาออกแล้ว ' + moved.size + ' แถว แต่มีข้อผิดพลาด: ', 'Removed ' + moved.size + ' row(s), then failed: ') : L('ไม่สำเร็จ: ', 'Failed: ')) + errText(err) }
+            : { ok: true, html: '✔ ' + L('เอาแถวซ้ำออกแล้ว ' + fmtN(moved.size) + ' แถว', 'Removed ' + fmtN(moved.size) + ' duplicate row(s)') + sk };
+        refreshPages(); draw(); loadHist(true);
+    }
+
     async function loadHist(force) {
         if (!force && S.hist) return;
         S.histErr = '';
@@ -40541,6 +40683,15 @@ renderLGTagPrintWindow = function(tags, printWin) {
             ref.insertAdjacentElement('afterend', b);
         } else if (b.previousElementSibling !== ref) ref.insertAdjacentElement('afterend', b);
         b.style.display = ok ? '' : 'none';
+        if (ok) {   // ตัวเลขแดง = จำนวนแถวที่บันทึกซ้ำ
+            const n = dupExtra(); let g = b.querySelector('.lr-dupn');
+            if (!n) { if (g) g.remove(); }
+            else {
+                if (!g) { g = document.createElement('span'); g.className = 'lr-dupn badge rounded-pill bg-danger ms-1'; b.appendChild(g); }
+                if (g.textContent !== String(n)) g.textContent = String(n);
+                g.title = L('มีแท็กที่บันทึกซ้ำ ' + n + ' แถว', n + ' duplicate row(s)');
+            }
+        }
     }
     setInterval(() => { try { ensureButton(); } catch (e) { } }, 1500);
     ensureButton();
@@ -43872,6 +44023,7 @@ renderLGTagPrintWindow = function(tags, printWin) {
     P(/แท็ก (\S+) ถูกสแกนไปแล้วเมื่อ (.+?) โดย (.+?) — ไม่ได้บันทึก/g, 'Tag $1 was already scanned on $2 by $3 — not saved');
     P(/แท็กใบนี้/g, 'This tag');
     P(/ถูกสแกนไปแล้วเมื่อ/g, 'was already scanned on');
+    P(/ถูกสแกนไปแล้ว — ไม่บันทึกซ้ำ/g, 'was already scanned — not saved again');
     X('โดย', 'by');
     X('รับทราบ', 'OK');
     P(/ไม่พบ WO/g, 'No WO');
