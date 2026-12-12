@@ -1757,42 +1757,18 @@
 .floating-btn-hidden { display: none !important; }
 
 /* 🚪 ออกจากระบบแบบใหม่ (แบบ A) */
-.lgo-popup { border-radius: 22px !important; padding: 28px !important; width: 380px !important; max-width: 92vw !important; font-family: inherit; }
+.lgo-popup { border-radius: 26px !important; padding: 28px !important; width: 380px !important; max-width: 92vw !important; font-family: inherit; }
 .lgo-popup .swal2-icon { border: none !important; width: 64px !important; height: 64px !important; margin: 0 auto 14px !important; background: #fdecee; color: #c62a3a; }
 .lgo-popup .swal2-icon .swal2-icon-content { font-size: 1rem; }
-.lgo-popup .swal2-title { font-size: 20px; font-weight: 700; color: #2b0a0e; padding: 0; }
-.lgo-popup .swal2-html-container { font-size: 13px; color: #8a6a6e; margin: 6px 0 0; }
+.lgo-popup .swal2-title { font-size: 22px; font-weight: 700; color: #0f172a; padding: 0; }
+.lgo-popup .swal2-html-container { font-size: 15px; color: #475569; margin: 6px 0 0; }
 .lgo-popup .swal2-actions { margin-top: 20px; gap: 10px; width: 100%; flex-wrap: nowrap; }
-.lgo-btn-ok, .lgo-btn-cancel { flex: 1; padding: 11px 0; border-radius: 12px; font-size: 14px; font-weight: 600; border: none; cursor: pointer; }
-.lgo-btn-ok { background: #8f1220; color: #fff; }
-.lgo-btn-ok:hover { background: #a8182a; }
-.lgo-btn-cancel { background: #f3e4e5; color: #6b3a40; }
-.lgo-btn-cancel:hover { background: #ebd3d5; }
+.lgo-btn-ok, .lgo-btn-cancel { flex: 1; padding: 13px 0; border-radius: 14px; font-size: 15px; font-weight: 600; border: none; cursor: pointer; }
+.lgo-btn-ok { background: #c8102e; color: #fff; }
+.lgo-btn-ok:hover { background: #a90d26; }
+.lgo-btn-cancel { background: #eef2f7; color: #334155; }
+.lgo-btn-cancel:hover { background: #e2e8f0; }
 
-.lgo-overlay {
-    position: fixed; inset: 0; z-index: 999999999;
-    display: flex; align-items: center; justify-content: center;
-    opacity: 0; visibility: hidden; transition: opacity 0.35s ease;
-    color: #fff; text-align: center; overflow: hidden;
-    background:
-        radial-gradient(circle at 80% 15%, rgba(255,120,120,0.35), transparent 55%),
-        linear-gradient(160deg, #4a0a12 0%, #8f1220 60%, #c62a3a 125%);
-}
-.lgo-overlay.active { opacity: 1; visibility: visible; }
-.lgo-overlay::before {
-    content: ""; position: absolute; inset: 0; pointer-events: none;
-    background:
-        linear-gradient(rgba(255,255,255,0.05) 1px, transparent 1px) 0 0 / 44px 44px,
-        linear-gradient(90deg, rgba(255,255,255,0.05) 1px, transparent 1px) 0 0 / 44px 44px;
-}
-.lgo-stage { position: relative; padding: 0 16px; }
-.lgo-title { font-size: 26px; font-weight: 700; margin: 0; }
-.lgo-sub { font-size: 14px; color: #ffd3d3; margin: 8px 0 0; }
-.lgo-road { position: relative; width: min(440px, 80vw); height: 44px; margin: 30px auto 0; border-bottom: 3px dashed rgba(255,255,255,0.35); }
-.lgo-truck { position: absolute; bottom: 2px; left: 0; }
-.lgo-truck.go { animation: lgoDrive 1.6s ease-in forwards; }
-@keyframes lgoDrive { from { left: 0; } to { left: calc(100% + 20px); } }
-.lgo-hint { font-size: 12px; color: #ffd3d3; margin-top: 22px; opacity: 0.85; }
 /* 🟢 แอนิเมชัน Login แบบใหม่ (วงกลมขยาย + เครื่องหมายถูก) */
 .login-circle-overlay {
     position: fixed;
@@ -1828,89 +1804,136 @@
 .login-circle-check i { font-size: 34px; color: #0d6efd; }
 .login-circle-text { color: #fff; font-size: 15px; font-weight: 700; text-align: center; }
 
-/* 🚚 หน้าจอหลังล็อกอินแบบใหม่ (แบบ A: แดงเข้ม + รถบรรทุกวิ่ง) */
+/* 🚚 LOGIN-DRIVE: หน้าจอหลังกดล็อกอิน — ต่อเนื่องจากฉากหน้าล็อกอิน (ถนนเดิม รถคันเดิม กลางวัน/กลางคืนตามเวลา)
+   class: active = โชว์ · run = ให้แอนิเมชันเดิน · done = ถึงคลังแล้ว + ยินดีต้อนรับ · day = กลางวัน
+   ใช้ transform/opacity เท่านั้น เพราะช่วงนี้เครื่องกำลังวาดหน้าหลัก แบบอื่นจะกระตุก */
 .lgs-overlay {
-    position: fixed; inset: 0; z-index: 999999999;
-    display: flex; align-items: center; justify-content: center;
-    opacity: 0; visibility: hidden; transition: opacity 0.35s ease;
-    color: #fff; text-align: center; overflow: hidden;
-    background:
-        radial-gradient(circle at 80% 15%, rgba(255,120,120,0.35), transparent 55%),
-        linear-gradient(160deg, #4a0a12 0%, #8f1220 60%, #c62a3a 125%);
+    --road: min(150px, 22vh); --tw: min(440px, 62vw, 46vh); --ww: min(370px, 46vw, 38vh);
+    position: fixed; inset: 0; z-index: 999999999; overflow: hidden; text-align: center;
+    opacity: 0; visibility: hidden; transition: opacity .35s ease, visibility .35s;
+    color: #fff; --sub: #b8c3d9; --city: #16213d; --city2: #1d2a4d; --track: rgba(255,255,255,.16);
+    background: linear-gradient(180deg, #0b1324 0%, #111d38 70%, #1a2850 100%);
+}
+.lgs-overlay.day {
+    color: #0f172a; --sub: #1e3a5f; --city: #b9d6ea; --city2: #a3c6df; --track: rgba(15,23,42,.14);
+    background: linear-gradient(180deg, #6ec1f2 0%, #a9dcfa 45%, #e6f5ff 78%, #fff6e0 100%);
 }
 .lgs-overlay.active { opacity: 1; visibility: visible; }
-.lgs-overlay::before {
-    content: ""; position: absolute; inset: 0; pointer-events: none;
-    background:
-        linear-gradient(rgba(255,255,255,0.05) 1px, transparent 1px) 0 0 / 44px 44px,
-        linear-gradient(90deg, rgba(255,255,255,0.05) 1px, transparent 1px) 0 0 / 44px 44px;
+.lgs-city { position: absolute; left: 0; bottom: var(--road); width: 3200px; height: min(230px, 30vh); }
+.lgs-city svg { width: 1600px; height: 100%; float: left; display: block; }
+.lgs-ground { position: absolute; left: 0; right: 0; bottom: 0; height: var(--road); background: #121c33; overflow: hidden; }
+.lgs-dash { position: absolute; left: 0; width: calc(100% + 400px); top: 50%; height: 5px; background: repeating-linear-gradient(90deg, #3a4a6d 0 40px, transparent 40px 100px); }
+.lgs-overlay.day .lgs-ground { background: #5b6b80; border-top: 8px solid #86c06c; }
+.lgs-overlay.day .lgs-dash { background: repeating-linear-gradient(90deg, #f1f5f9 0 40px, transparent 40px 100px); }
+.lgs-wh { position: absolute; left: calc(50% + 3vw); bottom: calc(var(--road) - 1px); width: var(--ww); transform: translateX(70vw); }
+.lgs-wh svg, .lgs-truck svg { display: block; width: 100%; height: auto; overflow: visible; }
+.lgs-wh .door { transform-box: fill-box; transform-origin: 50% 0; }
+.lgs-truck { position: absolute; left: calc(50% - var(--tw) / 2); bottom: calc(var(--road) * .8); width: var(--tw); transform: translateX(-100vw); }
+.lgs-wheel { transform-box: fill-box; transform-origin: center; }
+.lgs-beam { opacity: .5; } .lgs-overlay.day .lgs-beam { display: none; }
+.lgs-stage { position: absolute; left: 0; right: 0; top: 0; bottom: calc(var(--road) + var(--ww) * .74 + 16px); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.lgs-title { font-size: clamp(26px, 3vw, 38px); font-weight: 700; margin: 0; line-height: 1.35; }
+.lgs-sub { font-size: 16px; color: var(--sub); margin: 4px 0 0; }
+.lgs-bar { width: min(300px, 70vw); height: 6px; border-radius: 6px; margin: 24px auto 0; background: var(--track); overflow: hidden; }
+.lgs-bar i { display: block; height: 100%; border-radius: 6px; background: #e11d3f; transform: scaleX(0); transform-origin: 0 50%; }
+.lgs-ava { position: relative; width: 92px; height: 92px; margin: 0 auto 12px; }
+.lgs-ava > div, .lgs-ava > img { border: 4px solid #fff !important; box-shadow: 0 10px 26px rgba(15,23,42,.28) !important; cursor: default !important; box-sizing: border-box; }
+.lgs-ava > span { position: absolute; right: -4px; bottom: -2px; width: 32px; height: 32px; border-radius: 50%; background: #16a34a; border: 3px solid #fff; display: flex; align-items: center; justify-content: center; box-sizing: border-box; }
+.lgs-welcome { font-size: 16px; font-weight: 600; margin: 0; color: var(--sub); }
+.lgs-name { font-size: clamp(26px, 3vw, 36px); font-weight: 700; margin: 0; line-height: 1.35; overflow-wrap: anywhere; }
+.lgs-meta { font-size: 15px; color: var(--sub); margin: 4px 0 0; }
+.lgs-overlay.run .lgs-dash { animation: lgsRoad .22s linear infinite; }
+.lgs-overlay.run .lgs-city { animation: lgsCity 26s linear infinite; }
+.lgs-overlay.run .lgs-wheel { animation: lgsSpin .38s linear infinite; }
+.lgs-overlay.run .lgs-truck { animation: lgsIn .6s cubic-bezier(.16,1,.3,1) both; }
+.lgs-overlay.run .lgs-bar i { animation: lgsBar .9s cubic-bezier(.3,0,.3,1) forwards; }
+.lgs-overlay.run.wait .lgs-bar i { animation: lgsWait 1.2s ease-in-out infinite; }
+.lgs-overlay.run.done .lgs-city { animation-play-state: paused; }
+.lgs-overlay.run.done .lgs-dash { animation: lgsRoadEnd .75s cubic-bezier(.1,.7,.3,1) forwards; }
+.lgs-overlay.run.done .lgs-wheel { animation: lgsSpinEnd .75s cubic-bezier(.1,.7,.3,1) forwards; }
+.lgs-overlay.run.done .lgs-truck { animation: lgsPark .75s cubic-bezier(.2,.8,.3,1) forwards; }
+.lgs-overlay.run.done .lgs-wh { animation: lgsArrive .75s cubic-bezier(.1,.7,.3,1) forwards; }
+.lgs-overlay.run.done .lgs-wh .door { animation: lgsDoor .5s .6s cubic-bezier(.4,0,.2,1) forwards; }
+.lgs-overlay.run.done #lgs-done { animation: lgsUp .4s cubic-bezier(.16,1,.3,1) both; }
+@keyframes lgsRoad { to { transform: translateX(-100px); } }
+@keyframes lgsRoadEnd { to { transform: translateX(-300px); } }
+@keyframes lgsCity { to { transform: translateX(-1600px); } }
+@keyframes lgsSpin { to { transform: rotate(360deg); } }
+@keyframes lgsSpinEnd { to { transform: rotate(540deg); } }
+@keyframes lgsIn { from { transform: translateX(-75vw); } to { transform: translateX(0); } }
+@keyframes lgsPark { from { transform: translateX(0); } to { transform: translateX(-54%); } }
+@keyframes lgsArrive { from { transform: translateX(70vw); } to { transform: translateX(0); } }
+@keyframes lgsDoor { to { transform: scaleY(.1); } }
+@keyframes lgsBar { to { transform: scaleX(1); } }
+@keyframes lgsWait { 0% { transform: translateX(-60%) scaleX(.5); } 100% { transform: translateX(110%) scaleX(.5); } }
+@keyframes lgsUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+/* เครื่องที่ปิดเอฟเฟกต์ภาพเคลื่อนไหวใน Windows: ฉากนิ่ง แต่แถบโหลดยังเดิน และเปลี่ยนภาพแบบจางเข้า */
+@media (prefers-reduced-motion: reduce) {
+    .lgs-overlay.run .lgs-dash, .lgs-overlay.run .lgs-city, .lgs-overlay.run .lgs-wheel { animation: none !important; }
+    .lgs-overlay.run .lgs-truck { animation: none !important; transform: none; }
+    .lgs-overlay.run.done .lgs-truck { transform: translateX(-54%); }
+    .lgs-overlay.run.done .lgs-wh { animation: lgsFade .4s ease both !important; transform: none; }
+    .lgs-overlay.run.done .lgs-wh .door { animation: none !important; transform: scaleY(.1); }
+    .lgs-overlay.run.done #lgs-done { animation: lgsFade .4s ease both !important; }
+    .lgs-overlay.run.wait .lgs-bar i { animation: lgsPulse 1.6s ease-in-out infinite !important; transform: none; }
 }
-.lgs-stage { position: relative; padding: 0 16px; }
-.lgs-logo {
-    width: 76px; height: 76px; border-radius: 20px; margin: 0 auto 16px;
-    background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.3);
-    display: flex; align-items: center; justify-content: center;
+@keyframes lgsFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes lgsPulse { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+/* ขากลับ (ออกจากระบบ): คลังอยู่ซ้าย ประตูปิด แล้วรถวิ่งออกทางขวา */
+.lgs-overlay.bye .lgs-wh { transform: translateX(calc(-100% - 6vw)); }
+.lgs-overlay.run.bye .lgs-city, .lgs-overlay.run.bye .lgs-dash { animation: none; }
+.lgs-overlay.run.bye .lgs-wh .door { animation: lgsDoorShut .5s .2s cubic-bezier(.4,0,.2,1) both; }
+.lgs-overlay.run.bye .lgs-truck { animation: lgsLeave 1.1s .6s cubic-bezier(.6,0,.9,.6) both; }
+.lgs-overlay.run.bye .lgs-wheel { animation: lgsSpinGo 1.1s .6s cubic-bezier(.6,0,.9,.6) both; }
+.lgs-overlay.run.bye #lgs-done { animation: lgsUp .4s cubic-bezier(.16,1,.3,1) both; }
+@keyframes lgsDoorShut { from { transform: scaleY(.1); } to { transform: scaleY(1); } }
+@keyframes lgsLeave { from { transform: translateX(54%); } to { transform: translateX(110vw); } }
+@keyframes lgsSpinGo { to { transform: rotate(1440deg); } }
+@media (prefers-reduced-motion: reduce) {
+    .lgs-overlay.run.bye .lgs-wh .door { animation: none !important; transform: none; }
+    .lgs-overlay.run.bye .lgs-truck { animation: lgsGone .5s 1s ease both !important; transform: translateX(54%); }
+    .lgs-overlay.run.bye #lgs-done { animation: lgsFade .4s ease both !important; }
 }
-.lgs-title { font-size: 26px; font-weight: 700; margin: 0; }
-.lgs-title span { color: #ffb3b3; }
-.lgs-sub { font-size: 13px; color: #ffd3d3; margin: 6px 0 0; }
-.lgs-road {
-    position: relative; width: min(420px, 80vw); height: 44px; margin: 26px auto 0;
-    border-bottom: 3px dashed rgba(255,255,255,0.35);
-}
-.lgs-fill { position: absolute; left: 0; bottom: -3px; height: 3px; width: 0; background: #fff; }
-.lgs-truck { position: absolute; bottom: 2px; left: -46px; }
-.lgs-pct { font-size: 12px; color: #ffd3d3; margin-top: 14px; }
-.lgs-chk {
-    width: 84px; height: 84px; border-radius: 50%; background: #fff; margin: 0 auto 16px;
-    display: flex; align-items: center; justify-content: center;
-    box-shadow: 0 0 0 10px rgba(255,255,255,0.15), 0 0 0 22px rgba(255,255,255,0.07);
-    animation: lgsPop 0.45s cubic-bezier(0.34,1.56,0.64,1);
-}
-@keyframes lgsPop { from { transform: scale(0); } to { transform: scale(1); } }
-.lgs-welcome { font-size: 26px; font-weight: 700; margin: 0; }
-.lgs-name { font-size: 18px; font-weight: 500; margin: 8px 0 0; }
-.lgs-meta { font-size: 13px; color: #ffd3d3; margin: 6px 0 0; }
+@keyframes lgsGone { from { opacity: 1; } to { opacity: 0; } }
 </style>
 <body>
 <!-- ========================================= -->
 <!-- ========================================= -->
     <!-- 🚚 เอฟเฟกต์รถบรรทุกส่งของ (Truck Transition) -->
     <!-- ========================================= -->
-    <div id="login-circle-overlay" class="lgs-overlay">
+    <div id="login-circle-overlay" class="lgs-overlay" role="status">
+        <div class="lgs-city" aria-hidden="true">
+            <svg viewBox="0 0 1600 230" preserveAspectRatio="none"><use href="#lgsCityArt"/></svg><svg viewBox="0 0 1600 230" preserveAspectRatio="none"><g id="lgsCityArt"><path style="fill:var(--city2)" d="M0 230V150h90v-40h70v60h110V90h60v80h130v-30h120v50h110V70h70v110h140v-60h90v50h120v-70h80v90h130v-40h110v20h170v60z"/><path class="a" style="fill:var(--city)" d="M60 230v-70h200v70zM300 230v-90l50 30v-30l50 30v-30l50 30v-30l50 30v60zM470 170V60h18v110zM560 230v-110h90v110zM720 230v-60h190v60zM960 230v-95l48 30v-30l48 30v-30l48 30v65zM1130 165V50h18v115zM1230 230V125h100v105zM1390 230v-50h150v50z"/></g></svg>
+        </div>
+        <div class="lgs-wh" aria-hidden="true">
+            <svg viewBox="0 0 400 290"><path d="M10 90L200 22l190 68v200H10z" fill="#e2e8f0"/><path d="M0 96L200 22l200 74v-18L200 4 0 78z" fill="#64748b"/><rect x="10" y="100" width="380" height="40" fill="#c8102e"/><text x="200" y="128" text-anchor="middle" font-family="Prompt,Mitr,Inter,sans-serif" font-size="24" font-weight="700" letter-spacing="3" fill="#fff">ATECH FG STOCK</text>
+                <rect x="50" y="160" width="300" height="130" fill="#fde9b8"/><g fill="#c98a45"><rect x="70" y="236" width="54" height="54"/><rect x="128" y="236" width="54" height="54"/><rect x="98" y="182" width="54" height="54"/><rect x="226" y="236" width="54" height="54"/><rect x="284" y="236" width="54" height="54"/></g><path d="M92 236h10v16H92zM150 236h10v16h-10zM120 182h10v16h-10zM248 236h10v16h-10zM306 236h10v16h-10z" fill="#f4d9b0"/>
+                <g class="door"><rect x="50" y="160" width="300" height="130" fill="#94a3b8"/><path d="M50 182h300M50 204h300M50 226h300M50 248h300M50 270h300" stroke="#7789a1" stroke-width="3"/></g><path d="M44 160h312v-8H44z" fill="#475569"/></svg>
+        </div>
+        <div class="lgs-ground" aria-hidden="true"><div class="lgs-dash"></div></div>
+        <div class="lgs-truck" aria-hidden="true">
+            <svg viewBox="0 0 640 250" fill="none"><defs><linearGradient id="lgsBeam" x1="0" x2="1"><stop offset="0" stop-color="#fde68a" stop-opacity=".9"/><stop offset="1" stop-color="#fde68a" stop-opacity="0"/></linearGradient></defs>
+                <path class="lgs-beam" d="M580 152L860 110v126L580 164z" fill="url(#lgsBeam)"/><ellipse cx="320" cy="236" rx="296" ry="9" fill="#000" opacity=".3"/>
+                <rect x="40" y="40" width="360" height="150" rx="14" fill="#fff"/><rect x="40" y="136" width="360" height="22" fill="#c8102e"/><rect x="40" y="158" width="360" height="6" fill="#7f1426"/><text x="220" y="104" text-anchor="middle" font-family="Prompt,Mitr,Inter,sans-serif" font-size="54" font-weight="700" letter-spacing="4" fill="#0f1b33">ATECH</text><text x="220" y="153" text-anchor="middle" font-family="Inter,sans-serif" font-size="15" font-weight="600" letter-spacing="5" fill="#fff">FG STOCK</text>
+                <path d="M410 78h110l54 52v60H410z" fill="#dc2626"/><path d="M430 92h84l38 38H430z" fill="#fecaca"/><rect x="40" y="184" width="534" height="14" rx="4" fill="#334155"/><rect x="560" y="150" width="20" height="14" rx="4" fill="#fbbf24"/>
+                <g class="lgs-wheel"><circle cx="110" cy="204" r="30" fill="#0b1220"/><circle cx="110" cy="204" r="14" fill="#cbd5e1"/><path d="M110 193v7M120 209l-6-3M100 209l6-3" stroke="#475569" stroke-width="5" stroke-linecap="round"/></g>
+                <g class="lgs-wheel"><circle cx="200" cy="204" r="30" fill="#0b1220"/><circle cx="200" cy="204" r="14" fill="#cbd5e1"/><path d="M200 193v7M210 209l-6-3M190 209l6-3" stroke="#475569" stroke-width="5" stroke-linecap="round"/></g>
+                <g class="lgs-wheel"><circle cx="500" cy="204" r="30" fill="#0b1220"/><circle cx="500" cy="204" r="14" fill="#cbd5e1"/><path d="M500 193v7M510 209l-6-3M490 209l6-3" stroke="#475569" stroke-width="5" stroke-linecap="round"/></g></svg>
+        </div>
         <div class="lgs-stage">
             <div id="lgs-loading">
-                <div class="lgs-logo">
-                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-4 9 4v10l-9 4-9-4V7z M3 7l9 4 9-4 M12 11v10"/></svg>
-                </div>
-                <h2 class="lgs-title">ATECH <span>FG STOCK</span></h2>
-                <p class="lgs-sub">กำลังเตรียมข้อมูลสต็อกให้คุณ...</p>
-                <div class="lgs-road">
-                    <div id="lgs-fill" class="lgs-fill"></div>
-                    <svg id="lgs-truck" class="lgs-truck" width="46" height="28" viewBox="0 0 46 28"><rect x="0" y="2" width="28" height="18" rx="3" fill="#fff"/><path d="M28 7h9l7 7v6H28z" fill="#ffd3d3"/><circle cx="10" cy="22" r="4.5" fill="#4a0a12" stroke="#fff" stroke-width="2"/><circle cx="35" cy="22" r="4.5" fill="#4a0a12" stroke="#fff" stroke-width="2"/></svg>
-                </div>
-                <div id="lgs-pct" class="lgs-pct">0%</div>
+                <h2 id="lgs-title" class="lgs-title">กำลังเข้าสู่ระบบ</h2>
+                <p id="lgs-sub" class="lgs-sub">กำลังเตรียมข้อมูลสต็อกให้คุณ</p>
+                <div class="lgs-bar"><i></i></div>
             </div>
             <div id="lgs-done" style="display:none;">
-                <div class="lgs-chk">
-                    <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#8f1220" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>
-                </div>
-                <h2 class="lgs-welcome">ยินดีต้อนรับ</h2>
-                <p id="lgs-name" class="lgs-name"></p>
+                <div id="lgs-ava" class="lgs-ava"></div>
+                <p id="lgs-welcome" class="lgs-welcome">ยินดีต้อนรับ</p>
+                <h2 id="lgs-name" class="lgs-name"></h2>
                 <p id="lgs-meta" class="lgs-meta"></p>
             </div>
         </div>
     </div>
-<div id="logout-overlay" class="lgo-overlay">
-    <div class="lgo-stage">
-        <h2 class="lgo-title">แล้วพบกันใหม่</h2>
-        <p id="lgo-name" class="lgo-sub"></p>
-        <div class="lgo-road">
-            <svg id="lgo-truck" class="lgo-truck" width="46" height="28" viewBox="0 0 46 28"><rect x="0" y="2" width="28" height="18" rx="3" fill="#fff"/><path d="M28 7h9l7 7v6H28z" fill="#ffd3d3"/><circle cx="10" cy="22" r="4.5" fill="#4a0a12" stroke="#fff" stroke-width="2"/><circle cx="35" cy="22" r="4.5" fill="#4a0a12" stroke="#fff" stroke-width="2"/></svg>
-        </div>
-        <div class="lgo-hint">กำลังออกจากระบบ...</div>
-    </div>
-</div>
 <div id="login-page">
     <div class="atx-login">
 
@@ -6291,33 +6314,33 @@ async function handleImport(e) {
                 // 🚚 ฟังก์ชันออกจากระบบพร้อมแอนิเมชันรถบรรทุก
                 // ============================================
                 function logoutWithAnimation() {
-                    const overlay = document.getElementById('logout-overlay');
-                    const truck = document.getElementById('lgo-truck');
-                    const nameEl = document.getElementById('lgo-name');
+                    // 🚚 LOGIN-DRIVE: ใช้ฉากเดียวกับตอนล็อกอิน แต่เป็นขากลับ — ประตูคลังปิด แล้วรถวิ่งออกไป
+                    const ov = document.getElementById('login-circle-overlay');
+                    if (!ov || !document.getElementById('lgs-ava')) { showLoginPage(); return; }
+                    const el = (id) => document.getElementById(id);
+                    const en = (typeof currentLanguage !== 'undefined' && currentLanguage === 'en');
+                    const who = currentUser ? (currentUser.fullname || currentUser.username) : '';
+                    const lp = el('login-page');
+                    clearTimeout(window.__lgsOff);
+                    ov.classList.remove('run', 'done', 'wait', 'bye');
+                    void ov.offsetWidth; // เริ่มแอนิเมชันใหม่ทุกครั้ง
+                    ov.classList.toggle('day', !!(lp && lp.classList.contains('lgc-day')));
+                    el('lgs-ava').innerHTML = currentUser ? window.getAvatarHtml(currentUser, 92) : '';
+                    el('lgs-welcome').innerText = en ? 'Signing out' : 'กำลังออกจากระบบ';
+                    el('lgs-name').innerText = en ? 'See you again' : 'แล้วพบกันใหม่';
+                    el('lgs-meta').innerText = (en ? 'Thank you' : 'ขอบคุณที่ใช้งาน') + (who ? (en ? ', ' : ' คุณ') + who : '');
+                    el('lgs-loading').style.display = 'none';
+                    el('lgs-done').style.display = 'block';
+                    ov.classList.add('active', 'run', 'bye');
 
-                    if (overlay && truck) {
-                        // 1. โชว์หน้าลาก่อน + ให้รถวิ่งออกไปทางขวา
-                        if (nameEl) {
-                            const who = currentUser ? (currentUser.fullname || currentUser.username) : '';
-                            nameEl.innerText = who ? 'ขอบคุณที่ใช้งาน, ' + who : 'ขอบคุณที่ใช้งาน';
-                        }
-                        truck.classList.remove('go');
-                        void truck.getBoundingClientRect(); // รีเซ็ตแอนิเมชันให้เริ่มใหม่ทุกครั้ง
-                        overlay.classList.add('active');
-                        truck.classList.add('go');
-
-                        // 2. รอรถวิ่งพ้นจอ แล้วสลับกลับเป็นหน้า Login ด้านหลังฉาก
-                        setTimeout(() => {
-                            showLoginPage();
-                            // 3. จางหน้าลาก่อนออก
-                            setTimeout(() => {
-                                overlay.classList.remove('active');
-                                truck.classList.remove('go');
-                            }, 350);
-                        }, 1700);
-                    } else {
+                    // รอรถวิ่งพ้นจอ แล้วสลับกลับเป็นหน้า Login ด้านหลังฉาก ก่อนจางออก
+                    setTimeout(() => {
                         showLoginPage();
-                    }
+                        setTimeout(() => {
+                            ov.classList.remove('active');
+                            window.__lgsOff = setTimeout(() => ov.classList.remove('run', 'bye'), 450);
+                        }, 300);
+                    }, 1750);
                 }
 
                 // 🚪 กล่องถามยืนยันก่อนออกจากระบบ (ดีไซน์ใหม่)
@@ -6340,6 +6363,10 @@ async function handleImport(e) {
                     clearActivityListeners();
                     currentUser = null;
                     sessionStorage.removeItem('currentUser');
+                    // 🟢 ปิดการ์ดแจ้งเตือนมุมขวาล่าง (รถ / เตือนความจำ) ไม่ให้ค้างที่หน้าล็อกอิน
+                    try { if (window.__alToastClear) window.__alToastClear(); } catch (e) { console.warn('ปิดการ์ดแจ้งเตือนรถ', e); }
+                    try { if (window.__remNavApi && window.__remNavApi.clear) window.__remNavApi.clear(); } catch (e) { console.warn('ปิดการ์ดเตือนความจำ', e); }
+                    const toastBox = document.getElementById('rnT'); if (toastBox) toastBox.innerHTML = '';
                     loginPage.style.display = 'block';
                     dashboardPage.style.display = 'none';
                     document.getElementById('username').value = '';
@@ -13368,12 +13395,39 @@ async function handleLogin(e) {
     // ปัญหา "แคชเก่าค้าง ทำให้ได้สิทธิ์ผิดคน" ที่เคยกลัวไม่มีทางเกิดขึ้นได้อีกต่อไป)
     // ใช้ db.users ที่โหลดไว้ตั้งแต่ตอนเปิดหน้าเว็บได้เลย เร็วขึ้นทันที ไม่ต้องรอซ้ำ
 
+    // 🚚 LOGIN-DRIVE: ฉากรถวิ่งเข้าคลังระหว่างล็อกอิน
+    const lgsOv = document.getElementById('login-circle-overlay');
+    const lgsEl = (id) => document.getElementById(id);
+    const lgsEn = (typeof currentLanguage !== 'undefined' && currentLanguage === 'en');
+    const lgsShow = (title, sub, wait) => {
+        if (!lgsOv) return;
+        clearTimeout(window.__lgsOff);
+        const lp = lgsEl('login-page');
+        lgsOv.classList.toggle('day', !!(lp && lp.classList.contains('lgc-day')));
+        lgsOv.classList.toggle('wait', !!wait);
+        lgsOv.classList.remove('done', 'bye');
+        lgsEl('lgs-title').innerText = title;
+        lgsEl('lgs-sub').innerText = sub;
+        lgsEl('lgs-loading').style.display = 'block';
+        lgsEl('lgs-done').style.display = 'none';
+        lgsOv.classList.add('active', 'run');
+    };
+    const lgsHide = () => {
+        if (!lgsOv) return;
+        lgsOv.classList.remove('active');
+        window.__lgsOff = setTimeout(() => lgsOv.classList.remove('run', 'done', 'wait'), 450);   // หยุดแอนิเมชันหลังจางหมด
+    };
+
     // 🟢 แก้: ถ้ากดล็อกอินเร็วก่อนรายชื่อผู้ใช้โหลดเสร็จ → รอโหลดก่อน (เดิมจะขึ้น "รหัสผ่านผิด" ทั้งที่กรอกถูก)
     if (!db.users || db.users.length === 0) {
-        Swal.fire({ title: 'รอสักครู่...', text: 'กำลังดึงรายชื่อผู้ใช้จากฐานข้อมูล', allowOutsideClick: false, didOpen: () => { Swal.showLoading(); } });
-        if (typeof loadUsersOnly === 'function') await loadUsersOnly();
-        Swal.close();
+        if (window.__lgsWaiting) return;   // กดซ้ำระหว่างรอ
+        window.__lgsWaiting = true;
+        lgsShow(lgsEn ? 'Connecting to the database' : 'กำลังเชื่อมต่อฐานข้อมูล', lgsEn ? 'Loading the user list, one moment' : 'กำลังดึงรายชื่อผู้ใช้ รอสักครู่', true);
+        try { if (typeof loadUsersOnly === 'function') await loadUsersOnly(); }
+        catch (err) { console.warn('LOGIN-DRIVE: ดึงรายชื่อผู้ใช้ไม่ได้', err); }
+        finally { window.__lgsWaiting = false; }
         if (!db.users || db.users.length === 0) {
+            lgsHide();
             Swal.fire({ icon: 'error', title: 'เชื่อมต่อฐานข้อมูลไม่ได้', text: 'ยังดึงรายชื่อผู้ใช้ไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่อีกครั้ง' });
             return;
         }
@@ -13393,68 +13447,37 @@ async function handleLogin(e) {
         usernameInput.value = '';
         passwordInput.value = '';
 
-// ============================================
-// ============================================
-            // 🚀 เริ่มแอนิเมชัน Login แบบใหม่ (วงกลมขยาย + เครื่องหมายถูก)
-            // ============================================
-            const circleOverlay = document.getElementById('login-circle-overlay');
-            const lgsLoading = document.getElementById('lgs-loading');
-            const lgsDone = document.getElementById('lgs-done');
-            const lgsFill = document.getElementById('lgs-fill');
-            const lgsTruck = document.getElementById('lgs-truck');
-            const lgsPct = document.getElementById('lgs-pct');
+        if (lgsOv) {
+            // 3. รถวิ่งระหว่างเตรียมหน้า
+            lgsShow(lgsEn ? 'Signing you in' : 'กำลังเข้าสู่ระบบ', lgsEn ? 'Getting your stock data ready' : 'กำลังเตรียมข้อมูลสต็อกให้คุณ', false);
 
-            if (circleOverlay && lgsLoading && lgsDone) {
-                // 1. โชว์หน้าโหลด ให้รถบรรทุกวิ่งตามเปอร์เซ็นต์
-                const setProgress = (p) => {
-                    if (lgsFill) lgsFill.style.width = p + '%';
-                    if (lgsTruck) lgsTruck.style.left = 'calc(' + p + '% - 46px)';
-                    if (lgsPct) lgsPct.innerText = p + '%';
-                };
-                lgsLoading.style.display = 'block';
-                lgsDone.style.display = 'none';
-                setProgress(0);
-                circleOverlay.classList.add('active');
+            setTimeout(() => {
+                // 4. ถึงคลังแล้ว: โชว์รูป ชื่อ และสิทธิ์ของคนที่ล็อกอิน
+                lgsEl('lgs-ava').innerHTML = window.getAvatarHtml(foundUser, 92) + '<span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span>';
+                lgsEl('lgs-welcome').innerText = lgsEn ? 'Welcome' : 'ยินดีต้อนรับ';
+                lgsEl('lgs-name').innerText = foundUser.fullname || foundUser.username;
+                lgsEl('lgs-meta').innerText = (lgsEn ? 'Role: ' : 'สิทธิ์: ') + (foundUser.role || '-') + ' · ' + new Date().toLocaleDateString(lgsEn ? 'en-GB' : 'th-TH', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+                lgsEl('lgs-loading').style.display = 'none';
+                lgsEl('lgs-done').style.display = 'block';
+                lgsOv.classList.add('done');
 
-                const t0 = performance.now();
-                const tick = (now) => {
-                    const p = Math.min(100, Math.round((now - t0) / 900 * 100));
-                    setProgress(p);
-                    if (p < 100) requestAnimationFrame(tick);
-                };
-                requestAnimationFrame(tick);
-
-                // 2. ครบแล้วเปลี่ยนเป็นเครื่องหมายถูก + ยินดีต้อนรับ
+                // 5. ให้จอวาดหน้าต้อนรับก่อน แล้วค่อยเปิดหน้าหลักไว้ข้างหลัง (ช่วงนี้เครื่องทำงานหนัก)
                 setTimeout(() => {
+                    setTimeout(lgsHide, 1600);
                     sessionStorage.setItem('currentUser', JSON.stringify(foundUser));
                     checkLoginState();
-
                     if (document.getElementById('floating-mascot-container')) {
                         document.getElementById('floating-mascot-container').classList.remove('d-none');
                     }
-
-                    const nameEl = document.getElementById('lgs-name');
-                    const metaEl = document.getElementById('lgs-meta');
-                    if (nameEl) nameEl.innerText = foundUser.fullname || foundUser.username;
-                    if (metaEl) {
-                        const dateTh = new Date().toLocaleDateString('th-TH', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-                        metaEl.innerText = 'สิทธิ์: ' + (foundUser.role || '-') + ' · ' + dateTh;
-                    }
-                    lgsLoading.style.display = 'none';
-                    lgsDone.style.display = 'block';
-
-                    // 3. โชว์ต้อนรับ 1.4 วิ แล้วค่อยจางหายไป
-                    setTimeout(() => {
-                        circleOverlay.classList.remove('active');
-                    }, 1400);
-
-                }, 950);
-            } else {
-                // กันเหนียว: ถ้าหาหน้าจอแอนิเมชันไม่เจอ ก็ให้เข้าระบบตามปกติ
-                sessionStorage.setItem('currentUser', JSON.stringify(foundUser));
-                checkLoginState();
-            }
+                }, 50);
+            }, 950);
+        } else {
+            // กันเหนียว: ถ้าหาหน้าจอแอนิเมชันไม่เจอ ก็ให้เข้าระบบตามปกติ
+            sessionStorage.setItem('currentUser', JSON.stringify(foundUser));
+            checkLoginState();
+        }
     } else {
+        lgsHide();
         if (errorMsg) errorMsg.classList.remove('d-none');
     }
 }
@@ -35616,25 +35639,119 @@ renderLGTagPrintWindow = function(tags, printWin) {
         return { host, el: host.firstElementChild };
     }
     const toast = (icon, title) => { try { Swal.fire({ toast: true, position: 'bottom-end', icon, title, showConfirmButton: false, timer: 3500 }); } catch (e) {} };
-    const loading = (t) => { try { Swal.fire({ title: t, allowOutsideClick: false, didOpen: () => Swal.showLoading() }); } catch (e) {} };
     const selDate = () => { const d = document.getElementById('lgd-date'); return (d && d.value) || lgTodayStr(); };
     const fname = (ext) => { const n = new Date(); return `LG_Delivery_${selDate()}_${pad(n.getHours())}${pad(n.getMinutes())}.${ext}`; };
 
+    // LGD-SAVE-POPUP: ป๊อปอัปตอนบันทึกภาพ / คัดลอกภาพ / PDF (กระดาษรายงานมีเส้นสแกน + 3 ขั้นตามงานจริง) และแจ้งผลพร้อมรูปย่อ
+    // แอนิเมชันใช้เฉพาะ transform/opacity เพราะระหว่างถ่ายภาพเครื่องทำงานหนัก แบบอื่นจะค้าง
+    const PX = {
+        th: { tImg: 'กำลังสร้างภาพรายงาน', tCopy: 'กำลังคัดลอกภาพรายงาน', tPdf: 'กำลังสร้างไฟล์ PDF', plan: 'แพลนวันที่', s1: 'จัดรายงาน', s2Img: 'ถ่ายภาพ', s2Pdf: 'สร้าง PDF', s3: 'บันทึกไฟล์', s3Copy: 'คัดลอก', okCopy: 'คัดลอกภาพแล้ว', okCopySub: 'วางในไลน์ได้เลย กด Ctrl+V' },
+        en: { tImg: 'Creating report image', tCopy: 'Copying report image', tPdf: 'Creating PDF file', plan: 'Plan date', s1: 'Lay out', s2Img: 'Capture', s2Pdf: 'Build PDF', s3: 'Save file', s3Copy: 'Copy', okCopy: 'Image copied', okCopySub: 'Paste it into LINE with Ctrl+V' }
+    };
+    const P = (k) => (T('mImg') === D.en.mImg ? PX.en : PX.th)[k];
+    (function () {
+        const st = document.createElement('style');
+        st.id = 'lgdx-css';
+        st.textContent = `
+        .lgdx-pop.swal2-popup{width:min(400px,92vw)!important;padding:0!important;border-radius:26px!important;overflow:hidden;font-family:inherit;color:#0f172a;box-shadow:0 30px 70px rgba(15,23,42,.42)!important}
+        .lgdx-pop .swal2-html-container{margin:0!important;padding:0!important;overflow:hidden!important;text-align:center!important}
+        .lgdx-stage{height:184px;background:#fbe9ec;display:flex;justify-content:center;align-items:flex-end;overflow:hidden}
+        .lgdx-paper{position:relative;width:196px;height:156px;background:#fff;border-radius:12px 12px 0 0;padding:14px 15px;box-sizing:border-box;box-shadow:0 10px 30px rgba(136,19,55,.2);overflow:hidden;text-align:left}
+        .lgdx-paper i{display:block;border-radius:4px;background:#e8edf5}
+        .lgdx-paper .h{width:92px;height:9px;background:#c8102e}
+        .lgdx-paper .k{display:flex;gap:6px;margin:11px 0}.lgdx-paper .k i{flex:1;height:24px;border-radius:6px}
+        .lgdx-paper .k i:nth-child(1){background:#dbeafe}.lgdx-paper .k i:nth-child(2){background:#dcfce7}.lgdx-paper .k i:nth-child(3){background:#fef3c7}
+        .lgdx-paper .r{display:flex;gap:8px;align-items:center;margin-top:9px}.lgdx-paper .r i{height:7px}.lgdx-paper .r i:nth-child(1){width:38px}.lgdx-paper .r i:nth-child(2){flex:1}.lgdx-paper .r i:nth-child(3){width:26px;background:#86d9a5}
+        .lgdx-scan{position:absolute;left:0;right:0;top:-46px;height:46px;background:linear-gradient(180deg,rgba(200,16,46,0),rgba(200,16,46,.16));border-bottom:2px solid #c8102e;box-sizing:border-box;will-change:transform;animation:lgdxScan 1.7s cubic-bezier(.45,0,.55,1) infinite alternate}
+        @keyframes lgdxScan{from{transform:translateY(12px)}to{transform:translateY(196px)}}
+        .lgdx-b{padding:20px 24px 24px}
+        .lgdx-t{font-size:1.2rem;font-weight:800;line-height:1.4}
+        .lgdx-s{font-size:.9rem;color:#526077;margin-top:2px}
+        .lgdx-st{display:flex;margin-top:20px}
+        .lgdx-st div{flex:1;position:relative;font-size:.82rem;font-weight:600;color:#64748b}
+        .lgdx-st div+div::before{content:'';position:absolute;top:12px;right:calc(50% + 18px);width:calc(100% - 36px);height:2px;background:#e2e8f0}
+        .lgdx-st div.on::before,.lgdx-st div.ok::before{background:#16a34a!important}
+        .lgdx-st em{display:flex;align-items:center;justify-content:center;width:26px;height:26px;margin:0 auto 6px;border-radius:50%;background:#e8edf5;color:#526077;font-style:normal;font-size:.8rem;font-weight:800;position:relative;box-sizing:border-box}
+        .lgdx-st .on{color:#0f172a}.lgdx-st .on em{background:#fff;color:#c8102e}
+        .lgdx-st .on em::after{content:'';position:absolute;inset:0;border-radius:50%;border:3px solid #f6ccd3;border-top-color:#c8102e;will-change:transform;animation:lgdxSpin .8s linear infinite}
+        .lgdx-st .ok{color:#15803d}.lgdx-st .ok em{background:#16a34a;color:#fff}
+        @keyframes lgdxSpin{to{transform:rotate(360deg)}}
+        .lgdx-toast.swal2-popup{width:auto!important;max-width:min(400px,94vw);padding:12px 18px 12px 12px!important;border-radius:18px!important;box-shadow:0 16px 40px rgba(15,23,42,.28)!important;font-family:inherit}
+        .lgdx-toast .swal2-html-container{margin:0!important;padding:0!important;text-align:left!important;overflow:visible!important}
+        .lgdx-tw{display:flex;align-items:center;gap:14px;color:#0f172a}
+        .lgdx-th{position:relative;flex:none;width:76px;height:58px;border-radius:10px;background:#fbe9ec;border:1px solid #e2e8f0;display:flex;align-items:center;justify-content:center;color:#c8102e;font-size:1.6rem}
+        .lgdx-th img{width:100%;height:100%;object-fit:cover;object-position:top;border-radius:9px;display:block}
+        .lgdx-th span{position:absolute;right:-7px;bottom:-7px;width:24px;height:24px;border-radius:50%;background:#16a34a;color:#fff;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:.85rem;box-sizing:border-box}
+        .lgdx-tw b{display:block;font-size:.98rem;line-height:1.4}.lgdx-tw small{display:block;font-size:.8rem;color:#526077;word-break:break-all}
+        @media (prefers-reduced-motion:reduce){.lgdx-scan{animation:none;transform:translateY(110px)}.lgdx-st .on em::after{animation-duration:2.4s}}`;
+        document.head.appendChild(st);
+    })();
+    const busyPop = (mode, sub) => {
+        const step = (n, t) => `<div data-s="${n}" class="${n === 1 ? 'on' : ''}"><em>${n}</em>${esc(t)}</div>`;
+        const row = '<div class="r"><i></i><i></i><i></i></div>';
+        try {
+            Swal.fire({
+                html: `<div class="lgdx-stage" aria-hidden="true"><div class="lgdx-paper"><i class="h"></i><div class="k"><i></i><i></i><i></i></div>${row}${row}${row}${row}<div class="lgdx-scan"></div></div></div>
+                <div class="lgdx-b" role="status"><div class="lgdx-t">${esc(P(mode === 'pdf' ? 'tPdf' : mode === 'copy' ? 'tCopy' : 'tImg'))}</div><div class="lgdx-s">${esc(sub || (P('plan') + ' ' + dmy(selDate())))}</div>
+                <div class="lgdx-st">${step(1, P('s1'))}${step(2, P(mode === 'pdf' ? 's2Pdf' : 's2Img'))}${step(3, P(mode === 'copy' ? 's3Copy' : 's3'))}</div></div>`,
+                customClass: { popup: 'lgdx-pop' }, showConfirmButton: false, allowOutsideClick: false, allowEscapeKey: false
+            });
+        } catch (e) {}
+    };
+    // เลื่อนไปขั้นที่ n แล้วรอให้จอวาดก่อนเริ่มงานหนัก
+    const busyStep = (n) => {
+        document.querySelectorAll('.lgdx-pop .lgdx-st [data-s]').forEach((d) => {
+            const i = +d.getAttribute('data-s');
+            d.className = i < n ? 'ok' : i === n ? 'on' : '';
+            d.querySelector('em').innerHTML = i < n ? '<i class="bi bi-check-lg"></i>' : i;
+        });
+        return new Promise((r) => setTimeout(r, n === 2 ? 220 : 60));
+    };
+    const thumbOf = (canvas) => {
+        try {
+            const c = document.createElement('canvas'), w = canvas.width, h = Math.min(canvas.height, Math.round(w * 58 / 76));
+            c.width = 228; c.height = Math.round(228 * h / w);
+            const g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
+            g.drawImage(canvas, 0, 0, w, h, 0, 0, c.width, c.height);
+            return c.toDataURL('image/png');
+        } catch (e) { return ''; }
+    };
+    const doneToast = (title, sub, thumb) => {
+        try {
+            Swal.fire({
+                toast: true, position: 'top', showConfirmButton: false, timer: 4000, customClass: { popup: 'lgdx-toast' },
+                html: `<div class="lgdx-tw"><div class="lgdx-th">${thumb ? `<img src="${thumb}" alt="">` : '<i class="bi bi-file-earmark-pdf"></i>'}<span><i class="bi bi-check-lg"></i></span></div><div><b>${esc(title)}</b><small>${esc(sub)}</small></div></div>`
+            });
+        } catch (e) {}
+    };
+
+    // ให้หน้าอื่นเรียกใช้ป๊อปอัปเดียวกัน (แดชบอร์ดแร็ค / ประวัติโอนย้ายแร็ค / แผนจัดส่ง)
+    window.ImgPop = {
+        busy: busyPop, step: busyStep,
+        isOpen: () => !!document.querySelector('.lgdx-pop'),
+        saved: (name, canvas) => doneToast(T('saved'), name, canvas ? thumbOf(canvas) : ''),
+        copied: (canvas) => doneToast(P('okCopy'), P('okCopySub'), canvas ? thumbOf(canvas) : ''),
+        pdf: (name) => doneToast(T('pdfSaved'), name, '')
+    };
+
     window.lgdSaveImage = async function (mode) {
         if (typeof html2canvas !== 'function') { toast('error', T('libImg')); return; }
-        loading(T('mImg'));
+        busyPop(mode === 'copy' ? 'copy' : 'img');
         const m = mount(selDate());
         try {
+            await busyStep(2);
             const sc = Math.max(1, Math.min(2, 14000 / (m.el.offsetHeight || 1)));
             const canvas = await html2canvas(m.el, { scale: sc, backgroundColor: '#ffffff', useCORS: true });
+            await busyStep(3);
             const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+            const thumb = thumbOf(canvas);
             m.host.remove();
             try { Swal.close(); } catch (e) {}
             const file = new File([blob], fname('png'), { type: 'image/png' });
             if (mode === 'copy') {
                 try {
                     await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-                    toast('success', T('copied'));
+                    doneToast(P('okCopy'), P('okCopySub'), thumb);
                     return;
                 } catch (e) { toast('info', T('copyFail')); }
             }
@@ -35646,7 +35763,7 @@ renderLGTagPrintWindow = function(tags, printWin) {
             a.href = URL.createObjectURL(blob); a.download = file.name;
             document.body.appendChild(a); a.click(); a.remove();
             setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-            if (mode !== 'copy') toast('success', T('saved'));
+            if (mode !== 'copy') doneToast(T('saved'), file.name, thumb);
         } catch (err) {
             m.host.remove();
             try { Swal.close(); } catch (e) {}
@@ -35656,19 +35773,21 @@ renderLGTagPrintWindow = function(tags, printWin) {
 
     window.lgdSavePdf = async function () {
         if (typeof html2pdf === 'undefined') { toast('error', T('libPdf')); return; }
-        loading(T('mPdf'));
+        busyPop('pdf');
         const m = mount(selDate());
         try {
+            await busyStep(2);
+            const pdfName = fname('pdf');
             await html2pdf().set({
-                margin: [8, 8, 8, 8], filename: fname('pdf'),
+                margin: [8, 8, 8, 8], filename: pdfName,
                 image: { type: 'jpeg', quality: 0.95 },
                 html2canvas: { scale: 2, backgroundColor: '#ffffff', useCORS: true, scrollY: 0 },
                 jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' },
                 pagebreak: { mode: ['css', 'legacy'], avoid: ['tr'] }
-            }).from(m.el).save();
+            }).from(m.el).toPdf().then(() => busyStep(3)).save();
             m.host.remove();
             try { Swal.close(); } catch (e) {}
-            toast('success', T('pdfSaved'));
+            doneToast(T('pdfSaved'), pdfName, '');
         } catch (err) {
             m.host.remove();
             try { Swal.close(); } catch (e) {}
@@ -40576,9 +40695,9 @@ renderLGTagPrintWindow = function(tags, printWin) {
                 keep.push(left.splice(j, 1)[0]);
             }
             rows.forEach(r => { r.can = okId(r); });
-            out.push({ k: k, rows: rows, need: need, keep: new Set(keep), sug: left.filter(okId).map(r => r.id), extra: rows.length - need, extraQty: left.reduce((a, r) => a + r.qty, 0), last: Math.max.apply(null, rows.map(r => r.t || 0)) });
+            out.push({ k: k, rows: rows, need: need, keep: new Set(keep), sug: left.filter(okId).map(r => r.id), extra: left.filter(okId).length, extraQty: left.filter(okId).reduce((a, r) => a + r.qty, 0), tagQty: exp.reduce((a, q) => a + q, 0), last: Math.max.apply(null, rows.map(r => r.t || 0)) });
         });
-        out.sort((a, b) => b.last - a.last);
+        out.sort((a, b) => (b.extra > 0) - (a.extra > 0) || b.last - a.last);   // ซ้ำจริงขึ้นก่อน แล้วตามด้วยแถวที่ต้องตรวจในชีต
         return out;
     }
     const DC = { log: null, n: -1, v: 0 };
@@ -40598,7 +40717,7 @@ renderLGTagPrintWindow = function(tags, printWin) {
         if (S.dload || S.busy) return;
         S.dload = true; S.dconf = false; draw();
         try { await fetchLog(); S.dfresh = true; S.dmsg = null; }
-        catch (e) { S.dmsg = { ok: false, html: L('โหลดข้อมูลล่าสุดไม่สำเร็จ — รายการนี้อาจไม่ใช่ข้อมูลล่าสุด: ', 'Could not load the latest data — this list may be out of date: ') + esc((e && e.message) || e) }; }
+        catch (e) { S.dmsg = { ok: false, html: L('โหลดข้อมูลล่าสุดไม่สำเร็จ — รายการนี้อาจไม่ใช่ข้อมูลล่าสุด: ', 'Could not load the latest data — this list may be out of date: ') + (navigator.onLine === false || /failed to fetch|networkerror|load failed/i.test(String((e && e.message) || e)) ? L('ต่ออินเทอร์เน็ตไม่ได้ เช็กเน็ตแล้วกด "โหลดใหม่"', 'no internet connection. Check it, then press Reload') : esc((e && e.message) || e)) }; }
         S.dload = false; draw();
     }
     function bodyDup() {
@@ -40609,19 +40728,21 @@ renderLGTagPrintWindow = function(tags, printWin) {
         Array.from(S.dsel).forEach(i => { if (!ids.has(i)) S.dsel.delete(i); });
         const reload = `<button class="lr-btn s" data-a="dreload">${L('โหลดใหม่', 'Reload')}</button>`;
         if (!gs.length) return h + `<div style="padding:30px;text-align:center;color:#166534;font-weight:800"><i class="bi bi-check-circle-fill" style="font-size:1.8rem;display:block;margin-bottom:6px"></i>${L('ไม่พบแท็กที่บันทึกซ้ำ', 'No duplicate tags found')}</div><div class="lr-ft">${reload}<button class="lr-btn s" data-a="close">${L('ปิด', 'Close')}</button></div>`;
+        const nd = gs.filter(g => g.extra > 0).length, nm = gs.length - nd;   // nd = ซ้ำจริง, nm = แถวที่เพิ่ม/คัดลอกในชีต
         const ex = gs.reduce((a, g) => a + g.extra, 0), exQ = gs.reduce((a, g) => a + g.extraQty, 0);
-        h += `<div class="lr-row" style="justify-content:space-between"><div><b style="color:#991b1b">${L('พบ ' + fmtN(gs.length) + ' รายการที่ซ้ำ', fmtN(gs.length) + ' duplicated item(s)')}</b> · ${L('เกินมา ' + fmtN(ex) + ' แถว (' + fmtN(exQ) + ' ชิ้น)', fmtN(ex) + ' extra row(s) (' + fmtN(exQ) + ' pcs)')}
+        h += `<div class="lr-row" style="justify-content:space-between"><div><b style="color:${nd ? '#991b1b' : '#166534'}">${nd ? L('พบ ' + fmtN(nd) + ' รายการที่ซ้ำ', fmtN(nd) + ' duplicated item(s)') : L('ไม่พบแท็กที่ยิงซ้ำ', 'No duplicate scans')}</b>${!nd ? '' : ' · ' + L('เกินมา ' + fmtN(ex) + ' แถว (' + fmtN(exQ) + ' ชิ้น)', fmtN(ex) + ' extra row(s) (' + fmtN(exQ) + ' pcs)')}
             <div class="lr-hint" style="margin:2px 0 0">${L('ติ๊กแถวที่จะเอาออก — ระบบให้เหลือแถวจริงไว้เสมอ และยอดที่ LG รับไม่ถูกตัด', 'Tick the rows to remove — one real row is always kept, and LG received qty is not touched')}</div></div>
-            <div class="lr-row">${S.dsel.size ? `<button class="lr-btn s" data-a="dclear">${L('ล้างที่เลือก', 'Clear')}</button>` : ''}<button class="lr-btn s" data-a="dpick">${L('เลือกตามที่แนะนำ', 'Select suggested')}</button></div></div>`;
+            <div class="lr-row">${S.dsel.size ? `<button class="lr-btn s" data-a="dclear">${L('ล้างที่เลือก', 'Clear')}</button>` : ''}${nd ? `<button class="lr-btn s" data-a="dpick">${L('เลือกตามที่แนะนำ', 'Select suggested')}</button>` : ''}</div></div>`;
+        if (nm) h += `<div class="lr-note">⚠ ${L('มี ' + fmtN(nm) + ' รายการที่รหัสแถวซ้ำกันหรือไม่มีรหัส มักเกิดจากคัดลอกแถวในชีตเอง ไม่ใช่การยิงซ้ำ — อาจเป็นยอดที่ใส่ชดเชยแท็กใบอื่น ให้ตรวจในชีต LG_ScanLog ก่อนแก้', fmtN(nm) + ' item(s) share a row id or have none. Usually a row copied by hand in the sheet, not a double scan. It may stand in for another tag, so check LG_ScanLog before changing it')}</div>`;
         h += `<div class="lr-wrap"><table><thead><tr><th></th><th>${L('ยิงออกเมื่อ', 'Scanned at')}</th><th>${L('ผู้ยิง', 'By')}</th><th style="text-align:right">${L('จำนวน', 'Qty')}</th><th>${L('ใบส่งของ', 'Delivery note')}</th><th></th></tr></thead><tbody>`;
         gs.slice(0, SHOW_MAX).forEach(g => {
             const f = g.rows[0], nSel = g.rows.filter(r => S.dsel.has(r.id)).length, full = nSel >= g.rows.length - g.need;
-            h += `<tr><td colspan="6" style="background:#f8fafc;border-top:2px solid #e2e8f0"><b class="mono">${esc(f.doc)}</b> <span class="mono ms-2">${esc(f.WO)} / ${esc(f.part)}</span> <span class="bd b-r ms-2">${L('มี ' + g.rows.length + ' แถว ควรมี ' + g.need, g.rows.length + ' rows, expected ' + g.need)}</span> ${f.recv ? '<span class="bd b-g">' + L('LG รับแล้ว', 'Received by LG') + '</span>' : ''}</td></tr>`;
+            h += `<tr><td colspan="6" style="background:#f8fafc;border-top:2px solid #e2e8f0"><b class="mono">${esc(f.doc)}</b> <span class="mono ms-2">${esc(f.WO)} / ${esc(f.part)}</span> ${g.extra ? `<span class="bd b-r ms-2">${L('มี ' + g.rows.length + ' แถว ควรมี ' + g.need, g.rows.length + ' rows, expected ' + g.need)}</span>` : `<span class="bd b-y ms-2">${L('ตรวจในชีต', 'Check the sheet')}${g.tagQty ? L(' · ในแท็ก ' + fmtN(g.tagQty) + ' ชิ้น แต่บันทึก ' + fmtN(g.rows.reduce((a, r) => a + r.qty, 0)), ' · tag ' + fmtN(g.tagQty) + ' pcs, recorded ' + fmtN(g.rows.reduce((a, r) => a + r.qty, 0))) : ''}</span>`} ${f.recv ? '<span class="bd b-g">' + L('LG รับแล้ว', 'Received by LG') + '</span>' : ''}</td></tr>`;
             g.rows.forEach(r => {
                 const on = r.can && S.dsel.has(r.id), dis = !r.can || (!on && full);
                 const tip = !r.can ? L('แถวนี้ไม่มีรหัสแถว หรือรหัสซ้ำกัน ต้องแก้ในชีตเอง', 'No unique row id — fix it in the sheet') : (dis ? L('ต้องเหลือแถวจริงไว้', 'A real row must be kept') : '');
                 h += `<tr class="${on ? 'sel' : ''}"><td><input type="checkbox" class="lr-ck" data-a="drow" data-id="${esc(r.id)}" ${on ? 'checked' : ''} ${dis ? 'disabled' : ''} title="${esc(tip)}"></td><td>${r.t ? dmhm(r.t) : '-'}</td><td>${esc(r.by || '-')}${r.manual ? ' <span class="bd b-n">' + L('คีย์มือ', 'Manual') + '</span>' : ''}</td><td style="text-align:right"><b>${fmtN(r.qty)}</b></td><td class="mono">${esc(r.dn || '-')}</td>
-                    <td>${on ? '<span class="bd b-r">' + L('จะเอาออก', 'To remove') + '</span>' : g.keep.has(r) ? '<span class="bd b-g">' + L('แนะนำให้เก็บ', 'Suggested keep') + '</span>' : '<span class="bd b-y">' + L('น่าจะซ้ำ', 'Likely duplicate') + '</span>'}</td></tr>`;
+                    <td>${on ? '<span class="bd b-r">' + L('จะเอาออก', 'To remove') + '</span>' : !g.extra ? '' : g.keep.has(r) ? '<span class="bd b-g">' + L('แนะนำให้เก็บ', 'Suggested keep') + '</span>' : '<span class="bd b-y">' + L('น่าจะซ้ำ', 'Likely duplicate') + '</span>'}</td></tr>`;
             });
         });
         h += '</tbody></table></div>';
@@ -46781,18 +46902,20 @@ return (_acc && _d.get ? _d.get.call(window) : _plain).apply(this, arguments);
         return { host: host, el: host.firstElementChild };
     }
     const toast = (icon, title) => { try { Swal.fire({ toast: true, position: 'bottom-end', icon: icon, title: title, showConfirmButton: false, timer: 3500 }); } catch (e) { } };
-    const loading = (t) => { try { Swal.fire({ title: t, allowOutsideClick: false, didOpen: () => Swal.showLoading() }); } catch (e) { } };
     const fname = (ext) => { const n = new Date(); return 'Rack_Status_' + n.getFullYear() + pad(n.getMonth() + 1) + pad(n.getDate()) + '_' + pad(n.getHours()) + pad(n.getMinutes()) + '.' + ext; };
+    const popSub = () => { const n = new Date(); return (typeof currentLanguage !== 'undefined' && currentLanguage === 'en' ? 'Rack status ' : 'สถานะแร็ค ') + pad(n.getDate()) + '/' + pad(n.getMonth() + 1) + '/' + n.getFullYear(); };
     let busy = false;
 
     async function saveImage(mode) {
         if (busy) return;
         if (typeof html2canvas !== 'function') { toast('error', 'ยังโหลดตัวสร้างภาพไม่เสร็จ ลองรีเฟรชหน้าแล้วกดใหม่'); return; }
-        busy = true; loading('กำลังสร้างภาพ...');
+        busy = true; window.ImgPop.busy(mode === 'copy' ? 'copy' : 'img', popSub());
         const m = mount();
         try {
+            await window.ImgPop.step(2);
             const sc = Math.max(1, Math.min(2, 14000 / (m.el.offsetHeight || 1)));
             const canvas = await html2canvas(m.el, { scale: sc, backgroundColor: '#ffffff', useCORS: true });
+            await window.ImgPop.step(3);
             const blob = await new Promise((r) => canvas.toBlob(r, 'image/png'));
             m.host.remove();
             try { Swal.close(); } catch (e) { }
@@ -46801,7 +46924,7 @@ return (_acc && _d.get ? _d.get.call(window) : _plain).apply(this, arguments);
             if (mode === 'copy') {
                 try {
                     await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-                    toast('success', 'คัดลอกภาพแล้ว วางในไลน์/อีเมลได้เลย (Ctrl+V)');
+                    window.ImgPop.copied(canvas);
                     return;
                 } catch (e) { toast('info', 'คัดลอกไม่ได้บนเครื่องนี้ ดาวน์โหลดไฟล์ภาพแทน'); }
             }
@@ -46813,7 +46936,7 @@ return (_acc && _d.get ? _d.get.call(window) : _plain).apply(this, arguments);
             a.href = URL.createObjectURL(blob); a.download = file.name;
             document.body.appendChild(a); a.click(); a.remove();
             setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-            if (mode !== 'copy') toast('success', 'บันทึกภาพเรียบร้อยแล้ว');
+            if (mode !== 'copy') window.ImgPop.saved(file.name, canvas);
         } catch (err) {
             m.host.remove();
             try { Swal.close(); } catch (e) { }
@@ -46824,19 +46947,21 @@ return (_acc && _d.get ? _d.get.call(window) : _plain).apply(this, arguments);
     async function savePdf() {
         if (busy) return;
         if (typeof html2pdf === 'undefined') { toast('error', 'ยังโหลดตัวสร้าง PDF ไม่เสร็จ ลองรีเฟรชหน้าแล้วกดใหม่'); return; }
-        busy = true; loading('กำลังสร้าง PDF...');
+        busy = true; window.ImgPop.busy('pdf', popSub());
         const m = mount();
         try {
+            await window.ImgPop.step(2);
+            const pdfName = fname('pdf');
             await html2pdf().set({
-                margin: [8, 8, 8, 8], filename: fname('pdf'),
+                margin: [8, 8, 8, 8], filename: pdfName,
                 image: { type: 'jpeg', quality: 0.95 },
                 html2canvas: { scale: 2, backgroundColor: '#ffffff', useCORS: true, scrollY: 0 },
                 jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' },
                 pagebreak: { mode: ['css', 'legacy'], before: '.rk-pb', avoid: ['tr'] }
-            }).from(m.el).save();
+            }).from(m.el).toPdf().then(() => window.ImgPop.step(3)).save();
             m.host.remove();
             try { Swal.close(); } catch (e) { }
-            toast('success', 'บันทึก PDF เรียบร้อยแล้ว');
+            window.ImgPop.pdf(pdfName);
         } catch (err) {
             m.host.remove();
             try { Swal.close(); } catch (e) { }
@@ -48923,7 +49048,7 @@ ${R}.cd .b.ic,${R}.cd .b.g,${R}.cd .b.x{background:#f1edff!important;box-shadow:
     document.addEventListener('visibilitychange', () => { if (!document.hidden && uname()) load(); });
     setInterval(() => { const p = document.getElementById(PANE); if (p && p.classList.contains('active') && !S.form) render(); }, 30000);
     new MutationObserver(() => { paintNav(); render(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
-    window.__remNavApi = { load: load, state: S, check: check };
+    window.__remNavApi = { load: load, state: S, check: check, clear: () => { Object.keys(cards).forEach((k) => { cards[k].el.remove(); delete cards[k]; }); closeForm(); wasUser = null; } };
     build(); tick();
 })();
 // ===== จบ REMINDER-NAV =====
@@ -48982,8 +49107,11 @@ ${R}.cd .b.ic,${R}.cd .b.g,${R}.cd .b.x{background:#f1edff!important;box-shadow:
  
     // เรียกจากตัวเช็กรถเดิมทุก 30 วินาที
     try { let lg = E(); new MutationObserver(() => { if (E() === lg) return; lg = E(); const d = window.__alToastLast; if (!d) return; Object.keys(cards).forEach((k) => { cards[k].remove(); delete cards[k]; }); window.__alToast(d, false); }).observe(document.body, { attributes: true, attributeFilter: ['class'] }); } catch (e) { }
+    // ออกจากระบบ → ปิดการ์ดที่ค้าง (ไม่นับเป็น "รับทราบ" ล็อกอินใหม่แล้วยังเตือนถ้ารถยังไม่ออก)
+    window.__alToastClear = function () { window.__alToastLast = null; Object.keys(cards).forEach((k) => { cards[k].remove(); delete cards[k]; }); };
     window.__alToast = function (data, soundOn) {
-        if (!uname() || !data) return; window.__alToastLast = data;
+        if (!uname()) { window.__alToastClear(); return; }
+        if (!data) return; window.__alToastLast = data;
         const now = Date.now(), ack = lsGet(ackKey(), []), snz = lsGet(snzKey(), {});
         const act = {}; let beeped = false;
         (data.late || []).forEach((g) => { act[g.key] = [g, true]; });
@@ -56647,7 +56775,7 @@ body.lgm2-pop #lgret-ov>div{border-radius:26px!important;overflow:hidden;box-sha
             steps: [
                 [`กรอกชื่อผู้ใช้`, `Enter your username`, `เปิดเว็บของระบบ แล้วพิมพ์ **Username** ในช่องแรก`, `Open the system page and type your **Username** in the first box.`, 0, null],
                 [`กรอกรหัสผ่าน`, `Enter your password`, `พิมพ์ **Password** ในช่องที่สอง`, `Type your **Password** in the second box.`, 1, [`y`, `ระวังตัวพิมพ์เล็ก/ใหญ่ และ Caps Lock ที่เปิดค้างไว้`, `Mind upper/lower case and a stuck Caps Lock.`]],
-                [`กดเข้าสู่ระบบ`, `Press Log in`, `กดปุ่ม [[b|เข้าสู่ระบบ →]] หรือกด Enter รถบรรทุกจะวิ่งตามแถบเปอร์เซ็นต์ จากนั้นขึ้นข้อความ **ยินดีต้อนรับ** พร้อมชื่อและสิทธิ์ของคุณ`, `Press [[b|Log in →]] or hit Enter. A truck drives along the progress bar, then **Welcome** appears with your name and role.`, 2, null],
+                [`กดเข้าสู่ระบบ`, `Press Log in`, `กดปุ่ม [[b|เข้าสู่ระบบ →]] หรือกด Enter รถบรรทุกจะวิ่งไปที่คลัง พอประตูคลังเปิดจะขึ้นข้อความ **ยินดีต้อนรับ** พร้อมชื่อและสิทธิ์ของคุณ`, `Press [[b|Log in →]] or hit Enter. A truck drives to the warehouse, the door opens, then **Welcome** appears with your name and role.`, 2, null],
                 [`เข้าสู่หน้าสต็อกคงเหลือ`, `You land on Stock Balance`, `ระบบพาเข้าหน้า **สต็อกคงเหลือ** อัตโนมัติ`, `The system takes you to **Stock Balance** automatically.`, 3, null],
                 [`ออกจากระบบ`, `Logging out`, `คลิก **รูปโปรไฟล์และชื่อ** มุมขวาบน เลือก [[r|ออกจากระบบ]] ที่ท้ายเมนู แล้วยืนยัน`, `Click your **profile picture and name** (top right), pick [[r|Log out]] at the bottom of the menu, then confirm.`, null, [`g`, `ถ้าหลายคนใช้เครื่องเดียวกัน ให้ออกจากระบบทุกครั้ง เพราะทุกรายการในประวัติบันทึกชื่อผู้ทำ`, `On a shared computer always log out — every History entry records who did it.`]]
             ],
@@ -57636,7 +57764,7 @@ html.mnl-lock,html.mnl-lock body{overflow:visible!important;height:auto!importan
             steps: [
                 [`กรอกชื่อผู้ใช้`, `Enter your username`, `เปิดเว็บของระบบ แล้วพิมพ์ **Username** ในช่องแรก`, `Open the system page and type your **Username** in the first box.`, 0, null],
                 [`กรอกรหัสผ่าน`, `Enter your password`, `พิมพ์ **Password** ในช่องที่สอง`, `Type your **Password** in the second box.`, 1, [`y`, `ระวังตัวพิมพ์เล็ก/ใหญ่ และ Caps Lock ที่เปิดค้างไว้`, `Mind upper/lower case and a stuck Caps Lock.`]],
-                [`กดเข้าสู่ระบบ`, `Press Log in`, `กดปุ่ม [[b|เข้าสู่ระบบ →]] หรือกด Enter รถบรรทุกจะวิ่งตามแถบเปอร์เซ็นต์ จากนั้นขึ้นข้อความ **ยินดีต้อนรับ** พร้อมชื่อและสิทธิ์ของคุณ`, `Press [[b|Log in →]] or hit Enter. A truck drives along the progress bar, then **Welcome** appears with your name and role.`, 2, null],
+                [`กดเข้าสู่ระบบ`, `Press Log in`, `กดปุ่ม [[b|เข้าสู่ระบบ →]] หรือกด Enter รถบรรทุกจะวิ่งไปที่คลัง พอประตูคลังเปิดจะขึ้นข้อความ **ยินดีต้อนรับ** พร้อมชื่อและสิทธิ์ของคุณ`, `Press [[b|Log in →]] or hit Enter. A truck drives to the warehouse, the door opens, then **Welcome** appears with your name and role.`, 2, null],
                 [`เข้าสู่หน้าสต็อกคงเหลือ`, `You land on Stock Balance`, `ระบบพาเข้าหน้า **สต็อกคงเหลือ** อัตโนมัติ`, `The system takes you to **Stock Balance** automatically.`, 3, null],
                 [`ออกจากระบบ`, `Logging out`, `คลิก **รูปโปรไฟล์และชื่อ** มุมขวาบน เลือก [[r|ออกจากระบบ]] ที่ท้ายเมนู แล้วยืนยัน`, `Click your **profile picture and name** (top right), pick [[r|Log out]] at the bottom of the menu, then confirm.`, null, [`g`, `ถ้าหลายคนใช้เครื่องเดียวกัน ให้ออกจากระบบทุกครั้ง เพราะทุกรายการในประวัติบันทึกชื่อผู้ทำ`, `On a shared computer always log out — every History entry records who did it.`]]
             ],
@@ -60178,7 +60306,6 @@ async function populateSalesDashboard(startDate, endDate) {
     // แท็บ "โอนย้าย & สรุปสถานะ" → ใช้รายงานสถานะแร็คเดิมของแดชบอร์ดแร็ค (rkaSaveImage / rkaSavePdf)
     // แท็บ "ประวัติการโอนย้าย"    → ออกรายงานประวัติตามตัวกรองที่เลือกอยู่ (สูงสุด 200 แถวล่าสุด; CSV ได้ทั้งหมด)
     const toast = (icon, title) => { try { Swal.fire({ toast: true, position: 'bottom-end', icon: icon, title: title, showConfirmButton: false, timer: 3800 }); } catch (e) { } };
-    const loading = (t) => { try { Swal.fire({ title: t, allowOutsideClick: false, didOpen: () => Swal.showLoading() }); } catch (e) { } };
     const closeSw = () => { try { Swal.close(); } catch (e) { } };
     const fname = (ext) => { const n = new Date(); return 'Rack_History_' + n.getFullYear() + pad(n.getMonth() + 1) + pad(n.getDate()) + '_' + pad(n.getHours()) + pad(n.getMinutes()) + '.' + ext; };
     let busyX = false;
@@ -60219,11 +60346,11 @@ async function populateSalesDashboard(startDate, endDate) {
     async function histImage(mode) {
         if (busyX) return;
         if (typeof html2canvas !== 'function') { toast('error', L('ยังโหลดตัวสร้างภาพไม่เสร็จ ลองรีเฟรชหน้าแล้วกดใหม่', 'Image tool not loaded yet — refresh and try again')); return; }
-        busyX = true; loading(L('กำลังสร้างภาพ...', 'Creating image...'));
+        busyX = true; window.ImgPop.busy(mode === 'copy' ? 'copy' : 'img', L('ประวัติโอนย้ายแร็ค · ', 'Rack transfers · ') + rangeLabel()); let cv = null;
         const m = mountReport();
         try {
             const sc = Math.max(1, Math.min(2, 14000 / (m.el.offsetHeight || 1)));
-            const job = html2canvas(m.el, { scale: sc, backgroundColor: '#ffffff', useCORS: true }).then((c) => new Promise((r) => c.toBlob(r, 'image/png')));
+            const job = window.ImgPop.step(2).then(() => html2canvas(m.el, { scale: sc, backgroundColor: '#ffffff', useCORS: true })).then((c) => { cv = c; return window.ImgPop.step(3); }).then(() => new Promise((r) => cv.toBlob(r, 'image/png')));
             let copyP = null;
             if (mode === 'copy' && navigator.clipboard && typeof window.ClipboardItem === 'function') {
                 try { copyP = navigator.clipboard.write([new ClipboardItem({ 'image/png': job.then((b) => { if (!b) throw new Error('no-blob'); return b; }) })]); copyP.catch(() => { }); } catch (e) { copyP = null; }
@@ -60231,26 +60358,27 @@ async function populateSalesDashboard(startDate, endDate) {
             const blob = await job; m.host.remove(); closeSw();
             if (!blob) throw new Error(L('สร้างไฟล์ภาพไม่ได้', 'Could not create image'));
             if (mode === 'copy') {
-                if (copyP) { try { await copyP; toast('success', L('คัดลอกภาพแล้ว วางในไลน์/อีเมลได้เลย (Ctrl+V)', 'Image copied — paste with Ctrl+V')); return; } catch (e) { } }
+                if (copyP) { try { await copyP; window.ImgPop.copied(cv); return; } catch (e) { } }
                 toast('info', L('คัดลอกไม่ได้บนเครื่องนี้ ดาวน์โหลดไฟล์ภาพแทน', 'Copy not available — downloading instead'));
             }
             const file = new File([blob], fname('png'), { type: 'image/png' });
             const isPhone = /Android|iPhone|iPad/i.test(navigator.userAgent) && navigator.maxTouchPoints > 0;
             if (mode !== 'copy' && isPhone && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Rack History' }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
             const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-            if (mode !== 'copy') toast('success', L('บันทึกภาพเรียบร้อยแล้ว', 'Image saved'));
+            if (mode !== 'copy') window.ImgPop.saved(file.name, cv);
         } catch (err) { m.host.remove(); closeSw(); toast('error', L('สร้างภาพไม่สำเร็จ: ', 'Could not create image: ') + (err && err.message ? err.message : err)); }
         finally { busyX = false; }
     }
     async function histPdf() {
         if (busyX) return;
         if (typeof html2pdf === 'undefined') { toast('error', L('ยังโหลดตัวสร้าง PDF ไม่เสร็จ ลองรีเฟรชหน้าแล้วกดใหม่', 'PDF tool not loaded yet — refresh and try again')); return; }
-        busyX = true; loading(L('กำลังสร้าง PDF...', 'Creating PDF...'));
+        busyX = true; window.ImgPop.busy('pdf', L('ประวัติโอนย้ายแร็ค · ', 'Rack transfers · ') + rangeLabel());
         const m = mountReport();
         try {
-            await html2pdf().set({ margin: [8, 8, 8, 8], filename: fname('pdf'), image: { type: 'jpeg', quality: 0.95 }, html2canvas: { scale: 2, backgroundColor: '#ffffff', useCORS: true, scrollY: 0 },
-                jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }, pagebreak: { mode: ['css', 'legacy'], avoid: ['tr'] } }).from(m.el).save();
-            m.host.remove(); closeSw(); toast('success', L('บันทึก PDF เรียบร้อยแล้ว', 'PDF saved'));
+            await window.ImgPop.step(2); const pdfName = fname('pdf');
+            await html2pdf().set({ margin: [8, 8, 8, 8], filename: pdfName, image: { type: 'jpeg', quality: 0.95 }, html2canvas: { scale: 2, backgroundColor: '#ffffff', useCORS: true, scrollY: 0 },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }, pagebreak: { mode: ['css', 'legacy'], avoid: ['tr'] } }).from(m.el).toPdf().then(() => window.ImgPop.step(3)).save();
+            m.host.remove(); closeSw(); window.ImgPop.pdf(pdfName);
         } catch (err) { m.host.remove(); closeSw(); toast('error', L('สร้าง PDF ไม่สำเร็จ: ', 'Could not create PDF: ') + (err && err.message ? err.message : err)); }
         finally { busyX = false; }
     }
@@ -61926,22 +62054,26 @@ body:has(#anB-dr.open) #calc-toggle-btn,body:has(#anB-dr.open) #support-fab-btn,
     var tx = function (th, en) { return EN() ? en : th; };
     var pad = function (n) { return String(n).padStart(2, '0'); };
     var toast = function (icon, title) { try { Swal.fire({ toast: true, position: 'bottom-end', icon: icon, title: title, showConfirmButton: false, timer: 4000 }); } catch (e) {} };
-    var loading = function (t) { try { Swal.fire({ title: t, allowOutsideClick: false, didOpen: function () { Swal.showLoading(); } }); } catch (e) {} };
     var closeSwal = function () { try { Swal.close(); } catch (e) {} };
     var busy = false;
 
     // ดึง HTML ของตารางแผนจากฟังก์ชันพิมพ์ A3 เดิม (หน้าตาเหมือนใบ A3 ทุกประการ)
-    function grabPlanHtml() {
+    function openPop(mode) {
+        var pd = document.getElementById('view-plan-date'), pv = String((pd && pd.value) || '').split('-');
+        window.ImgPop.busy(mode === 'copy' ? 'copy' : 'img', tx('แผนการจัดส่ง', 'Delivery plan') + (pv.length === 3 ? ' ' + pv[2] + '/' + pv[1] + '/' + pv[0] : ''));
+    }
+    function grabPlanHtml(mode) {
         return new Promise(function (resolve) {
             var orig = window.downloadDeliveryPlanPDF;
             if (typeof orig !== 'function') { resolve(null); return; }
-            var saved = window.html2pdf, html = null, done = false;
+            var saved = window.html2pdf, savedOpen = window.dpPlanBusyOpen, html = null, done = false;
             var fake = function () {
                 var o = { set: function () { return o; }, from: function (h) { html = h; return o; }, save: function () { return new Promise(function () {}); } };
                 return o;
             };
-            var finish = function (v) { if (done) return; done = true; window.html2pdf = saved; resolve(v); };
+            var finish = function (v) { if (done) return; done = true; window.html2pdf = saved; window.dpPlanBusyOpen = savedOpen; resolve(v); };
             window.html2pdf = fake;
+            window.dpPlanBusyOpen = function () { openPop(mode); };   // ใช้ป๊อปอัปบันทึกภาพแทนป๊อปอัปของปุ่มพิมพ์ A3
             try { orig(); } catch (e) { finish(null); return; }
             var t0 = Date.now();
             (function poll() {
@@ -61953,13 +62085,12 @@ body:has(#anB-dr.open) #calc-toggle-btn,body:has(#anB-dr.open) #support-fab-btn,
     }
 
     // สร้างรูป (คืนค่า {blob, name} หรือ null ถ้าไม่มีข้อมูลให้ทำ)
-    async function render() {
+    async function render(mode) {
         var host = null;
         try {
-            var html = await grabPlanHtml();
-            if (!html) return null;
-            closeSwal();
-            loading(tx('กำลังสร้างภาพ...', 'Creating image...'));
+            var html = await grabPlanHtml(mode);
+            if (!html) { if (window.ImgPop.isOpen()) closeSwal(); return null; }
+            if (!window.ImgPop.isOpen()) openPop(mode);
             host = document.createElement('div');
             host.style.cssText = 'position:fixed;left:-12000px;top:0;width:1560px;background:#fff;pointer-events:none;';
             host.innerHTML = html;
@@ -61970,13 +62101,15 @@ body:has(#anB-dr.open) #calc-toggle-btn,body:has(#anB-dr.open) #support-fab-btn,
             }));
             var h = el.offsetHeight || 1, w = el.offsetWidth || 1500;
             var sc = Math.max(1, Math.min(2, 14000 / h, Math.sqrt(1.2e8 / (w * h))));
+            await window.ImgPop.step(2);
             var canvas = await html2canvas(el, { scale: sc, backgroundColor: '#ffffff', useCORS: true });
+            await window.ImgPop.step(3);
             var blob = await new Promise(function (r) { canvas.toBlob(r, 'image/png'); });
             host.remove(); host = null;
             closeSwal();
             var di = document.getElementById('view-plan-date'), n = new Date();
             var name = 'Delivery_Plan_' + ((di && di.value) || (n.getFullYear() + '-' + pad(n.getMonth() + 1) + '-' + pad(n.getDate()))) + '_' + pad(n.getHours()) + pad(n.getMinutes()) + '.png';
-            return { blob: blob, name: name };
+            return { blob: blob, name: name, canvas: canvas };
         } finally { if (host) host.remove(); }
     }
 
@@ -61994,7 +62127,7 @@ body:has(#anB-dr.open) #calc-toggle-btn,body:has(#anB-dr.open) #support-fab-btn,
     }
 
     // ถ้าคัดลอกอัตโนมัติไม่ได้: โชว์รูปให้ดู + ปุ่ม "คัดลอกภาพ" (กดใหม่ 1 ครั้งเบราว์เซอร์จะยอมให้คัดลอก)
-    function copyDialog(blob, name) {
+    function copyDialog(blob, name, canvas) {
         var url = URL.createObjectURL(blob);
         Swal.fire({
             title: tx('กดปุ่มคัดลอกอีกครั้ง', 'Press Copy once more'),
@@ -62012,8 +62145,8 @@ body:has(#anB-dr.open) #calc-toggle-btn,body:has(#anB-dr.open) #support-fab-btn,
             }
         }).then(function (res) {
             URL.revokeObjectURL(url);
-            if (res.isConfirmed) toast('success', tx('คัดลอกภาพแล้ว วางในไลน์ได้เลย (Ctrl+V)', 'Image copied — paste it with Ctrl+V'));
-            else if (res.isDenied) { download(blob, name); toast('info', tx('บันทึกภาพเรียบร้อยแล้ว', 'Image saved')); }
+            if (res.isConfirmed) window.ImgPop.copied(canvas);
+            else if (res.isDenied) { download(blob, name); window.ImgPop.saved(name, canvas); }
         });
     }
 
@@ -62022,7 +62155,7 @@ body:has(#anB-dr.open) #calc-toggle-btn,body:has(#anB-dr.open) #support-fab-btn,
         if (typeof html2canvas !== 'function') { toast('error', tx('ยังโหลดตัวสร้างภาพไม่เสร็จ ลองรีเฟรชหน้าแล้วกดใหม่', 'Image tool is still loading — refresh and try again')); return; }
         busy = true;
         try {
-            var job = render();
+            var job = render(mode);
             var copyP = null;
             if (mode === 'copy' && navigator.clipboard && typeof window.ClipboardItem === 'function') {
                 // เริ่มสั่งคัดลอก "ทันทีที่กดปุ่ม" (ส่งรูปที่กำลังสร้างเข้าไปเป็น Promise) — เบราว์เซอร์จึงยังนับว่าเป็นการกดของผู้ใช้
@@ -62035,14 +62168,14 @@ body:has(#anB-dr.open) #calc-toggle-btn,body:has(#anB-dr.open) #support-fab-btn,
             if (!r) return;
             if (mode === 'copy') {
                 if (copyP) {
-                    try { await copyP; toast('success', tx('คัดลอกภาพแล้ว วางในไลน์ได้เลย (Ctrl+V)', 'Image copied — paste it with Ctrl+V')); return; }
+                    try { await copyP; window.ImgPop.copied(r.canvas); return; }
                     catch (e) { console.warn('DELIVERY-PLAN-IMAGE copy', e); }
                 }
-                copyDialog(r.blob, r.name);
+                copyDialog(r.blob, r.name, r.canvas);
                 return;
             }
             await download(r.blob, r.name);
-            toast('success', tx('บันทึกภาพเรียบร้อยแล้ว', 'Image saved'));
+            window.ImgPop.saved(r.name, r.canvas);
         } catch (err) {
             closeSwal();
             toast('error', tx('สร้างภาพไม่สำเร็จ: ', 'Could not create the image: ') + (err && err.message ? err.message : err));
