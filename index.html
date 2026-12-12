@@ -6441,7 +6441,7 @@ clearInterval(window.mascotLoopTimer);
         const canViewHistory = isMasterAdmin || currentUser.canViewHistory;
         const canCountStock = isMasterAdmin || currentUser.canCountStock;
         const canConvert = isMasterAdmin || currentUser.canConvertPart;
-        const canDeliveryPlan = isMasterAdmin || currentUser.canManageDeliveryPlan;
+        const canDeliveryPlan = isMasterAdmin || currentUser.canManageDeliveryPlan || currentUser.canSplitDelivery;   // SPLIT-TRIP: มีแค่สิทธิ์แบ่งรอบก็เห็นหน้าแผน (ปุ่มอื่นถูกซ่อน)
         const canManageRack = isMasterAdmin || currentUser.canManageRack; // 👈 ดึงค่าสิทธิ์ Rack
         const canManageProducts = isMasterAdmin || currentUser.canManageProducts;
         const canManageUsers = isMasterAdmin || currentUser.canManageUsers;
@@ -45898,6 +45898,7 @@ return (_acc && _d.get ? _d.get.call(window) : _plain).apply(this, arguments);
     (CATS.find(c => c.items.some(it => it[0] === 'canManageDeliveryPlan')) || CATS[0]).items.push(['printTags', 'ออกแท็ก BROSE / HANON', 'ออกแท็ก รีปริ้น และออกใบแทนแท็กหาย (ไม่ต้องมีสิทธิ์จัดการแผนจัดส่ง)', 'qr-code']);
     EXTRA_KEYS.push('canViewStock', 'canViewDashboard', 'canUseReminder', 'printTags');
     PRESETS.forEach(p => { p.keys.push('canViewStock', 'canUseReminder'); });
+    (CATS.find(c => c.items.some(it => it[0] === 'canManageDeliveryPlan')) || CATS[0]).items.push(['canSplitDelivery', 'แบ่งรอบจัดส่ง', 'ย้ายบางพาร์ทไปรอบใหม่ในหน้า Delivery plan (คนที่จัดการแผนจัดส่งได้ ใช้ได้อยู่แล้ว)', 'signpost-split']); EXTRA_KEYS.push('canSplitDelivery');   // SPLIT-TRIP
     (CATS.find(c => c.items.some(it => it[0] === 'canManageDeliveryPlan')) || CATS[0]).items.push(['canApproveShortRecv', 'อนุมัติรับเข้าส่วนที่ขาด', 'อนุมัติรับสินค้าที่ขาดเข้าสต็อกตอนปล่อยรถ ในหน้า Delivery plan', 'patch-check']); EXTRA_KEYS.push('canApproveShortRecv');   // SHORT-RECV
     (CATS.find(c => c.name === 'งาน LG') || CATS[CATS.length - 1]).items.push(['canLogLineStop', 'บันทึกจอดไลน์', 'เพิ่ม / จบการจอดไลน์ ในหน้า LG Delivery Status', 'pause-circle']); EXTRA_KEYS.push('canLogLineStop');   // LINESTOP-PERM
     (PRESETS.find(p => p.name === 'หัวหน้าไลน์ LG') || { keys: [] }).keys.push('canLogLineStop');   // LINESTOP-PERM
@@ -50147,6 +50148,7 @@ ${R}.cd .b.ic,${R}.cd .b.g,${R}.cd .b.x{background:#f1edff!important;box-shadow:
         'ทำรายการนับสต็อก': 'Do stock counts', 'เปลี่ยนรหัสสินค้า': 'Convert product code', 'Convert รหัสสินค้าในสต็อก': 'Convert product codes in stock', 'ยกเลิกรายการในประวัติ': 'Cancel history entries',
         'กดยกเลิก (ย้อนกลับ) รายการรับ/จ่ายในหน้า "ประวัติการทำรายการ"': 'Cancel (reverse) in/out entries on the History page', 'จัดส่ง & แพ็คกิ้ง': 'Delivery & packing', 'จัดการแผนจัดส่ง': 'Manage delivery plan', 'สร้าง / แก้ไขแผนการจัดส่ง': 'Create / edit delivery plans',
         'จัดการ Rack (แพ็คกิ้ง)': 'Manage racks (packing)', 'ระบบแพ็คกิ้งและ Rack': 'Packing and rack system', 'ปลดล็อกล็อตค้าง (Q)': 'Unlock held lots (Q)', 'ตรวจสอบ / ปลดล็อกล็อตค้าง': 'Review / unlock held lots',
+        'แบ่งรอบจัดส่ง': 'Split delivery trips', 'ย้ายบางพาร์ทไปรอบใหม่ในหน้า Delivery plan (คนที่จัดการแผนจัดส่งได้ ใช้ได้อยู่แล้ว)': 'Move some parts to a new trip on Delivery plan (plan managers already can)',
         'อนุมัติรับเข้าส่วนที่ขาด': 'Approve missing-stock receipts', 'อนุมัติรับสินค้าที่ขาดเข้าสต็อกตอนปล่อยรถ ในหน้า Delivery plan': 'Approve receiving missing items into stock when releasing a truck',
         'จัดการคำขอจองรถ': 'Manage truck bookings', 'กดอนุมัติ / ปฏิเสธ / แก้ไขเวลา / ยกเลิก คำขอจองรถในหน้า Delivery plan': 'Approve / reject / reschedule / cancel truck bookings on Delivery plan', 'งาน LG': 'LG work',
         'เช็คแท็กค้างสแกน': 'Check unscanned tags', 'เช็คแท็ก LG ที่ยังไม่สแกน': 'Check LG tags not yet scanned', 'รับแท็กที่ LG': 'Receive tags at LG', 'ยิงรับแท็กที่หน้างาน LG': 'Scan tags in at LG', 'รับแท็กย้อนหลัง': 'Back-date tag receipt',
@@ -53134,6 +53136,9 @@ ${boxes}
 .dpB .ab{display:flex;gap:6px;margin-top:11px;cursor:default}
 .dpB .b{border:0;border-radius:11px;padding:8px 12px;font:inherit;font-size:.8rem;font-weight:500;display:inline-flex;gap:6px;align-items:center;justify-content:center;cursor:pointer;white-space:nowrap}.dpB .b *{pointer-events:none}
 .dpB .b.go{background:linear-gradient(135deg,#2563eb,#0ea5e9);color:#fff;flex:1;box-shadow:0 6px 14px rgba(14,165,233,.3)}.dpB .b.ok{background:linear-gradient(135deg,#10b981,#059669);color:#fff;flex:1}.dpB .b.g{background:#f1f5f9;color:#334155;flex:1}.dpB .b.ic{flex:none;width:36px;padding:8px 0;background:#f1f5f9;color:#475569}.dpB .b.ic.x{color:#be123c;background:#fff1f2}.dpB .b:hover{filter:brightness(.96)}
+.dpB .ab{flex-wrap:wrap}.dpB .b.go{min-width:100px}.dpB .b.sp{background:#e0e7ff;color:#3730a3;flex:1;min-width:92px}
+.dpB .sp-bd{margin-top:9px;background:#eef2ff;border:1px solid #c7d2fe;border-radius:12px;padding:7px 10px;font-size:.78rem;color:#3730a3;display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:default}.dpB .sp-bd small{display:block;color:#475569;font-size:.74rem;margin-top:1px}.dpB .sp-bd button{border:1px solid #a5b4fc;background:#fff;color:#3730a3;border-radius:9px;padding:5px 11px;font:inherit;font-weight:600;white-space:nowrap;cursor:pointer}
+.dpB.lim #dpB-qa,.dpB.lim [data-act=tpl],.dpB.lim [data-act=xl],.dpB.lim [data-act=rel],.dpB.lim [data-act=ret],.dpB.lim [data-act=adj],.dpB.lim [data-act=edt],.dpB.lim [data-act=cnl],.dpB.lim .mk{display:none!important}
 .dpB .items{margin-top:10px;border-top:1px dashed #e2e8f0;padding-top:6px;cursor:default}
 .dpB .it{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.4fr) auto;gap:8px;padding:7px 2px;border-bottom:1px solid #f1f5f9;font-size:.78rem;align-items:center}.dpB .it:last-child{border:0}
 .dpB .it b{font-weight:600}.dpB .it small{display:block;color:#94a3b8;font-size:.68rem}.dpB .it .qq2{font-weight:700;color:#047857;white-space:nowrap}
@@ -53240,6 +53245,7 @@ ${main}${qty}<div class="qi qt"><i class="bi bi-clock"></i><input id="dpB-time" 
     // ---------- วาดกระดาน ----------
     function render(targetDate) {
         if (!document.getElementById('dpB-board')) return;
+        if (window.SplitTrip) root.classList.toggle('lim', !window.SplitTrip.manage());
         let d = fdate(targetDate || viewInp.value) || S.date || todayStr();
         if (!parseYmd(d)) d = todayStr();
         const changed = d !== S.date; S.date = d;
@@ -53278,8 +53284,9 @@ ${main}${qty}<div class="qi qt"><i class="bi bi-clock"></i><input id="dpB-time" 
         if (g.status === 'Delivering') { const el = elapsed(g), red = el && el.mins > 180; mid = `<div class="rn${red ? ' red' : ''}"><span>🚛 <b>${esc(g.plate || '-')}</b>${g.out ? ' · ' + esc(t('out', { t: g.out })) : ''}</span>${el ? `<b>${esc(t('since', { s: el.text }))}</b>` : ''}</div>`; }
         else if (g.status === 'Completed') mid = `<div class="dn2"><span>🚛 ${esc(g.plate || '-')}</span>${g.out || g.back ? `<span>${esc(g.out || '?')} → ${esc(g.back || '?')}</span>` : ''}</div>`;
         const k = ` data-k="${g.idx}"`, bt = (act, cls, ic, label, tip) => `<button type="button" class="b ${cls}" data-act="${act}"${k}${tip ? ` title="${esc(tip)}"` : ''}><i class="bi ${ic}"></i>${label ? esc(label) : ''}</button>`;
+        if (window.SplitTrip) { try { mid += window.SplitTrip.badge(g); } catch (e) { console.warn('SPLIT badge', e); } }
         let btns = '';
-        if (g.status === 'Pending') btns = bt('rel', 'go', 'bi-truck', t(g.job === 'K' ? 'relK' : 'rel')) + bt('pl', 'ic', 'bi-file-earmark-text', '', t('pl')) + bt('adj', 'ic', 'bi-sliders', '', t('adj')) + bt('edt', 'ic', 'bi-clock', '', t('edt')) + bt('cnl', 'ic x', 'bi-x-lg', '', t('cnl'));
+        if (g.status === 'Pending') btns = bt('rel', 'go', 'bi-truck', t(g.job === 'K' ? 'relK' : 'rel')) + (g.job === 'D' && window.SplitTrip && window.SplitTrip.can() && (g.items.length > 1 || g.total > 1) ? bt('spl', 'sp', 'bi-signpost-split', (typeof currentLanguage !== 'undefined' && currentLanguage === 'en') ? 'Split' : 'แบ่งรอบ') : '') + bt('pl', 'ic', 'bi-file-earmark-text', '', t('pl')) + bt('adj', 'ic', 'bi-sliders', '', t('adj')) + bt('edt', 'ic', 'bi-clock', '', t('edt')) + bt('cnl', 'ic x', 'bi-x-lg', '', t('cnl'));
         else if (g.status === 'Delivering') btns = bt('ret', 'ok', 'bi-box-arrow-in-down', t('back')) + bt('pl', 'ic', 'bi-file-earmark-text', '', t('pl')) + bt('photos', 'ic', 'bi-camera', '', t('photos')) + bt('cnl', 'ic x', 'bi-x-lg', '', t('cnl'));
         else btns = bt('photos', 'g', 'bi-camera', t('photos'));
         const items = open ? `<div class="items">${g.items.map((p) => `<div class="it"><div><b>${esc(p.productId)}</b><small>${esc(p.productName || '')}</small></div><div><span class="qq2">${fmt(parseInt(p.quantity, 10) || 0)} ${esc(unit)}</span>${str(p.remarks) ? `<small>${esc(p.remarks)}</small>` : ''}${str(p.invoiceNumber) ? `<small><i class="bi bi-receipt"></i> ${esc(p.invoiceNumber)}</small>` : ''}</div>${g.status === 'Pending' ? `<div class="mk"><button type="button" data-act="iedit" data-id="${esc(p.id)}" title="${esc(t('iedit'))}"><i class="bi bi-pencil"></i></button><button type="button" class="d" data-act="idel" data-id="${esc(p.id)}" title="${esc(t('idel'))}"><i class="bi bi-trash3"></i></button></div>` : '<div class="mk lk"><i class="bi bi-lock"></i></div>'}</div>`).join('')}</div>` : '';
@@ -53362,6 +53369,9 @@ ${main}${qty}<div class="qi qt"><i class="bi bi-clock"></i><input id="dpB-time" 
             if (act === 'put') { putCart(); return; }
             if (act === 'savecart') { saveCart(); return; }
             if (act === 'multi') { readBar(); S.multi = !S.multi; if (!S.multi) S.cart = []; renderBar(); return; }
+            if (window.SplitTrip && !window.SplitTrip.manage() && ['tpl', 'xl', 'add', 'put', 'savecart', 'multi', 'rel', 'ret', 'adj', 'edt', 'cnl', 'iedit', 'idel'].indexOf(act) >= 0) return;   // มีแค่สิทธิ์แบ่งรอบ
+            if (act === 'spl' && g) { window.SplitTrip.open(g.date, g.time, g.customer); return; }
+            if (act === 'mrg') { window.SplitTrip.merge(a.dataset.sid); return; }
             if (act === 'rel' && g) return callG('releaseGroupVehicle', g);
             if (act === 'ret' && g) return callG('returnGroupVehicle', g);
             if (act === 'pl' && g) return callG('generatePackingListPDF', g);
@@ -53535,7 +53545,15 @@ ${main}${qty}<div class="qi qt"><i class="bi bi-clock"></i><input id="dpB-time" 
 .ppx-o{background:#fff;color:#2563eb;border:2px solid #2563eb;padding:10px 18px}.ppx-o2{background:#fff;color:#b45309;border:2px solid #d97706;padding:10px 18px}
 .ppx-pop.ppx-short .swal2-actions .ppx-g{margin-left:auto}
 .sr-go{flex:1 0 100%;min-height:54px;font-size:16px;background:#047857;color:#fff;flex-wrap:wrap}.sr-go small{font-size:13px;font-weight:400}.sr-go:hover{background:#065f46}
-.sr-pop.swal2-popup{width:min(560px,94vw)!important}
+.sr-pop.swal2-popup,.sp-pop.swal2-popup{width:min(560px,94vw)!important}
+.sp-h{font-size:14.5px;font-weight:700;color:#0f172a;margin:18px 0 8px}.sp-h:first-child{margin-top:0}.sp-pop [hidden]{display:none!important}
+.sp-ch{display:flex;flex-wrap:wrap;gap:7px}.sp-ch button{border:1.5px solid #cbd5e1;background:#fff;color:#334155;border-radius:12px;padding:8px 13px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;line-height:1.3}.sp-ch button small{display:block;font-size:11.5px;font-weight:400;color:#64748b}.sp-ch button:hover{background:#f1f5f9}.sp-ch button.on{background:#dbeafe;border-color:#2563eb;color:#1e40af}.sp-ch button:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+.sp-r{display:grid;grid-template-columns:24px minmax(0,1fr) 62px 92px;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid #e8edf5}.sp-r input[type=checkbox]{width:20px;height:20px;accent-color:#2563eb;cursor:pointer}.sp-r label{margin:0;cursor:pointer;min-width:0}.sp-r label b{font-size:14.5px;color:#0f172a}.sp-r label small{margin-left:6px;font-size:12px;color:#64748b}.sp-r label em{display:block;font-style:normal;font-size:12px}.sp-r em.g{color:#047857}.sp-r em.y{color:#b45309}
+.sp-r .pl{text-align:right;font-size:14px;color:#334155}.sp-r .ppx-inp{min-height:40px;padding:6px 8px;font-size:15px;text-align:right}.sp-hd{padding:10px 0 4px}.sp-hd span{font-size:12.5px!important;color:#64748b!important}
+.sp-cu{display:grid;grid-template-columns:1.3fr 1fr;gap:8px;margin-top:8px}#sp-wt{margin-top:8px}
+.sp-sum{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin-top:18px;color:#64748b}.sp-sum>div{background:#f1f5f9;border-radius:14px;padding:10px 14px;min-height:88px}.sp-sum small{display:block;font-size:12.5px;color:#475569}.sp-sum b{display:block;font-size:20px;color:#0f172a;line-height:1.35}
+.sp-tr{border:1px solid #dbe2ee;border-radius:14px;padding:11px 14px;margin-bottom:9px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;font-size:14px}.sp-tr b{font-size:16px}.sp-tr small{flex:1 0 100%;color:#3730a3;font-size:13px}
+.sp-go{flex:1 0 100%;min-height:48px;background:#e0e7ff;color:#3730a3}.sp-go:hover{background:#c7d2fe}
 .sr-all{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:8px;align-items:center;margin-bottom:12px;font-size:13px;font-weight:600;color:#475569}
 .sr-pop .ppx-inp{min-height:44px;padding:8px 10px;font-size:15px}
 .sr-r{border:1px solid #dbe2ee;border-radius:16px;padding:12px 14px;margin-bottom:10px}.sr-r .h{display:flex;justify-content:space-between;align-items:center;gap:8px}.sr-r .h b{font-size:15px}.sr-r .h small{color:#64748b;margin-left:6px;font-size:12px}
@@ -53974,6 +53992,7 @@ ${left.length ? `<div class="ppx-msg y"><i class="bi bi-exclamation-triangle-fil
             // คำขอเก่าเกิน 2 วันที่ไม่มีในรายการแล้ว → เลิกติดตาม
             if (!SR.bad && SR.at) { let ch = false; Object.keys(mine).forEach((id) => { if (Date.now() - mine[id] > 172800000) { delete mine[id]; ch = true; } }); if (ch) srSet(mineKey(), mine); }
         }
+        if (me) { try { splitNotice(me, live); } catch (e) { console.warn('SPLIT notice', e); } }
         Object.keys(srCards).forEach((k) => { if (!live[k]) srDrop(k); });
         // ปุ่มในแถบเครื่องมือหน้า Delivery plan (เฉพาะผู้อนุมัติ และเมื่อมีคำขอค้าง)
         const anchor = document.getElementById('vrq-btn'), n = me && canApproveRecv(me) ? srPending().length : 0; let b = document.getElementById('sr-btn');
@@ -53998,6 +54017,158 @@ ${left.length ? `<div class="ppx-msg y"><i class="bi bi-exclamation-triangle-fil
     window.__srApi = { fetch: srFetch, state: SR };
     // ===== จบ SHORT-RECV-REQ =====
     // ===== จบ SHORT-RECV =====
+    // ================= SPLIT-TRIP: แบ่งรอบ (บางพาร์ทไปก่อน ที่เหลือไปรอบใหม่) / รวมกลับ =================
+    const canManagePlan = (u) => !!u && (u.username === 'admin' || String(u.role).toLowerCase() === 'admin' || isTrueV(u.canManageDeliveryPlan));
+    const canSplit = (u) => canManagePlan(u) || (!!u && isTrueV(u.canSplitDelivery));
+    const addDays = (ymdS, n) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymdS); const d = new Date(+m[1], +m[2] - 1, +m[3] + n); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+    const slotName = (d, tm) => (d === todayYmd() ? L('วันนี้ ', 'Today ') : d === addDays(todayYmd(), 1) ? L('พรุ่งนี้ ', 'Tomorrow ') : dm(d) + ' ') + tm;
+    const isPend = (p) => str(p.status) === 'Pending' || str(p.status) === '';
+    const redraw = (d) => { try { if (typeof window.renderDeliveryPlanTable === 'function') window.renderDeliveryPlanTable(d); } catch (e) { console.warn('SPLIT render', e); } };
+
+    function openSplit(date, time, cust) {
+        const k = norm3(date, time, cust), plans = groupOf(k, (p) => isPend(p) && jobOf(p) === 'D' && (parseInt(p.quantity, 10) || 0) > 0);
+        if (!canSplit(srMe())) { srToast(L('คุณไม่มีสิทธิ์แบ่งรอบ', 'You are not allowed to split trips'), true); return; }
+        if (!plans.length) { srToast(L('ไม่พบเที่ยวนี้ในแผน กรุณารีเฟรช', 'Trip not found, please refresh'), true); return; }
+        const cname = custShow(k.cust, plans), sid = 'spl-' + Date.now() + '-' + Math.random().toString(36).substr(2, 6);   // รหัสคงที่ต่อการเปิดหนึ่งครั้ง กดซ้ำจึงไม่แบ่งซ้ำ
+        // ของที่มีต่อแถว (สินค้าเดียวกันหลายแถว แบ่งของตามลำดับแถว)
+        const left = {}; const R = plans.map((p) => { const pid = str(p.productId), q = parseInt(p.quantity, 10) || 0; if (left[pid] == null) left[pid] = lotsOfStock(pid).reduce((a, l) => a + (l.quantity > 0 ? Number(l.quantity) : 0), 0); const have = Math.min(q, left[pid]); left[pid] -= have; return { id: str(p.id), pid: pid, name: p.productName || '', q: q, have: Math.floor(have), keep: have >= q ? q : 0 }; });
+        // รอบให้เลือก: เที่ยวอื่นของลูกค้านี้ที่มีอยู่แล้ว + เวลาถัดไป + พรุ่งนี้
+        const base = k.date < todayYmd() ? todayYmd() : k.date, nx = addDays(base, 1), slots = [], seen = {}, orig = k.date + ' ' + k.time;
+        const trips = (d, tm) => (db.deliveryPlans || []).filter((p) => isPend(p) && jobOf(p) === 'D' && str(p.customer) === k.cust && fdate(p.date) === d && ftime(p.time) === tm).length;
+        const push = (d, tm) => { const s = d + ' ' + tm; if (!tm || seen[s] || s === orig) return; seen[s] = 1; slots.push({ d: d, t: tm, n: trips(d, tm) }); };
+        const ex = {}; (db.deliveryPlans || []).forEach((p) => { const d = fdate(p.date); if (isPend(p) && jobOf(p) === 'D' && str(p.customer) === k.cust && (d === base || d === nx)) ex[d + ' ' + ftime(p.time)] = 1; });
+        Object.keys(ex).sort().filter((s) => s > orig).slice(0, 3).forEach((s) => { const a = s.split(' '); push(a[0], a[1]); });
+        if (k.date === base) [60, 120].forEach((n) => { const tm = addMin(k.time, n); if (tm > k.time) push(base, tm); });
+        push(nx, '08:30'); push(nx, k.time);
+        const S = { slot: 0, why: -1 }, WHY = [['ของผลิตไม่ทัน', 'Not produced in time'], ['รถเต็ม', 'Truck is full'], ['ลูกค้าขอเลื่อน', 'Customer asked to move'], ['อื่นๆ', 'Other']];
+        let running = false, pop = null;
+        const $q = (s) => pop.querySelector(s), $$q = (s) => Array.from(pop.querySelectorAll(s));
+        const slotOf = () => S.slot < slots.length ? slots[S.slot] : { d: $q('#sp-d').value, t: $q('#sp-t').value, n: $q('#sp-d').value && $q('#sp-t').value ? trips($q('#sp-d').value, $q('#sp-t').value) : 0 };
+        const row = (r, i) => `<div class="sp-r"><input type="checkbox" id="sp-c${i}" data-c="${i}"><label for="sp-c${i}"><b>${esc(r.pid)}</b><small>${esc(r.name)}</small><em class="${r.have >= r.q ? 'g' : 'y'}">${esc(r.have >= r.q ? L('ของพอ', 'In stock') : r.have > 0 ? L('มีของ ', 'Only ') + fmt(r.have) : L('ยังไม่มีของ', 'No stock'))}</em></label><span class="pl">${fmt(r.q)}</span><input type="number" inputmode="numeric" min="0" max="${r.q}" step="1" class="ppx-inp" data-q="${i}" aria-label="${esc(L('จำนวนที่ไปรอบนี้ ', 'Quantity on this trip ') + r.pid)}"></div>`;
+        const html = `<div class="ppx-b">
+<div class="sp-h">${esc(L('1. ติ๊กพาร์ทที่ไปรอบนี้', '1. Tick the parts going on this trip'))}</div>
+<div class="sp-ch" id="sp-qk"><button type="button" data-k="full">${esc(L('เฉพาะที่ของครบ', 'Fully in stock'))}</button><button type="button" data-k="have">${esc(L('เท่าที่มีของ', 'Whatever is in stock'))}</button><button type="button" data-k="all">${esc(L('ทั้งหมด', 'All'))}</button><button type="button" data-k="none">${esc(L('ล้าง', 'Clear'))}</button></div>
+<div class="sp-r sp-hd"><span></span><span>${esc(L('พาร์ท', 'Part'))}</span><span class="pl">${esc(L('แผน', 'Plan'))}</span><span class="pl">${esc(L('ไปรอบนี้', 'This trip'))}</span></div>${R.map(row).join('')}
+<div class="sp-h">${esc(L('2. ส่วนที่เหลือไปรอบไหน', '2. When does the rest go?'))}</div>
+<div class="sp-ch" id="sp-sl" role="group">${slots.map((s, i) => `<button type="button" data-s="${i}">${esc(slotName(s.d, s.t))}${s.n ? `<small>${esc(L('มีเที่ยวอยู่แล้ว', 'existing trip'))}</small>` : ''}</button>`).join('')}<button type="button" data-s="${slots.length}">${esc(L('กำหนดเอง', 'Custom'))}</button></div>
+<div class="sp-cu" id="sp-cu" hidden><input type="date" id="sp-d" class="ppx-inp" min="${todayYmd()}" value="${nx}" aria-label="${esc(L('วันที่รอบใหม่', 'New trip date'))}"><input type="time" id="sp-t" class="ppx-inp" value="${esc(k.time)}" aria-label="${esc(L('เวลารอบใหม่', 'New trip time'))}"></div>
+<div class="sp-h">${esc(L('3. เหตุผล', '3. Reason'))}</div><div class="sp-ch" id="sp-wy" role="group">${WHY.map((w, i) => `<button type="button" data-w="${i}">${esc(L(w[0], w[1]))}</button>`).join('')}</div><input type="text" id="sp-wt" class="ppx-inp" maxlength="120" hidden placeholder="${esc(L('ระบุเหตุผลสั้นๆ', 'Short reason'))}" aria-label="${esc(L('เหตุผล', 'Reason'))}">
+<div class="sp-sum"><div><small>${esc(L('รอบนี้ ', 'This trip ') + k.time)}</small><b id="sp-a"></b><small id="sp-a2"></small></div><i class="bi bi-arrow-right"></i><div><small id="sp-b0"></small><b id="sp-b"></b><small id="sp-b2"></small></div></div></div>`;
+        const calc = () => { const c = { a: 0, b: 0, x: 0, y: 0, h: 0 }; R.forEach((r) => { const l = r.q - r.keep; if (r.keep > 0) { c.a++; c.x += r.keep; } if (l > 0) { c.b++; c.y += l; } if (r.keep > 0 && l > 0) c.h++; }); return c; };
+        const paint = (skip) => {
+            R.forEach((r, i) => { const c = $q(`[data-c="${i}"]`), n = $q(`[data-q="${i}"]`); c.checked = r.keep > 0; c.indeterminate = r.keep > 0 && r.keep < r.q; if (n !== skip) n.value = r.keep; });
+            $$q('#sp-sl button').forEach((b) => { const on = +b.dataset.s === S.slot; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+            $$q('#sp-wy button').forEach((b) => { const on = +b.dataset.w === S.why; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+            $q('#sp-cu').hidden = S.slot < slots.length; $q('#sp-wt').hidden = S.why !== WHY.length - 1;
+            const c = calc(), s = slotOf(), pc = ' ' + t('pcs');
+            $q('#sp-a').textContent = t('parts', { n: c.a }); $q('#sp-a2').textContent = fmt(c.x) + pc;
+            $q('#sp-b0').textContent = L('รอบใหม่ ', 'New trip ') + (s.d && s.t ? slotName(s.d, s.t) : '-'); $q('#sp-b').textContent = t('parts', { n: c.b });
+            $q('#sp-b2').textContent = fmt(c.y) + pc + (c.h ? L(` · แบ่งจำนวน ${c.h} พาร์ท`, ` · ${c.h} part(s) shared`) : '') + (s.n && c.b ? L(' · รวมกับเที่ยวที่มีอยู่', ' · joins the existing trip') : '');
+        };
+        const fail = (m, el) => { Swal.showValidationMessage(esc(m)); if (el) { el.classList.add('bad'); el.focus(); } return false; };
+        const lock = (on) => { running = on; $$q('.ppx-b input,.ppx-b button').forEach((e) => { e.disabled = on; }); const c = Swal.getCancelButton(), b = Swal.getConfirmButton(); if (c) c.disabled = on; if (b) b.innerHTML = on ? '<span class="spinner-border spinner-border-sm"></span> ' + esc(L('กำลังแบ่งรอบ...', 'Splitting...')) : goHtml; };
+        const goHtml = '<i class="bi bi-signpost-split"></i> ' + esc(L('ยืนยันแบ่งรอบ', 'Split trip'));
+
+        Swal.fire({
+            title: hd('🔀', L('แบ่งรอบ', 'Split trip'), `${cname} · ${L('รอบ', 'trip')} ${k.time} · ${t('parts', { n: R.length })}`), html: html, showCancelButton: true, focusConfirm: false, buttonsStyling: false, reverseButtons: false,
+            confirmButtonText: goHtml, cancelButtonText: esc(t('cancel')), customClass: { popup: 'ppx-pop ppx-blue sp-pop', confirmButton: 'ppx-bt ppx-p', cancelButton: 'ppx-bt ppx-g' },
+            allowOutsideClick: () => !running, allowEscapeKey: () => !running,
+            didOpen: (p) => {
+                pop = p;
+                p.addEventListener('click', (e) => {
+                    const b = e.target.closest('.sp-ch button'); if (!b || running) return; Swal.resetValidationMessage(); $$q('.bad').forEach((x) => x.classList.remove('bad'));
+                    if (b.dataset.k) { const m = b.dataset.k; R.forEach((r) => { r.keep = m === 'all' ? r.q : m === 'have' ? r.have : m === 'full' ? (r.have >= r.q ? r.q : 0) : 0; }); }
+                    if (b.dataset.s != null) S.slot = +b.dataset.s; if (b.dataset.w != null) S.why = +b.dataset.w;
+                    paint(); if (b.dataset.w === String(WHY.length - 1)) $q('#sp-wt').focus();
+                });
+                p.addEventListener('input', (e) => {
+                    Swal.resetValidationMessage(); e.target.classList.remove('bad'); const d = e.target.dataset;
+                    if (d.c != null) R[+d.c].keep = e.target.checked ? R[+d.c].q : 0;
+                    if (d.q != null) { const r = R[+d.q], v = Number(e.target.value); r.keep = Number.isFinite(v) ? Math.max(0, Math.min(r.q, Math.floor(v))) : 0; }
+                    paint(d.q != null ? e.target : null);
+                });
+                p.addEventListener('change', (e) => { if (e.target.dataset.q != null) paint(); });
+                p.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type !== 'checkbox') { e.preventDefault(); e.target.blur(); } });
+                paint();
+            },
+            preConfirm: async () => {
+                if (running) return false;
+                const c = calc(), s = slotOf();
+                if (!c.a) return fail(L('เลือกพาร์ทที่ไปรอบนี้อย่างน้อย 1 พาร์ท ถ้าจะเลื่อนทั้งเที่ยว ใช้ปุ่มแก้เวลา', 'Pick at least one part for this trip. To move the whole trip, use Edit time'));
+                if (!c.b) return fail(L('ไปครบทุกพาร์ทแล้ว ไม่ต้องแบ่งรอบ', 'Everything is on this trip, nothing to split'));
+                if (!/^\d{4}-\d{2}-\d{2}$/.test(s.d) || !/^\d{2}:\d{2}$/.test(s.t)) return fail(L('ใส่วันที่และเวลาของรอบใหม่', 'Enter the new date and time'), $q(s.d ? '#sp-t' : '#sp-d'));
+                if (s.d < todayYmd()) return fail(L('วันที่รอบใหม่ต้องไม่ย้อนหลัง', 'The new date cannot be in the past'), $q('#sp-d'));
+                if (s.d + ' ' + s.t === orig) return fail(L('รอบใหม่ต้องไม่ใช่เวลาเดิม', 'Pick a different time from this trip'), $q('#sp-t'));
+                if (S.why < 0) return fail(L('เลือกเหตุผล', 'Choose a reason'));
+                let why = WHY[S.why][0]; if (S.why === WHY.length - 1) { why = $q('#sp-wt').value.trim(); if (why.length < 3) return fail(L('ระบุเหตุผลสั้นๆ', 'Enter a short reason'), $q('#sp-wt')); }
+                lock(true);
+                try {
+                    const res = await callAppsScript('splitDelivery', Object.assign(srAuth(), { splitId: sid, date: s.d, time: s.t, reason: why, items: R.filter((r) => r.keep < r.q).map((r) => ({ id: r.id, total: r.q, keep: r.keep })) }));
+                    if (res.already) await syncNow(); else applySplit(res, s);
+                    return { c: c, s: s, why: why };
+                } catch (e) { lock(false); if (/รีเฟรช|เปิดใหม่/.test(String(e && e.message))) syncNow(); return fail(srErr(e)); }
+            }
+        }).then((x) => { if (x && x.isConfirmed && x.value) splitDone(k, cname, x.value, sid); });
+    }
+    // อัปเดตในเครื่องตามที่ชีตบันทึกจริง (ไม่ต้องรอซิงก์รอบถัดไป)
+    function applySplit(res, s) {
+        const by = {}; (db.deliveryPlans || []).forEach((p) => { by[str(p.id)] = p; });
+        res.kept.forEach((x) => { if (by[x.id]) by[x.id].quantity = x.quantity; });
+        res.moved.forEach((x) => { if (by[x.id]) Object.assign(by[x.id], res.meta, { date: s.d, time: "'" + s.t, splitRole: 'moved', splitFrom: x.splitFrom, splitSrc: '' }); });
+        res.created.forEach((o) => { if (!by[str(o.id)]) db.deliveryPlans.unshift(Object.assign({}, o, { time: "'" + s.t })); });
+        redraw();
+    }
+    function splitDone(k, cname, v, sid) {
+        const pc = ' ' + t('pcs'), mg = canManagePlan(srMe());
+        const line = (a, n, q, sub) => `<div class="sp-tr"><b>${esc(a)}</b><span>${esc(t('parts', { n: n }) + ' · ' + fmt(q) + pc)}</span>${sub ? `<small>${esc(sub)}</small>` : ''}</div>`;
+        srPop('✅', L('แบ่งรอบแล้ว', 'Trip split'), cname, line(slotName(k.date, k.time), v.c.a, v.c.x) + line(slotName(v.s.d, v.s.t), v.c.b, v.c.y, L('แบ่งจากรอบ ', 'From trip ') + k.time + ' · ' + v.why), {
+            customClass: { popup: 'ppx-pop ppx-w sr-done', confirmButton: 'ppx-bt ppx-p', denyButton: 'ppx-bt ppx-o2', cancelButton: 'ppx-bt ppx-g' },
+            showConfirmButton: mg, confirmButtonText: '<i class="bi bi-truck"></i> ' + esc(L('ปล่อยรถรอบ ', 'Release trip ') + k.time), showDenyButton: true, denyButtonText: esc(L('รวมกลับ', 'Undo'))
+        }).then((x) => { if (x.isConfirmed) window.releaseGroupVehicle(k.date, k.time, k.cust); else if (x.isDenied) mergeSplit(sid); });
+    }
+    const splitRows = (sid) => (db.deliveryPlans || []).filter((p) => str(p.splitId) === sid);
+    function mergeSplit(sid) {
+        const rows = splitRows(sid); if (!rows.length) { srToast(L('ไม่พบรายการที่แบ่งไว้ กรุณารีเฟรช', 'Split items not found, please refresh'), true); return; }
+        if (!canSplit(srMe())) { srToast(L('คุณไม่มีสิทธิ์แบ่งรอบ', 'You are not allowed to split trips'), true); return; }
+        const f = str(rows[0].splitFrom).split(' '), q = rows.reduce((a, p) => a + (parseInt(p.quantity, 10) || 0), 0); let run = false;
+        srPop('↩️', L('รวมกลับรอบเดิม?', 'Put back into the original trip?'), str(rows[0].customer), `<div class="ppx-fifo">${rows.map((p) => `<div class="ppx-pr"><span><b>${esc(p.productId)}</b><small>${esc(p.productName)}</small></span><span class="q g">${fmt(p.quantity)}</span></div>`).join('')}</div><div class="ppx-msg b"><i class="bi bi-info-circle-fill"></i><span>${esc(L(`ย้าย ${fmt(q)} ชิ้น จาก ${slotName(fdate(rows[0].date), ftime(rows[0].time))} กลับไป ${slotName(f[0], f[1])}`, `Move ${fmt(q)} pcs from ${slotName(fdate(rows[0].date), ftime(rows[0].time))} back to ${slotName(f[0], f[1])}`))}</span></div>`, {
+            showConfirmButton: true, confirmButtonText: esc(L('รวมกลับ', 'Put back')), cancelButtonText: esc(t('cancel')), allowOutsideClick: () => !run, allowEscapeKey: () => !run,
+            preConfirm: async () => {
+                run = true; const b = Swal.getConfirmButton(), c = Swal.getCancelButton(); b.innerHTML = '<span class="spinner-border spinner-border-sm"></span> ' + esc(L('กำลังบันทึก...', 'Saving...')); c.disabled = true;
+                try {
+                    const r = await callAppsScript('mergeDelivery', Object.assign(srAuth(), { splitId: sid }));
+                    if (r.already) { await syncNow(); return true; }
+                    const del = new Set(r.deleted), by = {}; r.restored.forEach((x) => { by[x.id] = x; });
+                    db.deliveryPlans = db.deliveryPlans.filter((p) => !del.has(str(p.id)));
+                    db.deliveryPlans.forEach((p) => { const x = by[str(p.id)]; if (!x) return; if (x.quantity != null) p.quantity = x.quantity; if (x.date) { p.date = x.date; p.time = "'" + x.time; ['splitId', 'splitRole', 'splitFrom', 'splitSrc', 'splitReason', 'splitBy', 'splitByName', 'splitAt'].forEach((h) => { p[h] = ''; }); } });
+                    redraw(); return true;
+                } catch (e) { run = false; c.disabled = false; b.textContent = L('รวมกลับ', 'Put back'); syncNow(); Swal.showValidationMessage(esc(srErr(e))); return false; }
+            }
+        }).then((x) => { if (x.isConfirmed) srToast(L('รวมกลับรอบเดิมแล้ว', 'Put back into the original trip')); });
+    }
+    // ป้าย "แบ่งจากรอบ ..." บนการ์ด (บอร์ดเรียกใช้)
+    function splitBadge(g) {
+        const ids = []; g.items.forEach((p) => { const s = str(p.splitId); if (s && ids.indexOf(s) < 0) ids.push(s); }); if (!ids.length) return '';
+        return ids.map((sid) => { const L1 = g.items.filter((p) => str(p.splitId) === sid), p = L1[0], f = str(p.splitFrom).split(' '); return `<div class="sp-bd"><span><i class="bi bi-signpost-split"></i> ${esc(L('แบ่งจากรอบ ', 'From trip ') + (f[0] === g.date ? '' : dm(f[0]) + ' ') + (f[1] || ''))} · ${esc(t('parts', { n: L1.length }))}<small>${esc([str(p.splitReason), str(p.splitByName || p.splitBy)].filter(Boolean).join(' · '))}</small></span>${g.status === 'Pending' && canSplit(srMe()) ? `<button type="button" data-act="mrg" data-sid="${esc(sid)}">${esc(L('รวมกลับ', 'Undo'))}</button>` : ''}</div>`; }).join('');
+    }
+    // การ์ดเด้งบอกคนทำแพลน (เจ้าของแผน + แอดมิน) ภายใน 24 ชม. จนกว่าจะกดรับทราบ — ใช้ข้อมูลจากการซิงก์ปกติ ไม่ยิงถามชีตเพิ่ม
+    const spSeenKey = () => 'atech_split_seen_' + str((srMe() || {}).username);
+    function splitNotice(me, live) {
+        if (!canManagePlan(me)) return;
+        const u = str(me.username), adm = u === 'admin' || String(me.role).toLowerCase() === 'admin', by = {};
+        (db.deliveryPlans || []).forEach((p) => { const s = str(p.splitId); if (s && str(p.splitBy) !== u && Date.now() - new Date(p.splitAt).getTime() < 86400000) (by[s] = by[s] || []).push(p); });
+        const ids = Object.keys(by); if (!ids.length) return; const seen = srLs(spSeenKey(), {});
+        ids.forEach((sid) => {
+            const L1 = by[sid], p = L1[0]; if (seen[sid] || !(adm || L1.some((x) => str(x.user) === u))) return;
+            const key = 'x' + sid, f = str(p.splitFrom).split(' '), d = fdate(p.date); live[key] = 1;
+            const ack = () => { const z = srLs(spSeenKey(), {}); Object.keys(z).forEach((i) => { if (Date.now() - z[i] > 172800000) delete z[i]; }); z[sid] = Date.now(); srSet(spSeenKey(), z); srDrop(key); };
+            srCard(key, '#2563eb', 'bi-signpost-split', L('แบ่งรอบ · ', 'Trip split · ') + str(p.customer), `${slotName(f[0], f[1])} → ${slotName(d, ftime(p.time))} · ${t('parts', { n: L1.length })} · ${str(p.splitReason)} · ${L('โดย ', 'by ')}${str(p.splitByName || p.splitBy)}`,
+                [{ t: L('ดูแผน', 'View plan'), main: 1, f: () => { ack(); const nb = document.getElementById('nav-delivery-plan-item'); if (nb) nb.click(); setTimeout(() => redraw(d), 150); } }, { t: t('ack'), f: ack }]);
+        });
+    }
+    window.SplitTrip = { open: openSplit, merge: mergeSplit, badge: splitBadge, can: () => canSplit(srMe()), manage: () => canManagePlan(srMe()) };
+    // ===== จบ SPLIT-TRIP =====
+
 
     function shortPopupBase(k, cname, plans, sim) {
         const okRows = sim.rows.filter((r) => r.short <= 0);
@@ -54022,6 +54193,10 @@ ${okRows.length ? `<div class="ppx-sec">${esc(t('sOk'))}</div>${okRows.map(ok).j
                     b.addEventListener('click', () => srFromShort(k, cname));
                     srFetch().then(() => { const r = srPendingFor(k); if (r && b.isConnected) b.innerHTML = '<i class="bi bi-hourglass-split"></i> ' + esc(L('มีคำขอรออนุมัติอยู่', 'Waiting for approval')) + '<small>' + esc((r.requestedName || r.requestedBy) + ' · ' + srWhen(r.createdAt)) + '</small>'; });
                     Swal.getActions().prepend(b);
+                    if (canSplit(srMe()) && (plans.length > 1 || plans.some((p) => (parseInt(p.quantity, 10) || 0) > 1))) {   // SPLIT-TRIP
+                        const b2 = document.createElement('button'); b2.type = 'button'; b2.className = 'ppx-bt sp-go'; b2.innerHTML = '<i class="bi bi-signpost-split"></i> ' + esc(L('แบ่งรอบ ส่งเท่าที่มีก่อน', 'Split the trip, send what is ready'));
+                        b2.addEventListener('click', () => openSplit(k.date, k.time, k.cust)); b.insertAdjacentElement('afterend', b2);
+                    }
                 }
             },
             after: function (r) {
@@ -57345,6 +57520,7 @@ body.lgm2-pop #lgret-ov>div{border-radius:26px!important;overflow:hidden;box-sha
             steps: [
                 [`แก้เวลา`, `Edit time`, `กด **แก้เวลา** เลือกเวลาใหม่ หรือกดชิป **+15 นาที / +45 นาที / +1 ชม. / +2 ชม.** และเวลาที่ใช้บ่อย`, `Press **Edit time** and choose a new time, or press **+15 min / +45 min / +1 h / +2 h** and the frequent times.`, null, [`y`, `ถ้าลูกค้าเดียวกันมีเที่ยวเวลานั้นอยู่แล้ว ป๊อบอัพจะแจ้งว่าถ้าบันทึกจะ **รวมสองเที่ยวเป็นเที่ยวเดียว** ปุ่มจะเปลี่ยนเป็น "บันทึกและรวมเที่ยว"`, `If the same customer already has a trip at that time the popup warns that saving will **merge both trips into one** and the button becomes "Save & merge trips".`]],
                 [`แก้จำนวน / ลบรายการ`, `Edit quantity / delete an item`, `คลิกการ์ดเพื่อขยายดูรายการสินค้า แต่ละรายการมีปุ่ม **แก้จำนวน** และ **ลบรายการ**`, `Click a card to expand the items. Each item has **Edit quantity** and **Delete item**.`, null, null],
+                [`แบ่งรอบ`, `Split a trip`, `ส่งได้ไม่ครบทุกพาร์ท กด **แบ่งรอบ** ที่การ์ด ติ๊กพาร์ทที่ไปรอบนี้ (แก้จำนวนบางส่วนได้) เลือกรอบใหม่ให้ส่วนที่เหลือ และเลือกเหตุผล ระบบแยกเป็น 2 เที่ยวและแจ้งคนทำแพลน`, `Not everything can go? Press **Split** on the card, tick the parts going now (partial quantities allowed), choose a new time for the rest and a reason. It becomes two trips and the planner is notified.`, null, [`y`, `กด รวมกลับ ที่การ์ดรอบใหม่ได้ ตราบใดที่ทั้งสองรอบยังไม่ปล่อยรถ`, `Press Undo on the new trip's card as long as neither trip has been released.`]],
                 [`ยกเลิกเที่ยว`, `Cancel a trip`, `กดปุ่ม **ยกเลิก** ที่การ์ด ใช้ได้ทั้งตอนรอจัดส่ง กำลังวิ่ง และจบงาน`, `Press **Cancel** on the card — works for Pending, In transit and Completed trips.`, 0, null],
                 [`ดูว่าจะคืนอะไรบ้าง`, `See what will be returned`, `ถ้ารถออกไปแล้ว ป๊อบอัพบอกรายการสต็อกที่จะ **คืนเข้าคลัง** ก่อนให้ยืนยัน`, `If the truck already left, the popup lists the stock that will be **returned to the warehouse** before you confirm.`, 1, null],
                 [`ยืนยันยกเลิก`, `Confirm cancellation`, `กด [[r|ยืนยันยกเลิก]] ระบบขึ้น **กำลังยกเลิก…** แล้วสรุปผลว่าคืนสต็อกอะไรบ้าง`, `Press [[r|Yes, cancel]]. A **Cancelling…** popup runs and then summarises what was returned.`, 2, null],
@@ -57516,6 +57692,7 @@ body.lgm2-pop #lgret-ov>div{border-radius:26px!important;overflow:hidden;box-sha
                 [`อัปโหลด Forecast`, `Upload forecast`, `เมนู อัปโหลด Forecast`, `Upload Forecast menu`, 'forecast'],
                 [`ตรวจสอบ/ปลดล็อกล็อตค้าง (Q)`, `Review / release held lots (Q)`, `เมนู รายการรอตรวจสอบ (Q) พร้อมปุ่มปลดล็อกและแก้ยอดจริง`, `Pending Review (Q) menu with the release and fix-quantity buttons`, 'q'],
                 [`ดูรายการแจ้งปัญหาการใช้งาน`, `View problem reports`, `เมนู แชทกับผู้ใช้งาน สำหรับตอบผู้ใช้`, `Chat with users menu, for replying to users`, 'chat'],
+                [`แบ่งรอบจัดส่ง`, `Split delivery trips`, `ย้ายบางพาร์ทไปรอบใหม่ ในหน้า แผนการจัดส่ง (ไม่ต้องมีสิทธิ์จัดการแผน)`, `Move some parts to a new trip on Delivery Plan (plan management not required)`, 'plan-manage'],
                 [`อนุมัติรับเข้าส่วนที่ขาด`, `Approve missing-stock receipts`, `ยืนยันรับสินค้าที่ขาดเข้าสต็อกตอนปล่อยรถ ในหน้า แผนการจัดส่ง`, `Confirm receiving missing items into stock when releasing a truck`, 'plan-release'],
                 [`จัดการคำขอจองรถ`, `Manage vehicle requests`, `ปุ่มอนุมัติ / ปฏิเสธ / แก้ไขเวลา / ยกเลิก ในหน้า คำขอจองรถ`, `Approve / reject / edit time / cancel buttons in Vehicle requests`, 'vehicle-book'],
                 [`เช็คแท็ก LG ที่ยังไม่สแกน`, `Check unscanned LG tags`, `ปุ่มเช็คแท็กค้างสแกน และการยกเลิก/คืนสถานะแท็ก`, `Unscanned-tag check button and cancel / restore of a tag`, 'lg-check'],
@@ -58616,6 +58793,7 @@ html.mnl-lock,html.mnl-lock body{overflow:visible!important;height:auto!importan
             steps: [
                 [`แก้เวลา`, `Edit time`, `กด **แก้เวลา** เลือกเวลาใหม่ หรือกดชิป **+15 นาที / +45 นาที / +1 ชม. / +2 ชม.** และเวลาที่ใช้บ่อย`, `Press **Edit time** and choose a new time, or press **+15 min / +45 min / +1 h / +2 h** and the frequent times.`, null, [`y`, `ถ้าลูกค้าเดียวกันมีเที่ยวเวลานั้นอยู่แล้ว ป๊อบอัพจะแจ้งว่าถ้าบันทึกจะ **รวมสองเที่ยวเป็นเที่ยวเดียว** ปุ่มจะเปลี่ยนเป็น "บันทึกและรวมเที่ยว"`, `If the same customer already has a trip at that time the popup warns that saving will **merge both trips into one** and the button becomes "Save & merge trips".`]],
                 [`แก้จำนวน / ลบรายการ`, `Edit quantity / delete an item`, `คลิกการ์ดเพื่อขยายดูรายการสินค้า แต่ละรายการมีปุ่ม **แก้จำนวน** และ **ลบรายการ**`, `Click a card to expand the items. Each item has **Edit quantity** and **Delete item**.`, null, null],
+                [`แบ่งรอบ`, `Split a trip`, `ส่งได้ไม่ครบทุกพาร์ท กด **แบ่งรอบ** ที่การ์ด ติ๊กพาร์ทที่ไปรอบนี้ (แก้จำนวนบางส่วนได้) เลือกรอบใหม่ให้ส่วนที่เหลือ และเลือกเหตุผล ระบบแยกเป็น 2 เที่ยวและแจ้งคนทำแพลน`, `Not everything can go? Press **Split** on the card, tick the parts going now (partial quantities allowed), choose a new time for the rest and a reason. It becomes two trips and the planner is notified.`, null, [`y`, `กด รวมกลับ ที่การ์ดรอบใหม่ได้ ตราบใดที่ทั้งสองรอบยังไม่ปล่อยรถ`, `Press Undo on the new trip's card as long as neither trip has been released.`]],
                 [`ยกเลิกเที่ยว`, `Cancel a trip`, `กดปุ่ม **ยกเลิก** ที่การ์ด ใช้ได้ทั้งตอนรอจัดส่ง กำลังวิ่ง และจบงาน`, `Press **Cancel** on the card — works for Pending, In transit and Completed trips.`, 0, null],
                 [`ดูว่าจะคืนอะไรบ้าง`, `See what will be returned`, `ถ้ารถออกไปแล้ว ป๊อบอัพบอกรายการสต็อกที่จะ **คืนเข้าคลัง** ก่อนให้ยืนยัน`, `If the truck already left, the popup lists the stock that will be **returned to the warehouse** before you confirm.`, 1, null],
                 [`ยืนยันยกเลิก`, `Confirm cancellation`, `กด [[r|ยืนยันยกเลิก]] ระบบขึ้น **กำลังยกเลิก…** แล้วสรุปผลว่าคืนสต็อกอะไรบ้าง`, `Press [[r|Yes, cancel]]. A **Cancelling…** popup runs and then summarises what was returned.`, 2, null],
@@ -58787,6 +58965,7 @@ html.mnl-lock,html.mnl-lock body{overflow:visible!important;height:auto!importan
                 [`อัปโหลด Forecast`, `Upload forecast`, `เมนู อัปโหลด Forecast`, `Upload Forecast menu`, 'forecast'],
                 [`ตรวจสอบ/ปลดล็อกล็อตค้าง (Q)`, `Review / release held lots (Q)`, `เมนู รายการรอตรวจสอบ (Q) พร้อมปุ่มปลดล็อกและแก้ยอดจริง`, `Pending Review (Q) menu with the release and fix-quantity buttons`, 'q'],
                 [`ดูรายการแจ้งปัญหาการใช้งาน`, `View problem reports`, `เมนู แชทกับผู้ใช้งาน สำหรับตอบผู้ใช้`, `Chat with users menu, for replying to users`, 'chat'],
+                [`แบ่งรอบจัดส่ง`, `Split delivery trips`, `ย้ายบางพาร์ทไปรอบใหม่ ในหน้า แผนการจัดส่ง (ไม่ต้องมีสิทธิ์จัดการแผน)`, `Move some parts to a new trip on Delivery Plan (plan management not required)`, 'plan-manage'],
                 [`อนุมัติรับเข้าส่วนที่ขาด`, `Approve missing-stock receipts`, `ยืนยันรับสินค้าที่ขาดเข้าสต็อกตอนปล่อยรถ ในหน้า แผนการจัดส่ง`, `Confirm receiving missing items into stock when releasing a truck`, 'plan-release'],
                 [`จัดการคำขอจองรถ`, `Manage vehicle requests`, `ปุ่มอนุมัติ / ปฏิเสธ / แก้ไขเวลา / ยกเลิก ในหน้า คำขอจองรถ`, `Approve / reject / edit time / cancel buttons in Vehicle requests`, 'vehicle-book'],
                 [`เช็คแท็ก LG ที่ยังไม่สแกน`, `Check unscanned LG tags`, `ปุ่มเช็คแท็กค้างสแกน และการยกเลิก/คืนสถานะแท็ก`, `Unscanned-tag check button and cancel / restore of a tag`, 'lg-check'],
@@ -61117,6 +61296,7 @@ window.pkFilter = window.pkFilter || 'all';
     LABEL.canViewStock = 'ดูสต็อกคงเหลือ'; LABEL.canViewDashboard = 'ดูแดชบอร์ดงานขาย'; LABEL.canUseReminder = 'เตือนความจำ'; LABEL.printTags = 'ออกแท็ก BROSE / HANON';   // PERM-MORE
     LABEL.canLogLineStop = 'บันทึกจอดไลน์';   // LINESTOP-PERM
     LABEL.canApproveShortRecv = 'อนุมัติรับเข้าส่วนที่ขาด';   // SHORT-RECV
+    LABEL.canSplitDelivery = 'แบ่งรอบจัดส่ง';   // SPLIT-TRIP
     const BASE_KEYS = ['canImport', 'canExport', 'canViewHistory', 'canCountStock', 'canManageProducts', 'canManageUsers', 'canManageAnnouncements', 'canManageDeliveryPlan', 'canConvertPart', 'canManageRack', 'canForecast', 'canManageLotHold', 'canManageSupport', 'canCheckLGTags'];
     let dlg = null, busy = false;
  
