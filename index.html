@@ -5088,6 +5088,7 @@ async function loadDataFromSheet(isInitialLoad = false) {
             }
         }
 
+        window.__lastSyncOk = Date.now();   // SHORT-RECV
         isDataLoaded = true;
 
         if (isInitialLoad) {
@@ -45897,6 +45898,7 @@ return (_acc && _d.get ? _d.get.call(window) : _plain).apply(this, arguments);
     (CATS.find(c => c.items.some(it => it[0] === 'canManageDeliveryPlan')) || CATS[0]).items.push(['printTags', 'ออกแท็ก BROSE / HANON', 'ออกแท็ก รีปริ้น และออกใบแทนแท็กหาย (ไม่ต้องมีสิทธิ์จัดการแผนจัดส่ง)', 'qr-code']);
     EXTRA_KEYS.push('canViewStock', 'canViewDashboard', 'canUseReminder', 'printTags');
     PRESETS.forEach(p => { p.keys.push('canViewStock', 'canUseReminder'); });
+    (CATS.find(c => c.items.some(it => it[0] === 'canManageDeliveryPlan')) || CATS[0]).items.push(['canApproveShortRecv', 'อนุมัติรับเข้าส่วนที่ขาด', 'อนุมัติรับสินค้าที่ขาดเข้าสต็อกตอนปล่อยรถ ในหน้า Delivery plan', 'patch-check']); EXTRA_KEYS.push('canApproveShortRecv');   // SHORT-RECV
     (CATS.find(c => c.name === 'งาน LG') || CATS[CATS.length - 1]).items.push(['canLogLineStop', 'บันทึกจอดไลน์', 'เพิ่ม / จบการจอดไลน์ ในหน้า LG Delivery Status', 'pause-circle']); EXTRA_KEYS.push('canLogLineStop');   // LINESTOP-PERM
     (PRESETS.find(p => p.name === 'หัวหน้าไลน์ LG') || { keys: [] }).keys.push('canLogLineStop');   // LINESTOP-PERM
     const PM_DEFAULT_ON = ['canViewStock', 'canViewDashboard', 'canUseReminder'];
@@ -50145,6 +50147,7 @@ ${R}.cd .b.ic,${R}.cd .b.g,${R}.cd .b.x{background:#f1edff!important;box-shadow:
         'ทำรายการนับสต็อก': 'Do stock counts', 'เปลี่ยนรหัสสินค้า': 'Convert product code', 'Convert รหัสสินค้าในสต็อก': 'Convert product codes in stock', 'ยกเลิกรายการในประวัติ': 'Cancel history entries',
         'กดยกเลิก (ย้อนกลับ) รายการรับ/จ่ายในหน้า "ประวัติการทำรายการ"': 'Cancel (reverse) in/out entries on the History page', 'จัดส่ง & แพ็คกิ้ง': 'Delivery & packing', 'จัดการแผนจัดส่ง': 'Manage delivery plan', 'สร้าง / แก้ไขแผนการจัดส่ง': 'Create / edit delivery plans',
         'จัดการ Rack (แพ็คกิ้ง)': 'Manage racks (packing)', 'ระบบแพ็คกิ้งและ Rack': 'Packing and rack system', 'ปลดล็อกล็อตค้าง (Q)': 'Unlock held lots (Q)', 'ตรวจสอบ / ปลดล็อกล็อตค้าง': 'Review / unlock held lots',
+        'อนุมัติรับเข้าส่วนที่ขาด': 'Approve missing-stock receipts', 'อนุมัติรับสินค้าที่ขาดเข้าสต็อกตอนปล่อยรถ ในหน้า Delivery plan': 'Approve receiving missing items into stock when releasing a truck',
         'จัดการคำขอจองรถ': 'Manage truck bookings', 'กดอนุมัติ / ปฏิเสธ / แก้ไขเวลา / ยกเลิก คำขอจองรถในหน้า Delivery plan': 'Approve / reject / reschedule / cancel truck bookings on Delivery plan', 'งาน LG': 'LG work',
         'เช็คแท็กค้างสแกน': 'Check unscanned tags', 'เช็คแท็ก LG ที่ยังไม่สแกน': 'Check LG tags not yet scanned', 'รับแท็กที่ LG': 'Receive tags at LG', 'ยิงรับแท็กที่หน้างาน LG': 'Scan tags in at LG', 'รับแท็กย้อนหลัง': 'Back-date tag receipt',
         'บันทึกรับย้อนหลังพร้อมเหตุผล': 'Record back-dated receipts with a reason', 'คืนแท็ก': 'Return tags', 'ยกเลิกการยิงออกเมื่อของถูกคืน': 'Cancel a scan-out when goods come back', 'ปริ้นแท็ก LG': 'Print LG tags', 'ปริ้นแท็กจากแพลน': 'Print tags from the plan',
@@ -53531,6 +53534,24 @@ ${main}${qty}<div class="qi qt"><i class="bi bi-clock"></i><input id="dpB-time" 
 .ppx-g{background:#f1f5f9;color:#475569}.ppx-p{background:linear-gradient(135deg,var(--a),var(--b));color:#fff;box-shadow:0 8px 18px var(--s)}.ppx-d{background:linear-gradient(135deg,#e11d48,#f43f5e);color:#fff;box-shadow:0 8px 18px rgba(225,29,72,.35)}
 .ppx-o{background:#fff;color:#2563eb;border:2px solid #2563eb;padding:10px 18px}.ppx-o2{background:#fff;color:#b45309;border:2px solid #d97706;padding:10px 18px}
 .ppx-pop.ppx-short .swal2-actions .ppx-g{margin-left:auto}
+.sr-go{flex:1 0 100%;min-height:54px;font-size:16px;background:#047857;color:#fff;flex-wrap:wrap}.sr-go small{font-size:13px;font-weight:400}.sr-go:hover{background:#065f46}
+.sr-pop.swal2-popup{width:min(560px,94vw)!important}
+.sr-all{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:8px;align-items:center;margin-bottom:12px;font-size:13px;font-weight:600;color:#475569}
+.sr-pop .ppx-inp{min-height:44px;padding:8px 10px;font-size:15px}
+.sr-r{border:1px solid #dbe2ee;border-radius:16px;padding:12px 14px;margin-bottom:10px}.sr-r .h{display:flex;justify-content:space-between;align-items:center;gap:8px}.sr-r .h b{font-size:15px}.sr-r .h small{color:#64748b;margin-left:6px;font-size:12px}
+.sr-r .g{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:8px;margin-top:10px}.sr-r label,.sr-ap label{font-size:12px;color:#475569;display:block;margin:0}.sr-r label .ppx-inp,.sr-ap label .ppx-inp{margin-top:4px}
+.sr-n{font-size:12.5px;color:#b45309;margin-top:6px}.sr-n:empty{display:none}
+.sr-sum{display:flex;justify-content:space-between;align-items:center;padding:10px 4px 0;font-size:14px;color:#475569}.sr-sum b{font-size:19px;color:#047857}
+.sr-ap{margin-top:12px;background:#fffbeb;border:1px solid #fde68a;border-radius:16px;padding:12px 14px;color:#78350f}.sr-ap>small{display:block;font-size:12.5px;margin-top:2px}.sr-ap .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.sr-warn{font-size:13px;color:#475569;margin-top:12px;line-height:1.5}.sr-done{--a:#047857;--b:#10b981;--r:#d1fae5;--s:rgba(16,185,129,.35)}
+.sr-pop .swal2-actions .ppx-bt{flex:0 1 auto}
+.sr-no{background:#fff;color:#be123c;border:2px solid #e11d48;padding:10px 16px}.sr-no:disabled{opacity:.45}
+.sr-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#fef3c7;border-radius:12px;padding:4px;margin-bottom:10px}.sr-ap .sr-seg label{margin:0;cursor:pointer;font-size:14px}.sr-seg input{position:absolute;opacity:0}.sr-seg span{display:block;text-align:center;padding:9px 6px;border-radius:9px;font-weight:600;color:#78350f}.sr-seg input:checked+span{background:#fff;color:#0f172a;box-shadow:0 1px 4px rgba(120,53,15,.25)}.sr-seg input:focus-visible+span{outline:2px solid #2563eb;outline-offset:1px}
+.sr-ap [hidden]{display:none}.sr-ap small{display:block;font-size:12.5px;margin-top:2px}
+.sr-li{display:block;width:100%;text-align:left;border:1px solid #dbe2ee;background:#fff;border-radius:14px;padding:12px 14px;margin-bottom:8px;font:inherit;cursor:pointer}.sr-li:hover{border-color:#2563eb;background:#f8fafc}.sr-li b{display:block;font-size:15px;color:#0f172a}.sr-li span{font-size:13px;color:#475569}.sr-li:disabled{opacity:.5}
+#sr-btn{margin-left:8px}
+body:has(.ppx-pop) #rnT{visibility:hidden}
+@media (max-width:520px){.sr-r .g{grid-template-columns:1fr 1fr}.sr-r .g label:first-child{grid-column:1/-1}.sr-all{grid-template-columns:1fr 1fr}.sr-all span{grid-column:1/-1}}
 .ppx-need{border:1px solid #fecdd3;background:#fffafa;border-radius:16px;padding:12px 14px;margin-bottom:10px}.ppx-need.ok{border-color:#d1fae5;background:#f7fefb}
 .ppx-need .h{display:flex;justify-content:space-between;align-items:center;gap:8px}.ppx-need .h b{font-size:14.5px}.ppx-need .h small{color:#94a3b8;font-weight:400;margin-left:6px;font-size:12px}
 .ppx-tag{font-size:12px;font-weight:700;padding:3px 11px;border-radius:99px;white-space:nowrap}.ppx-tag.r{background:#e11d48;color:#fff}.ppx-tag.g{background:#d1fae5;color:#047857}
@@ -53641,8 +53662,8 @@ ${main}${qty}<div class="qi qt"><i class="bi bi-clock"></i><input id="dpB-time" 
         if (!canGoRecv()) {
             res.opts.showConfirmButton = false; // ซ่อนปุ่มไปรับเข้า
             res.opts.html += '<div class="ppx-b" style="padding-top:0"><div class="ppx-msg y"><i class="bi bi-lock-fill"></i><span>'
-                + (en ? '<b>You do not have permission to receive stock.</b><br>Please ask someone with Receive permission (warehouse staff / supervisor) to receive the missing items, then release the truck again. Or press "Edit quantity in plan" to lower the quantity.'
-                      : '<b>คุณไม่มีสิทธิ์รับเข้าสินค้า</b><br>กรุณาแจ้งผู้ที่มีสิทธิ์รับเข้า (พนักงานคลัง / หัวหน้า) ให้รับเข้าสินค้าที่ขาดก่อน แล้วค่อยกดปล่อยรถอีกครั้ง หรือกด "แก้จำนวนในแผน" ถ้าต้องการลดยอดส่ง')
+                + (en ? '<b>You do not have permission to receive stock.</b><br>Press "Receive all missing items" and have an approver sign in to confirm. Or press "Edit quantity in plan" to lower the quantity.'
+                      : '<b>คุณไม่มีสิทธิ์รับเข้าสินค้า</b><br>กดปุ่ม "รับเข้าส่วนที่ขาดทั้งหมด" แล้วให้ผู้มีสิทธิ์อนุมัติใส่รหัสยืนยัน หรือกด "แก้จำนวนในแผน" ถ้าต้องการลดยอดส่ง')
                 + '</span></div></div>';
         }
         const oldAfter = res.after;
@@ -53650,6 +53671,334 @@ ${main}${qty}<div class="qi qt"><i class="bi bi-clock"></i><input id="dpB-time" 
         return res;
     }
     // ===== จบ FIX-NO-RECEIVE-PERM =====
+    // ================= SHORT-RECV: รับเข้าส่วนที่ขาดทั้งรอบ แล้วให้ผู้มีสิทธิ์อนุมัติ (canApproveShortRecv) ยืนยัน =================
+    const L = (th, en) => lang() === 'en' ? en : th;
+    const isTrueV = (v) => v === true || v === 1 || /^(TRUE|1)$/i.test(String(v == null ? '' : v).trim());
+    const canApproveRecv = (u) => !!u && (u.username === 'admin' || String(u.role).toLowerCase() === 'admin' || isTrueV(u.canApproveShortRecv));
+    const nameOf = (u) => str(u && (u.fullname || u.username));
+    const todayYmd = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+    const shortSig = (sim) => sim.short.map((r) => r.pid + ':' + r.short).sort().join('|');
+    // ดึงข้อมูลล่าสุดจากชีต → true เมื่อได้ของจริงมาแล้วเท่านั้น
+    async function syncNow() { const t0 = Date.now(); try { await loadDataFromSheet(false); } catch (e) { console.warn('SHORT-RECV sync', e); } return (window.__lastSyncOk || 0) >= t0; }
+
+    function openShortRecv(k, cname, note, opt) {
+        opt = opt || {}; const rq = opt.req || null;   // rq = คำขอที่กำลังอนุมัติ · opt.remote = เปิดจากเครื่องผู้อนุมัติ · opt.onsite = ให้ใส่รหัสที่เครื่องนี้
+        const sim = simulate(groupOf(k, (p) => p.status === 'Pending'));
+        if (!sim.short.length && opt.remote) { srGone(rq, k); return; }
+        if (!sim.short.length) { window.releaseGroupVehicle(k.date, k.time, k.cust); return; }   // พอแล้ว → ไปหน้าปล่อยรถเลย
+        const cu = (typeof currentUser !== 'undefined') ? currentUser : null, self = canApproveRecv(cu), today = todayYmd(), sig = shortSig(sim);
+        const prodOf = (pid) => (db.products || []).find((p) => str(p.id) === pid);
+        const ids = {}; sim.short.forEach((r) => { ids[r.pid] = rq ? 'imp-short-' + rq.id + '-' + r.pid : 'imp-short-' + Date.now() + '-' + Math.random().toString(36).substr(2, 7); });   // id คงที่ต่อการเปิดหนึ่งครั้ง กดซ้ำจึงไม่เข้าซ้ำ
+        const reqOf = (pid) => (rq && (rq.items || []).find((x) => x.pid === pid)) || null;
+        const init = (r) => { const x = reqOf(r.pid); return { q: x && x.short === r.short ? x.q : r.short, d: x && x.d <= today ? x.d : today, p: x ? x.p : 'standard' }; };
+        const drift = !!rq && sim.short.map((r) => r.pid + ':' + r.short).sort().join('|') !== (rq.items || []).map((x) => x.pid + ':' + x.short).sort().join('|');
+        const pack = (id, cls, v) => `<select class="ppx-inp ${cls}"${id ? ` id="${id}"` : ''} aria-label="${esc(L('แพ็คกิ้ง', 'Packaging'))}"><option value="standard">${esc(L('ปกติ', 'Standard'))}</option><option value="temporary"${v === 'temporary' ? ' selected' : ''}>${esc(L('ชั่วคราว', 'Temporary'))}</option></select>`;
+        const row = (r) => `<div class="sr-r" data-pid="${esc(r.pid)}"><div class="h"><span><b>${esc(r.pid)}</b><small>${esc(r.name)}</small></span><span class="ppx-tag r">${esc(t('lackTag', { n: fmt(r.short) }))}</span></div>
+<div class="g"><label>${esc(L('รับเข้า (ชิ้น)', 'Receive (pcs)'))}<input type="number" inputmode="numeric" min="0" step="1" class="ppx-inp sr-q" value="${init(r).q}"></label><label>${esc(L('วันที่ผลิต', 'Production date'))}<input type="date" class="ppx-inp sr-d" max="${today}" value="${esc(init(r).d)}"></label><label>${esc(L('แพ็คกิ้ง', 'Packaging'))}${pack('', 'sr-p', init(r).p)}</label></div><div class="sr-n"></div></div>`;
+        const who = (db.users || []).filter(canApproveRecv).map(nameOf).filter(Boolean);
+        const appr = self
+            ? `<div class="ppx-msg g"><i class="bi bi-person-check-fill"></i><span>${esc(L('ผู้อนุมัติ:', 'Approver:'))} <b>${esc(nameOf(cu))}</b> ${esc(L('(คุณมีสิทธิ์อนุมัติ)', '(you can approve)'))}</span></div>`
+            : `<div class="sr-ap">${opt.onsite ? '' : `<div class="sr-seg" role="radiogroup"><label><input type="radio" name="sr-mode" value="send" checked><span><i class="bi bi-send-fill"></i> ${esc(L('ส่งให้หัวหน้าอนุมัติ', 'Send for approval'))}</span></label><label><input type="radio" name="sr-mode" value="here"><span><i class="bi bi-person-badge-fill"></i> ${esc(L('หัวหน้าอยู่ตรงนี้', 'Approver is here'))}</span></label></div>`}<div id="sr-send"${opt.onsite ? ' hidden' : ''}><b>${esc(L('คำขอจะเด้งที่เครื่องผู้มีสิทธิ์อนุมัติ', 'The request pops up on the approver\'s screen'))}</b><small>${esc(L('ผู้อนุมัติต้องเปิดระบบนี้ค้างไว้ · ', 'The approver must have this system open · ') + who.slice(0, 5).join(', '))}</small></div><div id="sr-here"${opt.onsite ? '' : ' hidden'}><b><i class="bi bi-shield-lock-fill"></i> ${esc(L('ให้ผู้มีสิทธิ์อนุมัติใส่รหัสเพื่อยืนยัน', 'An approver must sign in to confirm'))}</b>${who.length ? `<small>${esc(L('ผู้อนุมัติ: ', 'Approvers: ') + who.slice(0, 5).join(', ') + (who.length > 5 ? ' +' + (who.length - 5) : ''))}</small>` : ''}
+<div class="g2"><label>${esc(L('ชื่อผู้ใช้', 'Username'))}<input type="text" id="sr-u" class="ppx-inp" autocomplete="off" autocapitalize="none"></label><label>${esc(L('รหัสผ่าน', 'Password'))}<input type="password" id="sr-pw" class="ppx-inp" autocomplete="new-password"></label></div></div></div>`;
+        const html = `<div class="ppx-b">${rq ? `<div class="ppx-msg b" style="margin:0 0 12px"><i class="bi bi-person-raised-hand"></i><span>${esc(L('ขอโดย ', 'Requested by '))}<b>${esc(rq.requestedName || rq.requestedBy)}</b> · ${esc(srWhen(rq.createdAt))}</span></div>` : ''}${drift ? `<div class="ppx-msg y" style="margin:0 0 12px"><i class="bi bi-exclamation-triangle-fill"></i><span>${esc(L('ยอดที่ขาดเปลี่ยนไปจากตอนขอ ระบบใส่ยอดล่าสุดให้แล้ว ตรวจก่อนอนุมัติ', 'The shortage changed since the request. The latest figures are filled in, please review'))}</span></div>` : ''}${note ? `<div class="ppx-msg y" style="margin:0 0 12px"><i class="bi bi-exclamation-triangle-fill"></i><span>${esc(note)}</span></div>` : ''}
+${sim.short.length > 1 ? `<div class="sr-all"><span>${esc(L('ตั้งทุกรายการ', 'Set all items'))}</span><input type="date" id="sr-ad" class="ppx-inp" max="${today}" value="${today}" aria-label="${esc(L('วันที่ผลิตทุกรายการ', 'Production date for all'))}">${pack('sr-ap-all', '')}</div>` : ''}
+${sim.short.map(row).join('')}
+<div class="sr-sum"><span>${esc(L('รวมรับเข้า', 'Total to receive'))}</span><b id="sr-tot"></b></div>${appr}
+<div class="sr-warn">${esc(L('ตรวจให้แน่ใจว่ามีของจริงครบตามจำนวนนี้ เพราะยอดจะเข้าสต็อกทันทีที่อนุมัติ', 'Make sure the goods are physically there. Stock is updated as soon as this is approved.'))}</div></div>`;
+        let running = false;
+        const $q = (s) => Swal.getPopup().querySelector(s), $$q = (s) => Array.from(Swal.getPopup().querySelectorAll(s));
+        const fail = (m, el) => { Swal.showValidationMessage(esc(m)); if (el) { el.classList.add('bad'); el.focus(); } return false; };
+        const btnText = (s, spin) => { const b = Swal.getConfirmButton(); if (b) b.innerHTML = (spin ? '<span class="spinner-border spinner-border-sm"></span> ' : '<i class="bi bi-check2-circle"></i> ') + esc(s); };
+        const sending = () => { if (self || opt.onsite) return false; const m = $q('input[name=sr-mode]:checked'); return !m || m.value === 'send'; };
+        const goText = () => sending() ? L('ส่งคำขออนุมัติ', 'Send request') : L('อนุมัติและรับเข้า', 'Approve and receive');
+        const lock = (on) => { running = on; $$q('input,select').forEach((e) => { e.disabled = on; }); const c = Swal.getCancelButton(); const dn = Swal.getDenyButton(); [c, dn].forEach((x) => { if (x) x.disabled = on; }); if (!on) btnText(goText()); };
+        const saved = () => { const set = new Set(Object.keys(ids).map((p) => ids[p])); return (db.history || []).filter((h) => h && set.has(String(h.id))); };
+
+        Swal.fire({
+            title: hd('📥', opt.remote ? L('ขออนุมัติรับเข้าส่วนที่ขาด', 'Approve missing-stock receipt') : L('รับเข้าส่วนที่ขาดทั้งหมด', 'Receive all missing items'), L(`${cname} · รอบ ${k.time} · ${sim.short.length} รายการ`, `${cname} · trip ${k.time} · ${sim.short.length} item(s)`)),
+            html: html, showCancelButton: true, focusConfirm: false, buttonsStyling: false, reverseButtons: false,
+            confirmButtonText: '<i class="bi bi-check2-circle"></i> ' + esc(self || opt.onsite ? L('อนุมัติและรับเข้า', 'Approve and receive') : L('ส่งคำขออนุมัติ', 'Send request')), cancelButtonText: esc(opt.remote ? t('close') : t('cancel')),
+            showDenyButton: !!(opt.remote && rq), denyButtonText: '<i class="bi bi-x-lg"></i> ' + esc(L('ไม่อนุมัติ', 'Reject')),
+            customClass: { popup: 'ppx-pop ppx-blue sr-pop', confirmButton: 'ppx-bt ppx-p', denyButton: 'ppx-bt sr-no', cancelButton: 'ppx-bt ppx-g' },
+            allowOutsideClick: () => !running, allowEscapeKey: () => !running,
+            didOpen: function (pop) {
+                const upd = () => {
+                    let sum = 0;
+                    $$q('.sr-r').forEach((el) => {
+                        const r = sim.short.find((x) => x.pid === el.dataset.pid), q = parseInt(el.querySelector('.sr-q').value, 10) || 0, pr = prodOf(r.pid), box = parseInt(pr && pr.fullBoxQuantity, 10) || 0, n = el.querySelector('.sr-n');
+                        sum += Math.max(0, q);
+                        const std = el.querySelector('.sr-p').value === 'standard';
+                        n.textContent = q < r.short ? L(`ยังขาดอีก ${fmt(r.short - Math.max(0, q))} ชิ้น จะยังปล่อยรถไม่ได้`, `Still short ${fmt(r.short - Math.max(0, q))} pcs, the truck cannot be released yet`)
+                            : (box > 1 && std && q % box ? L(`เต็มกล่อง ${fmt(box)} ชิ้น ยอดนี้มีเศษ ${fmt(q % box)} ชิ้น`, `Full box is ${fmt(box)} pcs, this leaves ${fmt(q % box)} loose`) : '');
+                    });
+                    $q('#sr-tot').textContent = fmt(sum) + ' ' + t('pcs');
+                };
+                pop.addEventListener('input', (e) => {
+                    Swal.resetValidationMessage(); e.target.classList.remove('bad');
+                    if (e.target.name === 'sr-mode') { const s = sending(); $q('#sr-send').hidden = !s; $q('#sr-here').hidden = s; btnText(goText()); if (!s) $q('#sr-u').focus(); }
+                    if (e.target.id === 'sr-ad') $$q('.sr-d').forEach((d) => { d.value = e.target.value; });
+                    if (e.target.id === 'sr-ap-all') $$q('.sr-p').forEach((d) => { d.value = e.target.value; });
+                    upd();
+                });
+                pop.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); if (!running) Swal.clickConfirm(); } });
+                upd();
+            },
+            preConfirm: async function () {
+                if (running) return false;
+                // 1) ตรวจที่กรอก
+                const want = [];
+                for (const el of $$q('.sr-r')) {
+                    const qi = el.querySelector('.sr-q'), di = el.querySelector('.sr-d'), raw = str(qi.value), q = raw === '' ? 0 : Number(raw);
+                    if (!Number.isInteger(q) || q < 0) return fail(L('จำนวนต้องเป็นเลขจำนวนเต็ม', 'Quantity must be a whole number'), qi);
+                    if (q === 0) continue;
+                    if (!/^\d{4}-\d{2}-\d{2}$/.test(di.value)) return fail(L('กรุณาเลือกวันที่ผลิต', 'Please pick the production date'), di);
+                    if (di.value > todayYmd()) return fail(L('วันที่ผลิตต้องไม่เกินวันนี้', 'Production date cannot be in the future'), di);
+                    want.push({ pid: el.dataset.pid, q: q, d: di.value, p: el.querySelector('.sr-p').value });
+                }
+                if (!want.length) return fail(L('ใส่จำนวนรับเข้าอย่างน้อย 1 รายการ', 'Enter a quantity for at least one item'), $q('.sr-q'));
+                // ส่งคำขอไปให้ผู้อนุมัติ (ยังไม่แตะสต็อก)
+                if (sending()) {
+                    lock(true); btnText(L('กำลังส่ง...', 'Sending...'), true);
+                    try {
+                        const r = await callAppsScript('srCreate', { u: String(cu.username), p: String(cu.password), date: k.date, time: k.time, customer: k.cust, items: want.map((w) => { const r0 = sim.short.find((x) => x.pid === w.pid); return { pid: w.pid, name: r0.name, short: r0.short, q: w.q, d: w.d, p: w.p }; }) });
+                        srTrack(r.req); return { sent: r.req };
+                    } catch (err) { lock(false); return fail(srErr(err)); }
+                }
+                // 2) ตรวจผู้อนุมัติ
+                let ap = cu;
+                if (!self) {
+                    const ui = $q('#sr-u'), pi = $q('#sr-pw');
+                    if (!ui.value.trim() || !pi.value) return fail(L('ให้ผู้มีสิทธิ์อนุมัติใส่ชื่อผู้ใช้และรหัสผ่าน', 'An approver must enter username and password'), ui.value.trim() ? pi : ui);
+                    ap = (db.users || []).find((u) => String(u.username) === ui.value.trim() && String(u.password) === pi.value);
+                    if (!ap) return fail(L('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง', 'Wrong username or password'), pi);
+                    if (!canApproveRecv(ap)) return fail(L(`${nameOf(ap)} ไม่มีสิทธิ์อนุมัติรับเข้าส่วนที่ขาด`, `${nameOf(ap)} is not allowed to approve this`), ui);
+                }
+                // 3) ดึงยอดล่าสุด กันคนอื่นเพิ่งรับเข้าไปแล้ว
+                lock(true);
+                try {
+                    btnText(L('กำลังเช็กยอดล่าสุด...', 'Checking latest stock...'), true);
+                    if (!await syncNow()) { lock(false); return fail(L('ดึงยอดล่าสุดไม่ได้ จึงยังไม่บันทึก เช็กอินเทอร์เน็ตแล้วกดใหม่', 'Could not get the latest stock, nothing was saved. Check the connection and try again')); }
+                    if (saved().length) return { rows: saved(), by: byOf(saved(), ap) };   // รอบก่อนบันทึกเข้าแล้ว แต่คำตอบไม่กลับมา
+                    if (shortSig(simulate(groupOf(k, (p) => p.status === 'Pending'))) !== sig) return { changed: true };
+                    // 4) บันทึก
+                    btnText(L('กำลังบันทึก...', 'Saving...'), true);
+                    const entries = want.map((w) => {
+                        const pr = prodOf(w.pid), r = sim.short.find((x) => x.pid === w.pid);
+                        return {
+                            id: ids[w.pid], date: new Date().toISOString(), type: 'import', productId: w.pid, productName: (pr && pr.name) || r.name, customer: (pr && pr.customer) || k.cust, erpCode: pr ? pr.erpCode : '',
+                            quantity: w.q, productionDate: w.d, user: cu ? cu.username : '', invoiceNumber: null, packagingType: w.p, failedErpQty: 0, erpStatus: 'Normal', Cleared: 'Normal',
+                            remarks: `รับเข้าส่วนที่ขาดก่อนปล่อยรถ ${k.cust} ${k.date} รอบ ${k.time} (ขาด ${r.short}) | อนุมัติโดย ${nameOf(ap)} (${ap.username})${rq ? ` | ขอโดย ${rq.requestedName || rq.requestedBy}` : ''}`
+                        };
+                    });
+                    try {
+                        const open = rq || srPendingFor(k);   // รอบนี้มีคำขอค้าง → อนุมัติผ่านคำขอ จะได้ปิดคำขอไปพร้อมกัน
+                        if (open) {
+                            entries.forEach((en) => { en.id = ids[en.productId] = 'imp-short-' + open.id + '-' + en.productId; });
+                            const r = await callAppsScript('srDecide', { u: String(ap.username), p: String(ap.password), id: open.id, op: 'approve', entries: entries });
+                            srPut(r.req);
+                            if (r.already && r.req.status !== 'approved') throw new Error(L('คำขอนี้ถูกปิดไปแล้ว', 'This request was already closed'));
+                            if (r.already) { await syncNow(); return { rows: saved(), by: r.req.decidedName }; }
+                        } else await callAppsScript('appendBatchHistory', entries);
+                    }
+                    catch (err) {
+                        btnText(L('กำลังตรวจว่าบันทึกเข้าหรือยัง...', 'Checking whether it was saved...'), true);
+                        const ok = await syncNow();
+                        if (ok && saved().length) return { rows: saved(), by: byOf(saved(), ap) };
+                        lock(false);
+                        return fail(ok ? L('บันทึกไม่สำเร็จ ยอดยังไม่เข้าระบบ กดใหม่ได้เลย: ', 'Not saved, stock is unchanged. You can try again: ') + srErr(err)
+                            : L('ติดต่อระบบไม่ได้ ยังไม่แน่ใจว่าบันทึกเข้าหรือยัง กดใหม่ได้ ระบบจะเช็กให้ก่อนและไม่บันทึกซ้ำ', 'Connection lost, not sure whether it was saved. Try again: the system checks first and will not save twice'));
+                    }
+                    const have = new Set((db.history || []).map((h) => h && String(h.id)));
+                    entries.forEach((en) => { if (!have.has(en.id)) db.history.unshift(en); });
+                    calculateStockFromHistory();
+                    try { populateAll(); } catch (e) { console.warn('SHORT-RECV populate', e); }
+                    return { rows: entries, by: nameOf(ap) };
+                } catch (e) { console.error('SHORT-RECV', e); lock(false); return fail(L('เกิดข้อผิดพลาด: ', 'Error: ') + (e && e.message ? e.message : e)); }
+            }
+        }).then((res) => {
+            if (res && res.isDenied && rq) { srReject(rq, k); return; }
+            if (!res || !res.isConfirmed || !res.value) return;
+            if (res.value.sent) { srSent(res.value.sent, k, cname); return; }
+            if (res.value.changed) {
+                const p2 = groupOf(k, (p) => p.status === 'Pending');
+                if (!p2.length && opt.remote) { srGone(rq, k); return; }
+                if (!p2.length) { Swal.fire({ icon: 'info', title: L('รอบนี้ถูกปล่อยหรือยกเลิกไปแล้ว', 'This trip was already released or cancelled'), text: L('ยังไม่มีการรับเข้าจากหน้านี้', 'Nothing was received from this window'), confirmButtonText: t('ack') }); return; }
+                openShortRecv(k, cname, L('ยอดสต็อกเพิ่งเปลี่ยน ยังไม่ได้บันทึก กรุณาตรวจจำนวนใหม่อีกครั้ง', 'Stock just changed, nothing was saved. Please review the quantities again'), opt);
+                return;
+            }
+            shortRecvDone(k, cname, res.value, opt.remote);
+        });
+    }
+
+    function shortRecvDone(k, cname, v, remote) {
+        const left = simulate(groupOf(k, (p) => p.status === 'Pending')).short;
+        const sum = v.rows.reduce((a, r) => a + (Number(r.quantity) || 0), 0);
+        Swal.fire({
+            title: hd('✅', L('รับเข้าแล้ว', 'Received'), L(`${cname} · รอบ ${k.time}`, `${cname} · trip ${k.time}`)),
+            html: `<div class="ppx-b"><div class="ppx-fifo">${v.rows.map((r) => `<div class="ppx-pr"><span><b>${esc(r.productId)}</b><small>${esc(r.productName)}</small></span><span class="q g">+${fmt(r.quantity)}</span></div>`).join('')}</div>
+<div class="sr-sum"><span>${esc(L('อนุมัติโดย ', 'Approved by ') + v.by)}</span><b>+${fmt(sum)} ${esc(t('pcs'))}</b></div>
+${left.length ? `<div class="ppx-msg y"><i class="bi bi-exclamation-triangle-fill"></i><span>${esc(L('ยังขาด: ', 'Still short: ') + left.map((r) => r.pid + ' ' + fmt(r.short)).join(', '))}</span></div>` : `<div class="ppx-msg g"><i class="bi bi-check-circle-fill"></i><span>${esc(L('สต็อกพอสำหรับรอบนี้แล้ว', 'There is now enough stock for this trip'))}</span></div>`}</div>`,
+            showConfirmButton: !remote, showCancelButton: true, buttonsStyling: false, reverseButtons: false,
+            confirmButtonText: left.length ? esc(L('ดูส่วนที่ยังขาด', 'See what is missing')) : '<i class="bi bi-truck"></i> ' + esc(L('ปล่อยรถต่อ', 'Continue to release')), cancelButtonText: esc(t('close')),
+            customClass: { popup: 'ppx-pop ppx-w sr-done', confirmButton: 'ppx-bt ppx-p', cancelButton: 'ppx-bt ppx-g' }
+        }).then((r) => { if (r && r.isConfirmed) window.releaseGroupVehicle(k.date, k.time, k.cust); });
+    }
+
+    // ---------- SHORT-RECV-REQ: ส่งคำขอไปให้ผู้อนุมัติที่เครื่องอื่น ----------
+    const SR = { list: [], at: 0, busy: null, old: false, bad: false, user: '' };
+    const srMe = () => (typeof currentUser !== 'undefined' && currentUser) || null;
+    const srWhen = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : pad(d.getHours()) + ':' + pad(d.getMinutes()) + (d.toDateString() === new Date().toDateString() ? '' : ' ' + pad(d.getDate()) + '/' + pad(d.getMonth() + 1)); };
+    const srErr = (e) => { const m = String((e && e.message) || e); if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return L('ติดต่อระบบไม่ได้ เช็กอินเทอร์เน็ตแล้วกดใหม่', 'No connection. Check the internet and try again'); return /Invalid action/i.test(m) ? L('Apps Script ยังเป็นเวอร์ชันเก่า ต้องวางไฟล์ใหม่แล้ว Deploy ก่อน', 'Apps Script is outdated. Paste the new file and Deploy first') : m.replace(/^บันทึกไม่สำเร็จ \(Lock\/Error\): /, ''); };
+    const byOf = (rows, ap) => { const m = /อนุมัติโดย (.*?) \(/.exec(String((rows[0] && rows[0].remarks) || '')); return m ? m[1] : nameOf(ap); };
+    const srKey = (r) => ({ date: r.date, time: r.time, cust: r.customer });
+    const srQty = (r) => (r.items || []).reduce((a, x) => a + (Number(x.q) || 0), 0);
+    const srPending = () => SR.list.filter((r) => r.status === 'pending');
+    const srPendingFor = (k) => srPending().find((r) => r.date === k.date && r.time === k.time && r.customer === k.cust) || null;
+    const srPut = (r) => { if (!r) return; const i = SR.list.findIndex((x) => x.id === r.id); if (i >= 0) SR.list[i] = r; else SR.list.push(r); srPaint(); };
+    const srLs = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v || d; } catch (e) { return d; } };
+    const srSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+    const mineKey = () => 'atech_sr_mine_' + str((srMe() || {}).username), snzKey = () => 'atech_sr_snz_' + str((srMe() || {}).username);
+    const srTrack = (r) => { srPut(r); const m = srLs(mineKey(), {}); m[r.id] = Date.now(); srSet(mineKey(), m); };
+    const srAuth = () => { const u = srMe(); return { u: String(u.username), p: String(u.password) }; };
+    function srFetch() {
+        if (SR.busy) return SR.busy;
+        SR.at = Date.now();
+        SR.busy = callAppsScript('srList', {}).then((r) => { SR.list = (r && r.rows) || []; SR.old = false; SR.bad = false; return true; })
+            .catch((e) => { SR.old = /Invalid action/i.test(String(e && e.message)); SR.bad = true; return false; })
+            .then((ok) => { SR.busy = null; srPaint(); return ok; });
+        return SR.busy;
+    }
+    const srPop = (ic, title, sub, body, o) => Swal.fire(Object.assign({
+        title: hd(ic, title, sub), html: `<div class="ppx-b">${body}</div>`, buttonsStyling: false, reverseButtons: false, showConfirmButton: false, showCancelButton: true, cancelButtonText: esc(t('close')),
+        customClass: { popup: 'ppx-pop ppx-w ppx-blue', confirmButton: 'ppx-bt ppx-p', denyButton: 'ppx-bt ppx-o2', cancelButton: 'ppx-bt ppx-g' }
+    }, o || {}));
+    const srItems = (r) => `<div class="ppx-fifo">${(r.items || []).map((x) => `<div class="ppx-pr"><span><b>${esc(x.pid)}</b><small>${esc(x.name)}</small></span><span class="q g">+${fmt(x.q)}</span></div>`).join('')}</div>`;
+    const srSub = (r) => r.customer + ' · ' + L('รอบ ', 'trip ') + r.time + (r.date === todayYmd() ? '' : ' · ' + dm(r.date));
+
+    // ผู้ขอ: ส่งแล้ว / เปิดดูคำขอที่รออยู่
+    function srSent(r, k, cname) {
+        const mine = r.requestedBy === str(srMe().username);
+        srPop('📨', mine ? L('ส่งคำขอแล้ว', 'Request sent') : L('รอบนี้มีคนขอไว้แล้ว', 'Already requested'), srSub(r),
+            srItems(r) + `<div class="ppx-msg b"><i class="bi bi-hourglass-split"></i><span>${esc(L('กำลังรอผู้มีสิทธิ์อนุมัติ ขอโดย ', 'Waiting for approval. Requested by ') + (r.requestedName || r.requestedBy) + ' · ' + srWhen(r.createdAt))}<br>${esc(L('ปิดหน้าต่างนี้แล้วทำงานอื่นต่อได้ เมื่อมีผลจะเด้งบอกที่มุมขวาล่าง', 'You can close this and keep working. The result pops up at the bottom right'))}</span></div>`,
+            { showConfirmButton: true, confirmButtonText: '<i class="bi bi-person-badge-fill"></i> ' + esc(L('หัวหน้าอยู่ตรงนี้', 'Approver is here')), showDenyButton: mine, denyButtonText: esc(L('ยกเลิกคำขอ', 'Cancel request')) })
+            .then((x) => {
+                if (x.isConfirmed) openShortRecv(k, cname, '', { req: r, onsite: true });
+                else if (x.isDenied) srDo(r, 'cancel').then((ok) => { if (ok) srToast(L('ยกเลิกคำขอแล้ว', 'Request cancelled')); });
+            });
+    }
+    const srToast = (s, bad) => { try { CornerToast.fire({ icon: bad ? 'error' : 'success', title: s, timer: bad ? 6000 : 2600 }); } catch (e) {} };
+    async function srDo(r, op, extra) {
+        try {
+            const res = await callAppsScript('srDecide', Object.assign(srAuth(), { id: r.id, op: op }, extra || {})); srPut(res.req);
+            if (res.already) { srToast(L('คำขอนี้ถูกจัดการไปก่อนแล้ว', 'This request was already handled'), true); return false; }
+            return true;
+        } catch (e) { srToast(L('ทำไม่สำเร็จ: ', 'Failed: ') + srErr(e), true); return false; }
+    }
+    // ปุ่มในหน้าต่างสต็อกไม่พอ
+    function srFromShort(k, cname) {
+        const r = srPendingFor(k);
+        if (r && !canApproveRecv(srMe())) srSent(r, k, cname); else openShortRecv(k, cname, '', r ? { req: r } : {});
+    }
+
+    // ผู้อนุมัติ: เปิดคำขอ
+    async function srOpen(id, btn) {
+        if (btn) { btn.disabled = true; btn.textContent = L('กำลังเปิด...', 'Opening...'); }
+        const ok = (await Promise.all([srFetch(), syncNow()])).every(Boolean);
+        if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = L('ดูและอนุมัติ', 'Review'); }
+        if (!srMe()) return;
+        if (!ok) { srToast(L('ดึงข้อมูลล่าสุดไม่ได้ เช็กอินเทอร์เน็ตแล้วกดใหม่', 'Could not load the latest data. Check the connection and try again'), true); return; }
+        const r = SR.list.find((x) => x.id === id);
+        if (!r || r.status !== 'pending') { srPop('ℹ️', L('คำขอนี้ถูกจัดการไปแล้ว', 'Already handled'), r ? srSub(r) : '', `<div class="ppx-msg b"><i class="bi bi-info-circle-fill"></i><span>${esc(r && r.decidedName ? L('จัดการโดย ', 'Handled by ') + r.decidedName : L('ไม่ต้องทำอะไรเพิ่ม', 'Nothing more to do'))}</span></div>`); return; }
+        openShortRecv(srKey(r), r.customer, '', { req: r, remote: true });
+    }
+    // รอบถูกปล่อย/ยกเลิก หรือของพอแล้ว → ไม่มีอะไรให้อนุมัติ
+    function srGone(r, k) {
+        const left = groupOf(k, (p) => p.status === 'Pending').length;
+        srPop('ℹ️', L('ไม่ต้องรับเข้าแล้ว', 'Nothing to receive'), srSub(r), `<div class="ppx-msg g"><i class="bi bi-check-circle-fill"></i><span>${esc(left ? L('ตอนนี้สต็อกพอสำหรับรอบนี้แล้ว', 'There is now enough stock for this trip') : L('รอบนี้ถูกปล่อยหรือยกเลิกไปแล้ว', 'This trip was already released or cancelled'))}</span></div>`,
+            { showConfirmButton: true, confirmButtonText: esc(L('ปิดคำขอนี้', 'Close this request')), cancelButtonText: esc(t('cancel')) }).then((x) => { if (x.isConfirmed) srDo(r, 'close'); });
+    }
+    function srReject(r, k) {
+        srPop('✋', L('ไม่อนุมัติคำขอนี้', 'Reject this request'), srSub(r), `<div class="ppx-fl" style="margin-top:0"><label for="sr-why">${esc(L('เหตุผล (ผู้ขอจะเห็นข้อความนี้)', 'Reason (the requester will see it)'))} <em>*</em></label><input type="text" id="sr-why" class="ppx-inp" maxlength="200" autocomplete="off"></div>`, {
+            showConfirmButton: true, confirmButtonText: esc(L('ยืนยันไม่อนุมัติ', 'Confirm reject')), cancelButtonText: esc(L('กลับ', 'Back')),
+            customClass: { popup: 'ppx-pop ppx-w ppx-red', confirmButton: 'ppx-bt ppx-d', cancelButton: 'ppx-bt ppx-g' },
+            didOpen: (p) => { const i = p.querySelector('#sr-why'); i.focus(); i.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); Swal.clickConfirm(); } }); },
+            preConfirm: () => { const v = document.getElementById('sr-why').value.trim(); if (v.length < 3) { Swal.showValidationMessage(esc(L('ใส่เหตุผลสั้นๆ ให้ผู้ขอทราบ', 'Please enter a short reason'))); return false; } return v; }
+        }).then((x) => {
+            if (x.isConfirmed) srDo(r, 'reject', { reason: x.value }).then((ok) => { if (ok) srToast(L('แจ้งไม่อนุมัติแล้ว', 'Rejected')); });
+            else if (x.dismiss === 'cancel') openShortRecv(k, r.customer, '', { req: r, remote: true });
+        });
+    }
+    function srPick() {
+        const L1 = srPending(); if (L1.length === 1) { srOpen(L1[0].id); return; }
+        srPop('📥', L('คำขอรับเข้าส่วนที่ขาด', 'Missing-stock requests'), L(L1.length + ' คำขอรออนุมัติ', L1.length + ' waiting'), L1.map((r) => `<button type="button" class="sr-li" data-id="${esc(r.id)}"><b>${esc(srSub(r))}</b><span>${esc((r.items || []).length + L(' รายการ · ', ' item(s) · ') + fmt(srQty(r)) + ' ' + t('pcs') + ' · ' + (r.requestedName || r.requestedBy) + ' ' + srWhen(r.createdAt))}</span></button>`).join(''),
+            { didOpen: (p) => p.addEventListener('click', (e) => { const b = e.target.closest('.sr-li'); if (b) { p.querySelectorAll('.sr-li').forEach((x) => { x.disabled = true; }); srOpen(b.dataset.id); } }) });
+    }
+
+    // ---------- การ์ดเด้งมุมขวาล่าง ----------
+    const srCards = {};
+    function srBeep() {
+        try {
+            const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+            const c = new AC(); [0, .22].forEach((d) => { const o = c.createOscillator(), g = c.createGain(); o.connect(g); g.connect(c.destination); o.frequency.value = d ? 1040 : 780; g.gain.setValueAtTime(.0001, c.currentTime + d); g.gain.exponentialRampToValueAtTime(.22, c.currentTime + d + .02); g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + d + .2); o.start(c.currentTime + d); o.stop(c.currentTime + d + .22); });
+            setTimeout(() => { try { c.close(); } catch (e) {} }, 900);
+        } catch (e) {}
+    }
+    function srCard(key, color, icon, title, sub, btns) {
+        if (srCards[key] && srCards[key].isConnected) return;
+        let box = document.getElementById('rnT'); if (!box) { box = document.createElement('div'); box.id = 'rnT'; document.body.appendChild(box); }
+        const el = document.createElement('div'); el.className = 'tc sr-card'; el.setAttribute('role', 'alert');
+        el.innerHTML = `<div class="ic" style="background:${color}"><i class="bi ${icon}"></i></div><div style="min-width:0"><b>${esc(title)}</b><small>${esc(sub)}</small><div class="ac">${btns.map((b, i) => `<button type="button" data-i="${i}"${b.main ? ' class="g"' : ''}>${esc(b.t)}</button>`).join('')}</div></div>`;
+        el.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) btns[+b.dataset.i].f(b); });
+        box.appendChild(el); srCards[key] = el; srBeep();
+    }
+    const srDrop = (key) => { if (srCards[key]) { srCards[key].remove(); delete srCards[key]; } };
+    function srPaint() {
+        const me = srMe(), live = {};
+        if (me) {
+            const snz = srLs(snzKey(), {}), mine = srLs(mineKey(), {});
+            if (canApproveRecv(me)) srPending().forEach((r) => {
+                if (r.requestedBy === str(me.username) || (snz[r.id] && Date.now() < snz[r.id])) return;
+                const key = 'p' + r.id; live[key] = 1;
+                srCard(key, '#047857', 'bi-box-arrow-in-down', L('ขออนุมัติรับเข้า · ', 'Approval needed · ') + srSub(r), (r.items || []).length + L(' รายการ · ', ' item(s) · ') + fmt(srQty(r)) + ' ' + t('pcs') + L(' · ขอโดย ', ' · by ') + (r.requestedName || r.requestedBy),
+                    [{ t: L('ดูและอนุมัติ', 'Review'), main: 1, f: (b) => srOpen(r.id, b) }, { t: L('เตือนอีก 5 นาที', 'Remind in 5 min'), f: () => { const z = srLs(snzKey(), {}); z[r.id] = Date.now() + 300000; srSet(snzKey(), z); srDrop(key); } }]);
+            });
+            SR.list.forEach((r) => {
+                if (!mine[r.id] || r.status === 'pending') return;
+                const done = () => { const m = srLs(mineKey(), {}); delete m[r.id]; srSet(mineKey(), m); srDrop('r' + r.id); };
+                if (r.status !== 'approved' && r.status !== 'rejected') { done(); return; }
+                live['r' + r.id] = 1;
+                if (r.status === 'approved') srCard('r' + r.id, '#16a34a', 'bi-check-lg', L('อนุมัติรับเข้าแล้ว · ', 'Receipt approved · ') + srSub(r), '+' + fmt(r.approvedQty) + ' ' + t('pcs') + L(' · โดย ', ' · by ') + r.decidedName,
+                    [{ t: L('ปล่อยรถต่อ', 'Release truck'), main: 1, f: async (b) => { b.disabled = true; b.textContent = L('กำลังโหลดยอด...', 'Loading stock...'); const ok = await syncNow(); if (!ok) { b.disabled = false; b.textContent = L('ปล่อยรถต่อ', 'Release truck'); srToast(L('ดึงยอดล่าสุดไม่ได้ ลองใหม่', 'Could not load the latest stock'), true); return; } done(); const k = srKey(r); if (groupOf(k, (p) => p.status === 'Pending').length) window.releaseGroupVehicle(k.date, k.time, k.cust); else srToast(L('รอบนี้ถูกปล่อยหรือยกเลิกไปแล้ว', 'This trip was already released or cancelled')); } }, { t: t('close'), f: done }]);
+                else srCard('r' + r.id, '#e11d48', 'bi-x-lg', L('ไม่อนุมัติรับเข้า · ', 'Receipt rejected · ') + srSub(r), (r.reason ? r.reason + ' · ' : '') + L('โดย ', 'by ') + r.decidedName, [{ t: t('ack'), f: done }]);
+            });
+            // คำขอเก่าเกิน 2 วันที่ไม่มีในรายการแล้ว → เลิกติดตาม
+            if (!SR.bad && SR.at) { let ch = false; Object.keys(mine).forEach((id) => { if (Date.now() - mine[id] > 172800000) { delete mine[id]; ch = true; } }); if (ch) srSet(mineKey(), mine); }
+        }
+        Object.keys(srCards).forEach((k) => { if (!live[k]) srDrop(k); });
+        // ปุ่มในแถบเครื่องมือหน้า Delivery plan (เฉพาะผู้อนุมัติ และเมื่อมีคำขอค้าง)
+        const anchor = document.getElementById('vrq-btn'), n = me && canApproveRecv(me) ? srPending().length : 0; let b = document.getElementById('sr-btn');
+        if (!anchor || !n) { if (b) b.remove(); }
+        else {
+            if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'sr-btn'; b.addEventListener('click', srPick); }
+            const host = anchor.closest('.vrq-wrap') || anchor; if (host.nextElementSibling !== b) host.insertAdjacentElement('afterend', b);
+            b.className = anchor.className.replace(/\bhot\b/, '') + ' hot';
+            const h = '<i class="bi bi-box-arrow-in-down"></i> ' + esc(L('คำขอรับเข้า', 'Receipt requests')) + ' <span class="vrq-btn-cnt">' + n + '</span>'; if (b.dataset.h !== h) { b.dataset.h = h; b.innerHTML = h; }
+        }
+    }
+    // ถามชีตเฉพาะเครื่องที่เกี่ยวข้อง: ผู้อนุมัติ หรือคนที่มีคำขอค้างอยู่ (ทุก 15 วิ · หน้าจอพับอยู่ 30 วิ · มีปัญหา 1 นาที · สคริปต์เก่า 10 นาที)
+    setInterval(() => {
+        const me = srMe(), u = me ? str(me.username) : '';
+        if (u !== SR.user) { SR.user = u; SR.list = []; SR.at = 0; SR.old = SR.bad = false; Object.keys(srCards).forEach(srDrop); srPaint(); }
+        if (!u) return;
+        if (!canApproveRecv(me) && !Object.keys(srLs(mineKey(), {})).length) { srPaint(); return; }
+        const gap = SR.old ? 600000 : SR.bad ? 60000 : document.hidden ? 30000 : 15000;
+        if (Date.now() - SR.at >= gap) srFetch(); else srPaint();
+    }, 3000);
+    let srLang = lang(); new MutationObserver(() => { if (lang() === srLang) return; srLang = lang(); Object.keys(srCards).forEach(srDrop); srPaint(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    window.__srApi = { fetch: srFetch, state: SR };
+    // ===== จบ SHORT-RECV-REQ =====
+    // ===== จบ SHORT-RECV =====
+
     function shortPopupBase(k, cname, plans, sim) {
         const okRows = sim.rows.filter((r) => r.short <= 0);
         const need = (r) => {
@@ -53666,7 +54015,14 @@ ${okRows.length ? `<div class="ppx-sec">${esc(t('sOk'))}</div>${okRows.map(ok).j
                 title: hd('⛔', t('sTitle'), t('sSub', { c: cname, t: k.time, n: sim.short.length, m: sim.rows.length })), html: html, icon: undefined,
                 showConfirmButton: true, showDenyButton: true, showCancelButton: true, reverseButtons: false, focusConfirm: false, focusCancel: true,
                 confirmButtonText: '<i class="bi bi-box-arrow-in-down"></i> ' + esc(t('goRecv')), denyButtonText: '<i class="bi bi-pencil"></i> ' + esc(t('editQty')), cancelButtonText: esc(t('ack')),
-                buttonsStyling: false, customClass: { popup: 'ppx-pop ppx-red ppx-short', confirmButton: 'ppx-bt ppx-o', denyButton: 'ppx-bt ppx-o2', cancelButton: 'ppx-bt ppx-g' }
+                buttonsStyling: false, customClass: { popup: 'ppx-pop ppx-red ppx-short', confirmButton: 'ppx-bt ppx-o', denyButton: 'ppx-bt ppx-o2', cancelButton: 'ppx-bt ppx-g' },
+                didOpen: function () {   // SHORT-RECV
+                    const b = document.createElement('button'); b.type = 'button'; b.className = 'ppx-bt sr-go';
+                    b.innerHTML = '<i class="bi bi-box-arrow-in-down"></i> ' + esc(L('รับเข้าส่วนที่ขาดทั้งหมด', 'Receive all missing items')) + '<small>' + esc(L(sim.short.length + ' รายการ · ', sim.short.length + ' item(s) · ') + fmt(sim.short.reduce((a, r) => a + r.short, 0)) + ' ' + t('pcs')) + '</small>';
+                    b.addEventListener('click', () => srFromShort(k, cname));
+                    srFetch().then(() => { const r = srPendingFor(k); if (r && b.isConnected) b.innerHTML = '<i class="bi bi-hourglass-split"></i> ' + esc(L('มีคำขอรออนุมัติอยู่', 'Waiting for approval')) + '<small>' + esc((r.requestedName || r.requestedBy) + ' · ' + srWhen(r.createdAt)) + '</small>'; });
+                    Swal.getActions().prepend(b);
+                }
             },
             after: function (r) {
                 if (r.isConfirmed) { const b = document.getElementById('nav-import-item'); if (b) b.click(); }
@@ -56959,7 +57315,7 @@ body.lgm2-pop #lgret-ov>div{border-radius:26px!important;overflow:hidden;box-sha
                 [`กดปล่อยรถ`, `Press Release`, `กดปุ่ม [[b|🚚 ปล่อยรถ]] บนการ์ดเที่ยวนั้น (งานรับแพ็คจะเป็น **ปล่อยรถรับของ**)`, `Press [[b|🚚 Release]] on that trip's card (a pickup says **Send truck to pick up**).`, 0, null],
                 [`ใส่ทะเบียนรถ`, `Enter the plate`, `ใส่ **ทะเบียนรถ** หรือกดชิปทะเบียนที่ใช้บ่อย`, `Enter the **plate** or press a frequent-plate chip.`, 1, [`y`, `ทะเบียนที่ขีดฆ่า = รถคันนั้นยังวิ่งงานอยู่ ต้องกด "รถกลับถึงแล้ว" ก่อน`, `A struck-out plate means that truck is still out — press "Truck is back" first.`]],
                 [`ตรวจ Invoice และรายการตัด`, `Check Invoice and lots`, `เลข **Invoice** ดึงมาจากแผนให้แล้ว แก้ได้ (งานรับแพ็ค/อื่นๆ ไม่ต้องใส่) ป๊อบอัพแสดงล็อตที่จะถูกตัด (Std / Temp) และจำนวนรวม`, `The **Invoice** is pulled from the plan and can be edited (not needed for pickups/other). The popup lists the lots to be deducted (Std / Temp) and the total.`, 2, null],
-                [`ยืนยัน`, `Confirm`, `กด [[b|ปล่อยรถเลย]] รถย้ายไปช่อง **กำลังวิ่ง** พร้อมทะเบียนและเวลาออก ระบบตัดสต็อกและบันทึกประวัติให้`, `Press [[b|Release now]]. The truck moves to **In transit** with plate and time out; stock is deducted and History is written.`, 3, [`r`, `ถ้าขึ้น "ปล่อยรถไม่ได้ — สต็อกไม่พอ" จะแสดงรายการที่ขาดและจำนวน กด ไปรับเข้าสินค้า หรือ แก้จำนวนในแผน แล้วกลับมาปล่อยใหม่`, `If it says "Cannot release — not enough stock" it lists what is short and by how much. Press Go to Receive or Edit quantity in plan, then come back.`]],
+                [`ยืนยัน`, `Confirm`, `กด [[b|ปล่อยรถเลย]] รถย้ายไปช่อง **กำลังวิ่ง** พร้อมทะเบียนและเวลาออก ระบบตัดสต็อกและบันทึกประวัติให้`, `Press [[b|Release now]]. The truck moves to **In transit** with plate and time out; stock is deducted and History is written.`, 3, [`r`, `ถ้าขึ้น "ปล่อยรถไม่ได้ — สต็อกไม่พอ" จะแสดงรายการที่ขาดและจำนวน กด รับเข้าส่วนที่ขาดทั้งหมด ตรวจจำนวนกับวันที่ผลิต แล้วกด ส่งคำขออนุมัติ คำขอจะเด้งที่เครื่องผู้มีสิทธิ์อนุมัติ (หรือให้เขาใส่รหัสที่เครื่องนี้) พออนุมัติ ยอดเข้าสต็อกทันทีและกดปล่อยรถต่อได้ หรือกด ไปรับเข้าสินค้า / แก้จำนวนในแผน`, `If it says "Cannot release — not enough stock" it lists what is short and by how much. Press Receive all missing items, check the quantities and production dates, then Send request: it pops up on the approver's screen (or they can sign in here). Once approved, stock is updated at once and you can continue to release. Or use Go to Receive / Edit quantity in plan.`]],
                 [`เสร็จแล้ว`, `Done`, `การ์ดเที่ยวนั้นอยู่ในช่อง **กำลังวิ่ง** จนกว่ารถจะกลับ — กดซ้ำระหว่างระบบประมวลผลก็ไม่ตัดซ้ำ`, `The card stays in **In transit** until the truck returns. Pressing twice while it processes never deducts twice.`, 4, null]
             ],
             faq: [
@@ -57160,6 +57516,7 @@ body.lgm2-pop #lgret-ov>div{border-radius:26px!important;overflow:hidden;box-sha
                 [`อัปโหลด Forecast`, `Upload forecast`, `เมนู อัปโหลด Forecast`, `Upload Forecast menu`, 'forecast'],
                 [`ตรวจสอบ/ปลดล็อกล็อตค้าง (Q)`, `Review / release held lots (Q)`, `เมนู รายการรอตรวจสอบ (Q) พร้อมปุ่มปลดล็อกและแก้ยอดจริง`, `Pending Review (Q) menu with the release and fix-quantity buttons`, 'q'],
                 [`ดูรายการแจ้งปัญหาการใช้งาน`, `View problem reports`, `เมนู แชทกับผู้ใช้งาน สำหรับตอบผู้ใช้`, `Chat with users menu, for replying to users`, 'chat'],
+                [`อนุมัติรับเข้าส่วนที่ขาด`, `Approve missing-stock receipts`, `ยืนยันรับสินค้าที่ขาดเข้าสต็อกตอนปล่อยรถ ในหน้า แผนการจัดส่ง`, `Confirm receiving missing items into stock when releasing a truck`, 'plan-release'],
                 [`จัดการคำขอจองรถ`, `Manage vehicle requests`, `ปุ่มอนุมัติ / ปฏิเสธ / แก้ไขเวลา / ยกเลิก ในหน้า คำขอจองรถ`, `Approve / reject / edit time / cancel buttons in Vehicle requests`, 'vehicle-book'],
                 [`เช็คแท็ก LG ที่ยังไม่สแกน`, `Check unscanned LG tags`, `ปุ่มเช็คแท็กค้างสแกน และการยกเลิก/คืนสถานะแท็ก`, `Unscanned-tag check button and cancel / restore of a tag`, 'lg-check'],
                 [`รับแท็กที่ LG`, `Receive tags at LG`, `หน้ายิงรับแท็กที่หน้างาน LG`, `The scan-receive page at the LG line`, 'lg-recv'],
@@ -58229,7 +58586,7 @@ html.mnl-lock,html.mnl-lock body{overflow:visible!important;height:auto!importan
                 [`กดปล่อยรถ`, `Press Release`, `กดปุ่ม [[b|🚚 ปล่อยรถ]] บนการ์ดเที่ยวนั้น (งานรับแพ็คจะเป็น **ปล่อยรถรับของ**)`, `Press [[b|🚚 Release]] on that trip's card (a pickup says **Send truck to pick up**).`, 0, null],
                 [`ใส่ทะเบียนรถ`, `Enter the plate`, `ใส่ **ทะเบียนรถ** หรือกดชิปทะเบียนที่ใช้บ่อย`, `Enter the **plate** or press a frequent-plate chip.`, 1, [`y`, `ทะเบียนที่ขีดฆ่า = รถคันนั้นยังวิ่งงานอยู่ ต้องกด "รถกลับถึงแล้ว" ก่อน`, `A struck-out plate means that truck is still out — press "Truck is back" first.`]],
                 [`ตรวจ Invoice และรายการตัด`, `Check Invoice and lots`, `เลข **Invoice** ดึงมาจากแผนให้แล้ว แก้ได้ (งานรับแพ็ค/อื่นๆ ไม่ต้องใส่) ป๊อบอัพแสดงล็อตที่จะถูกตัด (Std / Temp) และจำนวนรวม`, `The **Invoice** is pulled from the plan and can be edited (not needed for pickups/other). The popup lists the lots to be deducted (Std / Temp) and the total.`, 2, null],
-                [`ยืนยัน`, `Confirm`, `กด [[b|ปล่อยรถเลย]] รถย้ายไปช่อง **กำลังวิ่ง** พร้อมทะเบียนและเวลาออก ระบบตัดสต็อกและบันทึกประวัติให้`, `Press [[b|Release now]]. The truck moves to **In transit** with plate and time out; stock is deducted and History is written.`, 3, [`r`, `ถ้าขึ้น "ปล่อยรถไม่ได้ — สต็อกไม่พอ" จะแสดงรายการที่ขาดและจำนวน กด ไปรับเข้าสินค้า หรือ แก้จำนวนในแผน แล้วกลับมาปล่อยใหม่`, `If it says "Cannot release — not enough stock" it lists what is short and by how much. Press Go to Receive or Edit quantity in plan, then come back.`]],
+                [`ยืนยัน`, `Confirm`, `กด [[b|ปล่อยรถเลย]] รถย้ายไปช่อง **กำลังวิ่ง** พร้อมทะเบียนและเวลาออก ระบบตัดสต็อกและบันทึกประวัติให้`, `Press [[b|Release now]]. The truck moves to **In transit** with plate and time out; stock is deducted and History is written.`, 3, [`r`, `ถ้าขึ้น "ปล่อยรถไม่ได้ — สต็อกไม่พอ" จะแสดงรายการที่ขาดและจำนวน กด รับเข้าส่วนที่ขาดทั้งหมด ตรวจจำนวนกับวันที่ผลิต แล้วกด ส่งคำขออนุมัติ คำขอจะเด้งที่เครื่องผู้มีสิทธิ์อนุมัติ (หรือให้เขาใส่รหัสที่เครื่องนี้) พออนุมัติ ยอดเข้าสต็อกทันทีและกดปล่อยรถต่อได้ หรือกด ไปรับเข้าสินค้า / แก้จำนวนในแผน`, `If it says "Cannot release — not enough stock" it lists what is short and by how much. Press Receive all missing items, check the quantities and production dates, then Send request: it pops up on the approver's screen (or they can sign in here). Once approved, stock is updated at once and you can continue to release. Or use Go to Receive / Edit quantity in plan.`]],
                 [`เสร็จแล้ว`, `Done`, `การ์ดเที่ยวนั้นอยู่ในช่อง **กำลังวิ่ง** จนกว่ารถจะกลับ — กดซ้ำระหว่างระบบประมวลผลก็ไม่ตัดซ้ำ`, `The card stays in **In transit** until the truck returns. Pressing twice while it processes never deducts twice.`, 4, null]
             ],
             faq: [
@@ -58430,6 +58787,7 @@ html.mnl-lock,html.mnl-lock body{overflow:visible!important;height:auto!importan
                 [`อัปโหลด Forecast`, `Upload forecast`, `เมนู อัปโหลด Forecast`, `Upload Forecast menu`, 'forecast'],
                 [`ตรวจสอบ/ปลดล็อกล็อตค้าง (Q)`, `Review / release held lots (Q)`, `เมนู รายการรอตรวจสอบ (Q) พร้อมปุ่มปลดล็อกและแก้ยอดจริง`, `Pending Review (Q) menu with the release and fix-quantity buttons`, 'q'],
                 [`ดูรายการแจ้งปัญหาการใช้งาน`, `View problem reports`, `เมนู แชทกับผู้ใช้งาน สำหรับตอบผู้ใช้`, `Chat with users menu, for replying to users`, 'chat'],
+                [`อนุมัติรับเข้าส่วนที่ขาด`, `Approve missing-stock receipts`, `ยืนยันรับสินค้าที่ขาดเข้าสต็อกตอนปล่อยรถ ในหน้า แผนการจัดส่ง`, `Confirm receiving missing items into stock when releasing a truck`, 'plan-release'],
                 [`จัดการคำขอจองรถ`, `Manage vehicle requests`, `ปุ่มอนุมัติ / ปฏิเสธ / แก้ไขเวลา / ยกเลิก ในหน้า คำขอจองรถ`, `Approve / reject / edit time / cancel buttons in Vehicle requests`, 'vehicle-book'],
                 [`เช็คแท็ก LG ที่ยังไม่สแกน`, `Check unscanned LG tags`, `ปุ่มเช็คแท็กค้างสแกน และการยกเลิก/คืนสถานะแท็ก`, `Unscanned-tag check button and cancel / restore of a tag`, 'lg-check'],
                 [`รับแท็กที่ LG`, `Receive tags at LG`, `หน้ายิงรับแท็กที่หน้างาน LG`, `The scan-receive page at the LG line`, 'lg-recv'],
@@ -60758,6 +61116,7 @@ window.pkFilter = window.pkFilter || 'all';
     LABEL.canEditDeliveryNo = 'แก้เลขที่ใบส่งของ';   // LG-DELIVERY-NO
     LABEL.canViewStock = 'ดูสต็อกคงเหลือ'; LABEL.canViewDashboard = 'ดูแดชบอร์ดงานขาย'; LABEL.canUseReminder = 'เตือนความจำ'; LABEL.printTags = 'ออกแท็ก BROSE / HANON';   // PERM-MORE
     LABEL.canLogLineStop = 'บันทึกจอดไลน์';   // LINESTOP-PERM
+    LABEL.canApproveShortRecv = 'อนุมัติรับเข้าส่วนที่ขาด';   // SHORT-RECV
     const BASE_KEYS = ['canImport', 'canExport', 'canViewHistory', 'canCountStock', 'canManageProducts', 'canManageUsers', 'canManageAnnouncements', 'canManageDeliveryPlan', 'canConvertPart', 'canManageRack', 'canForecast', 'canManageLotHold', 'canManageSupport', 'canCheckLGTags'];
     let dlg = null, busy = false;
  
