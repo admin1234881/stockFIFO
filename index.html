@@ -2324,6 +2324,14 @@
                         <span class="icon-nav-icon"><i class="bi bi-calendar-check-fill text-danger"></i></span>
                         <span class="icon-nav-label" data-lang-key="nav_delivery_plan">แผนการจัดส่ง Delivery plan</span>
                     </button>
+                    <button class="icon-nav-btn" id="nav-pricepo-item" data-bs-toggle="pill" data-bs-target="#pills-pricepo" style="display:none">
+                        <span class="icon-nav-icon"><i class="bi bi-tags-fill text-primary"></i></span>
+                        <span class="icon-nav-label">ราคาและ PO</span>
+                    </button>
+                    <button class="icon-nav-btn" id="nav-invoice-item" data-bs-toggle="pill" data-bs-target="#pills-invoice" style="display:none">
+                        <span class="icon-nav-icon"><i class="bi bi-receipt text-primary"></i></span>
+                        <span class="icon-nav-label">ออกอินวอย</span>
+                    </button>
                     <button class="icon-nav-btn" id="nav-forecast-item" data-bs-toggle="pill" data-bs-target="#pills-forecast">
                         <span class="icon-nav-icon"><i class="bi bi-graph-up-arrow text-success"></i></span>
                         <span class="icon-nav-label" data-lang-key="nav_forecast">อัปโหลด Forecast (ล่วงหน้า)</span>
@@ -2445,6 +2453,8 @@
         </div>
     </div>
 </div>
+<div class="tab-pane fade" id="pills-invoice" role="tabpanel"><div id="ivc-root"></div></div>
+<div class="tab-pane fade" id="pills-pricepo" role="tabpanel"><div id="prc-root"></div></div>
 <div class="tab-pane fade" id="pills-archive" role="tabpanel">
     <div class="card mb-4 border-0 shadow-sm" style="border-radius: 20px;">
         <div class="card-header fw-bold bg-white border-0 pt-4 pb-2 px-4" style="border-radius: 20px 20px 0 0;">
@@ -43505,6 +43515,8 @@ renderLGTagPrintWindow = function(tags, printWin) {
         'nav-stock-count-item': ['#EAB308', 'M8 4h8v3H8z M6 5.5H5v15h14v-15h-1 M8.5 14l2.5 2.5 4.5-5'],
         'nav-convert-item': ['#6366F1', 'M4 8h13 M13.5 4.5L17 8l-3.5 3.5 M20 16H7 M10.5 12.5L7 16l3.5 3.5'],
         'nav-delivery-plan-item': ['#F43F5E', 'M2.5 6.5h11v9h-11z M13.5 9.5h4l3 3v3h-7z M5.2 18a1.8 1.8 0 1 0 3.6 0 1.8 1.8 0 1 0-3.6 0z M15.2 18a1.8 1.8 0 1 0 3.6 0 1.8 1.8 0 1 0-3.6 0z'],
+        'nav-pricepo-item': ['#2563EB', 'M6 3.5h9l4 4v13H6z M15 3.5v4h4 M9.5 12h6 M9.5 15.5h6'],   // PRICE-PO
+        'nav-invoice-item': ['#0D9488', 'M5.5 3.5h13v17l-2.2-1.5-2.1 1.5-2.2-1.5-2.2 1.5-2.1-1.5-2.2 1.5z M9 8.5h6 M9 12.5h6'],   // INVOICE
         'nav-forecast-item': ['#84CC16', 'M3.5 17l5.5-5.5 4 4 7-8 M15.5 7.5H20v4.5'],
         'nav-lg-matching-item': ['#14B8A6', 'M4 8V5h3 M17 5h3v3 M20 16v3h-3 M7 19H4v-3 M7 8v8 M10.5 8v8 M14 8v8 M17 8v8'],
         'nav-lg-receive-item': ['#06B6D4', 'M12 3v9 M8.5 8.5L12 12l3.5-3.5 M4 13v6h16v-6 M4 13h4l1.5 2.5h5L16 13h4'],
@@ -45901,6 +45913,9 @@ return (_acc && _d.get ? _d.get.call(window) : _plain).apply(this, arguments);
     (CATS.find(c => c.items.some(it => it[0] === 'canManageDeliveryPlan')) || CATS[0]).items.push(['canSplitDelivery', 'แบ่งรอบจัดส่ง', 'ย้ายบางพาร์ทไปรอบใหม่ในหน้า Delivery plan (คนที่จัดการแผนจัดส่งได้ ใช้ได้อยู่แล้ว)', 'signpost-split']); EXTRA_KEYS.push('canSplitDelivery');   // SPLIT-TRIP
     (CATS.find(c => c.items.some(it => it[0] === 'canManageDeliveryPlan')) || CATS[0]).items.push(['canApproveShortRecv', 'อนุมัติรับเข้าส่วนที่ขาด', 'อนุมัติรับสินค้าที่ขาดเข้าสต็อกตอนปล่อยรถ ในหน้า Delivery plan', 'patch-check']); EXTRA_KEYS.push('canApproveShortRecv');   // SHORT-RECV
     (CATS.find(c => c.name === 'งาน LG') || CATS[CATS.length - 1]).items.push(['canLogLineStop', 'บันทึกจอดไลน์', 'เพิ่ม / จบการจอดไลน์ ในหน้า LG Delivery Status', 'pause-circle']); EXTRA_KEYS.push('canLogLineStop');   // LINESTOP-PERM
+    (CATS.find(c => c.items.some(it => it[0] === 'canForecast')) || CATS[0]).items.push(['canManagePricePO', 'จัดการราคาและ PO', 'เห็นและแก้ราคาขาย เลข PO และช่วงวันที่ที่ใช้', 'file-earmark-text']); EXTRA_KEYS.push('canManagePricePO');   // PRICE-PO
+    (CATS.find(c => c.items.some(it => it[0] === 'canForecast')) || CATS[0]).items.push(['canIssueInvoice', 'ออกอินวอย', 'สร้าง พิมพ์ และยกเลิกอินวอย (เห็นราคาขาย)', 'receipt']); EXTRA_KEYS.push('canIssueInvoice');   // INVOICE
+    (CATS.find(c => c.items.some(it => it[0] === 'canForecast')) || CATS[0]).items.push(['canEditInvoicePrice', 'แก้ราคาในอินวอย', 'ใส่หรือแก้ราคาด้วยมือในหน้า ออกอินวอย (ต้องมีสิทธิ์ออกอินวอยด้วย)', 'currency-dollar'], ['canEditInvoicePO', 'ใส่ / แก้ PO ในอินวอย', 'ใส่หรือแก้เลข PO ในหน้า ออกอินวอย เช่น ลูกค้าที่ PO เปลี่ยนทุกใบ (ต้องมีสิทธิ์ออกอินวอยด้วย)', 'hash'], ['canUnlockInvoice', 'ปลดล็อกแก้อินวอย', 'ใส่รหัสของตัวเองเพื่ออนุญาตให้แก้อินวอยที่ออกไปแล้ว', 'unlock'], ['canManageInvoiceCust', 'จัดการข้อมูลลูกค้า', 'เพิ่ม / แก้ชื่อ ที่อยู่ เครดิต และเลขผู้เสียภาษีที่ใช้ในอินวอย (เปิดเลขจริงไม่ได้)', 'building'], ['canSetInvoiceLive', 'เปิดใช้เลขจริง', 'เปลี่ยนโหมดทดลอง / เลขจริง และใส่เลขล่าสุดของแต่ละลูกค้า', 'toggle-on']); EXTRA_KEYS.push('canEditInvoicePrice', 'canEditInvoicePO', 'canUnlockInvoice', 'canManageInvoiceCust', 'canSetInvoiceLive');   // INVOICE
     (PRESETS.find(p => p.name === 'หัวหน้าไลน์ LG') || { keys: [] }).keys.push('canLogLineStop');   // LINESTOP-PERM
     const PM_DEFAULT_ON = ['canViewStock', 'canViewDashboard', 'canUseReminder'];
     const LEGACY_KEYS = ['canLGPrintTags', 'canLGManualPlan', 'canLGPrintPlan'];
@@ -50148,7 +50163,7 @@ ${R}.cd .b.ic,${R}.cd .b.g,${R}.cd .b.x{background:#f1edff!important;box-shadow:
         'ทำรายการนับสต็อก': 'Do stock counts', 'เปลี่ยนรหัสสินค้า': 'Convert product code', 'Convert รหัสสินค้าในสต็อก': 'Convert product codes in stock', 'ยกเลิกรายการในประวัติ': 'Cancel history entries',
         'กดยกเลิก (ย้อนกลับ) รายการรับ/จ่ายในหน้า "ประวัติการทำรายการ"': 'Cancel (reverse) in/out entries on the History page', 'จัดส่ง & แพ็คกิ้ง': 'Delivery & packing', 'จัดการแผนจัดส่ง': 'Manage delivery plan', 'สร้าง / แก้ไขแผนการจัดส่ง': 'Create / edit delivery plans',
         'จัดการ Rack (แพ็คกิ้ง)': 'Manage racks (packing)', 'ระบบแพ็คกิ้งและ Rack': 'Packing and rack system', 'ปลดล็อกล็อตค้าง (Q)': 'Unlock held lots (Q)', 'ตรวจสอบ / ปลดล็อกล็อตค้าง': 'Review / unlock held lots',
-        'แบ่งรอบจัดส่ง': 'Split delivery trips', 'ย้ายบางพาร์ทไปรอบใหม่ในหน้า Delivery plan (คนที่จัดการแผนจัดส่งได้ ใช้ได้อยู่แล้ว)': 'Move some parts to a new trip on Delivery plan (plan managers already can)',
+        'จัดการข้อมูลลูกค้า': 'Manage invoice customers', 'เพิ่ม / แก้ชื่อ ที่อยู่ เครดิต และเลขผู้เสียภาษีที่ใช้ในอินวอย (เปิดเลขจริงไม่ได้)': 'Add / edit the names, addresses, credit and tax IDs used on invoices (cannot switch to live numbers)', 'เปิดใช้เลขจริง': 'Switch to live invoice numbers', 'เปลี่ยนโหมดทดลอง / เลขจริง และใส่เลขล่าสุดของแต่ละลูกค้า': 'Change trial / live mode and set the last number of each customer', 'แก้ราคาในอินวอย': 'Change prices on invoices', 'ใส่หรือแก้ราคาด้วยมือในหน้า ออกอินวอย (ต้องมีสิทธิ์ออกอินวอยด้วย)': 'Enter or change prices by hand on the Invoices page (also needs Issue invoices)', 'ใส่ / แก้ PO ในอินวอย': 'Enter / change POs on invoices', 'ใส่หรือแก้เลข PO ในหน้า ออกอินวอย เช่น ลูกค้าที่ PO เปลี่ยนทุกใบ (ต้องมีสิทธิ์ออกอินวอยด้วย)': 'Enter or change PO numbers on the Invoices page, e.g. customers with a new PO each time (also needs Issue invoices)', 'ปลดล็อกแก้อินวอย': 'Unlock invoice editing', 'ใส่รหัสของตัวเองเพื่ออนุญาตให้แก้อินวอยที่ออกไปแล้ว': 'Enter your own password to allow changes to an issued invoice', 'ออกอินวอย': 'Issue invoices', 'สร้าง พิมพ์ และยกเลิกอินวอย (เห็นราคาขาย)': 'Create, print and void invoices (shows selling prices)', 'จัดการราคาและ PO': 'Manage prices and POs', 'เห็นและแก้ราคาขาย เลข PO และช่วงวันที่ที่ใช้': 'See and edit selling prices, PO numbers and their dates', 'แบ่งรอบจัดส่ง': 'Split delivery trips', 'ย้ายบางพาร์ทไปรอบใหม่ในหน้า Delivery plan (คนที่จัดการแผนจัดส่งได้ ใช้ได้อยู่แล้ว)': 'Move some parts to a new trip on Delivery plan (plan managers already can)',
         'อนุมัติรับเข้าส่วนที่ขาด': 'Approve missing-stock receipts', 'อนุมัติรับสินค้าที่ขาดเข้าสต็อกตอนปล่อยรถ ในหน้า Delivery plan': 'Approve receiving missing items into stock when releasing a truck',
         'จัดการคำขอจองรถ': 'Manage truck bookings', 'กดอนุมัติ / ปฏิเสธ / แก้ไขเวลา / ยกเลิก คำขอจองรถในหน้า Delivery plan': 'Approve / reject / reschedule / cancel truck bookings on Delivery plan', 'งาน LG': 'LG work',
         'เช็คแท็กค้างสแกน': 'Check unscanned tags', 'เช็คแท็ก LG ที่ยังไม่สแกน': 'Check LG tags not yet scanned', 'รับแท็กที่ LG': 'Receive tags at LG', 'ยิงรับแท็กที่หน้างาน LG': 'Scan tags in at LG', 'รับแท็กย้อนหลัง': 'Back-date tag receipt',
@@ -53195,6 +53210,7 @@ ${boxes}
 <div class="top"><div><h1>${esc(t('title'))}</h1><div class="sub">${esc(t('sub'))}</div></div>
 <div class="acts"><div class="dn"><button type="button" data-act="prev" title="${esc(t('prev'))}"><i class="bi bi-chevron-left"></i></button><b id="dpB-dl"></b><button type="button" data-act="next" title="${esc(t('next'))}"><i class="bi bi-chevron-right"></i></button><button type="button" class="t" data-act="today">${esc(t('today'))}</button><button type="button" title="${esc(t('pickDate'))}"><i class="bi bi-calendar3"></i><input type="date" id="dpB-pick"></button></div>
 <button type="button" class="dpB-btn" data-act="refresh" title="${esc(t('refresh'))}"><i class="bi bi-arrow-clockwise"></i></button>
+<button type="button" class="dpB-btn" data-act="inv" style="background:#2563eb;color:#fff"><i class="bi bi-receipt"></i>${(typeof currentLanguage !== 'undefined' && currentLanguage === 'en') ? 'Pull from invoices' : 'ดึงจากอินวอย'}</button>
 <button type="button" class="dpB-btn" data-act="tpl"><i class="bi bi-download"></i>${esc(t('tpl'))}</button>
 <button type="button" class="dpB-btn" data-act="xl"><i class="bi bi-file-earmark-excel"></i>${esc(t('excel'))}</button>
 <button type="button" class="dpB-btn" data-act="pdf"><i class="bi bi-file-earmark-pdf"></i>${esc(t('pdf'))}</button>
@@ -53361,6 +53377,7 @@ ${main}${qty}<div class="qi qt"><i class="bi bi-clock"></i><input id="dpB-time" 
             if (act === 'prev' || act === 'next') { const d = parseYmd(S.date) || new Date(); d.setDate(d.getDate() + (act === 'next' ? 1 : -1)); render(ymd(d)); return; }
             if (act === 'today') { render(todayStr()); return; }
             if (act === 'refresh') { render(); return; }
+            if (act === 'inv') { if (window.Invoice && !(window.SplitTrip && !window.SplitTrip.manage())) window.Invoice.pull(S.date, (d) => render(d)); return; }   // INVOICE: แผนดึงจากอินวอย
             if (act === 'tpl') { if (typeof window.downloadDeliveryTemplate === 'function') window.downloadDeliveryTemplate(); return; }
             if (act === 'xl') { if (typeof window.uploadDeliveryFile === 'function') window.uploadDeliveryFile(); return; }
             if (act === 'pdf') { if (typeof window.downloadDeliveryPlanPDF === 'function') window.downloadDeliveryPlanPDF(); return; }
@@ -54355,6 +54372,576 @@ ${fifo}</div>`;
         return { opts: opts };
     }
 })();
+// ===== PRICE-PO: หน้าตารางราคาและ PO แบบมีช่วงวันที่ (ชีต PricePO) — สิทธิ์ canManagePricePO / admin =====
+(function () {
+    if (window.__pricePo) return; window.__pricePo = true;
+    const root = document.getElementById('prc-root'), nav = document.getElementById('nav-pricepo-item');
+    if (!root || !nav || typeof Swal === 'undefined') { console.warn('PRICE-PO: ไม่พบหน้า / เมนู'); return; }
+    const isEn = () => { try { return currentLanguage === 'en'; } catch (e) { return false; } };
+    const L = (th, en) => isEn() ? en : th;
+    const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const str = (v) => String(v == null ? '' : v).trim();
+    const on = (v) => v === true || /^(TRUE|1)$/i.test(str(v));
+    const me = () => (typeof currentUser !== 'undefined' && currentUser) || null;
+    const can = (u) => !!u && (u.username === 'admin' || str(u.role).toLowerCase() === 'admin' || on(u.canManagePricePO));
+    const auth = () => ({ u: String(me().username), p: String(me().password) });
+    const p2 = (n) => String(n).padStart(2, '0'), INF = '9999-12-31';
+    const today = () => { const d = new Date(); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); };
+    const addD = (s, n) => { const d = new Date(s + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+    const gap = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+    const fd = (s) => s ? s.split('-').reverse().join('/') : '';
+    const span = (r) => fd(r.start) + ' – ' + (r.end ? fd(r.end) : L('ไม่กำหนด', 'open'));
+    const val = (k, v) => k === 'price' ? Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 }) : v;
+    const kn = (k) => k === 'po' ? 'PO' : L('ราคา', 'price');
+    const key = (id) => str(id).replace(/^0+(?=.)/, '').toUpperCase();
+    const validD = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s) && s >= '2000-01-01' && s <= '2099-12-31' && !isNaN(Date.parse(s + 'T00:00:00Z')) && new Date(s + 'T00:00:00Z').toISOString().slice(0, 10) === s;
+    const toast = (s, bad) => { try { CornerToast.fire({ icon: bad ? 'error' : 'success', title: s, timer: bad ? 6000 : 2600 }); } catch (e) { } };
+    const errT = (e) => { const m = String((e && e.message) || e).replace(/^.{0,30}\(Lock\/Error\): /, ''); return /Failed to fetch|NetworkError|Load failed/i.test(m) ? L('ติดต่อระบบไม่ได้ เช็กอินเทอร์เน็ตแล้วกดใหม่', 'No connection. Check the internet and try again') : /Invalid action/i.test(m) ? L('Apps Script ยังเป็นเวอร์ชันเก่า ต้องวางไฟล์ใหม่แล้ว Deploy เวอร์ชันใหม่', 'Apps Script is an old version. Paste the new file and deploy a new version') : m; };
+
+    const S = { rows: [], modes: {}, at: 0, loading: false, err: '', user: '', cust: '', kind: 'price', q: '', flt: 'all', off: 0 };
+    const SOON = 7;
+    const prods = () => (typeof db !== 'undefined' && db && db.products || []).filter((p) => p && str(p.id));
+    const custs = () => [...new Set(prods().map((p) => str(p.customer)).concat(S.rows.map((r) => r.customer)).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    const same = (s) => str(s).replace(/[\s._-]+/g, '').toUpperCase(), knownCust = (s) => custs().find((c) => same(c) === same(s)) || '';
+    const isTrip = (c) => S.modes[c] === 'trip';
+    // ดัชนี: kind|พาร์ท → ช่วงวันที่ เรียงตามวันเริ่ม
+    let IDX = {}; const reIdx = () => { IDX = {}; S.rows.forEach((r) => { const k = r.kind + '|' + r.customer + '|' + key(r.productId); (IDX[k] = IDX[k] || []).push(r); }); Object.keys(IDX).forEach((k) => IDX[k].sort((a, b) => a.start < b.start ? -1 : 1)); };
+    // พาร์ทเดียวขายหลายลูกค้าได้: c = ลูกค้าที่ขาย (ไม่ใส่ = ลูกค้าของพาร์ทในหน้าจัดการสินค้า) · ไม่มีราคาของลูกค้านั้น = ไม่เจอ ไม่ยืมราคาของลูกค้าอื่น
+    const homeOf = (id) => { const p = prods().find((x) => key(x.id) === key(id)); return p ? str(p.customer) : ''; };
+    const listOf = (k, id, c) => IDX[k + '|' + (c || homeOf(id)) + '|' + key(id)] || [];
+    const partsOf = (c) => { const ex = new Set(S.rows.filter((r) => r.customer === c).map((r) => key(r.productId))); return prods().filter((p) => str(p.customer) === c || ex.has(key(p.id))); };
+    const findAt = (k, id, d, c) => listOf(k, id, c).find((r) => r.start <= d && d <= (r.end || INF)) || null;
+    const stat = (k, id, c) => { const t = today(), r = findAt(k, id, t, c); if (!r) return 'none'; return r.end && gap(t, r.end) <= SOON && !listOf(k, id, c).some((x) => x.start === addD(r.end, 1)) ? 'soon' : 'ok'; };
+    const soonAll = () => { const o = []; custs().forEach((c) => partsOf(c).forEach((p) => { ['price', 'po'].forEach((k) => { if (k === 'po' && isTrip(c)) return; if (stat(k, p.id, c) === 'soon') o.push({ k: k, p: p, c: c, r: findAt(k, p.id, today(), c) }); }); })); return o; };
+    // สูตรเดียวกับ ppPlan_ ใน Apps Script (โชว์ผลก่อนบันทึก ตัวจริงชีตตรวจซ้ำอีกครั้ง)
+    function plan(adds, autoClose, skipId) {
+        const by = {}, errors = [], closes = {};
+        S.rows.forEach((r) => { if (r.id === skipId) return; const k = r.kind + '|' + r.customer + '|' + key(r.productId); (by[k] = by[k] || []).push({ id: r.id, value: r.value, start: r.start, end: r.end || INF }); });
+        adds.forEach((a, i) => {
+            const k = a.kind + '|' + a.customer + '|' + key(a.productId), list = by[k] = by[k] || [], s = a.start, e = a.end || INF, hit = list.filter((r) => r.start <= e && s <= r.end);
+            const bad = hit.find((r) => !(autoClose && r.id && r.start < s && (r.end === INF || r.end <= e)));
+            if (bad) { errors.push({ i: i, value: bad.value, start: bad.start, end: bad.end === INF ? '' : bad.end }); return; }
+            hit.forEach((r) => { r.end = addD(s, -1); closes[r.id] = r.end; }); list.push({ id: '', value: a.value, start: s, end: e });
+        });
+        return { errors: errors, closes: closes };
+    }
+
+    const take = (res) => { if (!res || !Array.isArray(res.rows)) throw new Error(L('คำตอบจากระบบไม่ครบ กรุณาลองใหม่', 'Incomplete reply, please try again')); S.rows = res.rows; S.modes = res.modes || {}; S.at = Date.now(); S.err = ''; reIdx(); badge(); };
+    async function load() {
+        const u = me(); if (!can(u) || S.loading) return; const who = str(u.username);
+        S.loading = true; draw();
+        try { const res = await callAppsScript('ppList', auth()); if (me() && str(me().username) === who) take(res); }
+        catch (e) { S.err = errT(e); }
+        finally { S.loading = false; draw(); }
+    }
+    function badge() {
+        let b = nav.querySelector('.icon-nav-badge'); const n = can(me()) && S.at ? soonAll().length : 0;
+        if (!n) { if (b) b.remove(); return; }
+        if (!b) { b = document.createElement('span'); b.className = 'icon-nav-badge'; nav.insertBefore(b, nav.querySelector('.icon-nav-label')); }
+        b.textContent = n > 99 ? '99+' : n;
+    }
+
+    const st = document.createElement('style'); st.id = 'prc-css'; st.textContent = `
+.prc{max-width:1500px;margin:0 auto;padding:0 6px 30px;color:#0f172a}.prc *{box-sizing:border-box}
+.prc h1{font-size:1.55rem;margin:0;letter-spacing:-.3px}.prc .mt{color:#55637a;font-size:.86rem}
+.prc .rw{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.prc .gp{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.prc .pn{background:#fff;border-radius:20px;padding:18px;margin-top:16px;box-shadow:0 6px 18px rgba(30,41,90,.07)}
+.prc-bt{border:1px solid #cbd5e1;background:#fff;color:#0f172a;border-radius:12px;padding:8px 15px;min-height:42px;font:inherit;font-size:.92rem;cursor:pointer;display:inline-flex;gap:7px;align-items:center}
+.prc-bt:hover{background:#f3f6fb}.prc-bt.p{background:#2563eb;border-color:#2563eb;color:#fff;font-weight:600}.prc-bt.p:hover{background:#1d4ed8}.prc-bt:disabled{opacity:.55;cursor:not-allowed}
+.prc-bt:focus-visible,.prc .bar:focus-visible,.prc .sg button:focus-visible,.prc .fl button:focus-visible{outline:3px solid #93c5fd;outline-offset:1px}
+.prc-in{border:1px solid #b6c2d4;border-radius:12px;padding:8px 12px;min-height:42px;background:#fff;color:#0f172a;font:inherit;font-size:.95rem}
+.prc .sg{display:inline-flex;background:#e6ecf6;border-radius:13px;padding:3px}.prc .sg button{border:0;background:transparent;border-radius:10px;padding:7px 20px;font:inherit;color:#334155;cursor:pointer}.prc .sg button.on{background:#fff;color:#1d4ed8;font-weight:600;box-shadow:0 1px 4px rgba(30,41,90,.16)}
+.prc .fl{display:flex;gap:7px;flex-wrap:wrap;margin-top:14px}.prc .fl button{border:1px solid #d5deeb;background:#fff;border-radius:99px;padding:5px 14px;min-height:34px;font:inherit;font-size:.86rem;color:#334155;cursor:pointer}.prc .fl button.on{background:#1e3a8a;border-color:#1e3a8a;color:#fff}
+.prc .ms{border-radius:14px;padding:12px 15px;margin-top:14px;font-size:.92rem;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}.prc .ms.y{background:#fffbeb;color:#7c3a08}.prc .ms.r{background:#fef2f2;color:#b91c1c}.prc .ms.b{background:#eff6ff;color:#1e40af}
+.prc .tl{margin-top:14px}.prc .tr{display:grid;grid-template-columns:235px minmax(0,1fr);border-top:1px solid #e6ebf3;align-items:center;min-height:62px}.prc .tr.h{border:0;min-height:30px;color:#55637a;font-size:.82rem}
+.prc .pt{padding:8px 12px 8px 0;min-width:0}.prc .pt b{font-size:.93rem;overflow-wrap:anywhere}.prc .pt small{display:block;color:#55637a;font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prc .tk{position:relative;height:62px;overflow:hidden}.prc .h .tk{height:30px}.prc .mo{position:absolute;top:0;bottom:0;border-left:1px solid #e9eef6;padding:5px 0 0 7px;white-space:nowrap}.prc .nw{position:absolute;top:0;bottom:0;width:2px;background:#dc2626;z-index:2;pointer-events:none}
+.prc .bar{position:absolute;top:8px;height:46px;border:0;border-radius:10px;padding:3px 10px;text-align:left;overflow:hidden;white-space:nowrap;background:#dbeafe;color:#1e3a8a;font:inherit;line-height:1.35;cursor:pointer}.prc .bar b{display:block;font-size:.92rem}.prc .bar span{font-size:.76rem}.prc .bar:hover{filter:brightness(.96)}
+.prc .bar.fu{background:#dcfce7;color:#14532d}.prc .bar.so{background:#fde68a;color:#713f12}.prc .bar.ol{background:#e6eaf1;color:#475569}
+.prc .no{position:absolute;left:8px;top:15px}.prc-tg{display:inline-block;border-radius:99px;padding:3px 11px;font-size:.8rem;font-weight:600;background:#fef2f2;color:#b91c1c;border:0}button.prc-tg{cursor:pointer;min-height:32px}.prc-tg.g{background:#ecfdf5;color:#047857}.prc-tg.y{background:#fffbeb;color:#92400e}
+.prc .em{text-align:center;padding:34px 12px;color:#55637a}
+@media (max-width:820px){.prc .tr{grid-template-columns:minmax(0,1fr);padding:8px 0}.prc .tr.h,.prc .mo,.prc .nw{display:none}.prc .tk{height:auto;display:flex;flex-wrap:wrap;gap:7px;overflow:visible}.prc .bar,.prc .no{position:static;width:auto!important;height:auto;padding:6px 12px}.prc .no{padding:3px 11px}.prc .pn{padding:14px}.prc .grow{flex:1 1 100%}}
+.prc-f label{display:block;font-size:.88rem;font-weight:600;color:#334155;margin:0}.prc-f label .prc-in{display:block;width:100%;margin-top:5px;font-weight:400}.prc-f .g2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:13px}.prc-f .s1{grid-column:1/-1}
+.prc-f .ls{border:1px solid #d5deeb;border-radius:12px;max-height:210px;overflow-y:auto;margin-top:8px}.prc-f .ls label{display:flex;gap:10px;align-items:center;padding:7px 12px;font-weight:400;border-top:1px solid #eef2f8;cursor:pointer}.prc-f .ls label:first-child{border:0}.prc-f .ls label[hidden]{display:none}.prc-f .ls input,.prc-f .ck input{width:18px;height:18px;flex:none;margin:0}.prc-f .ls span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prc-f .ck{display:flex!important;gap:9px;align-items:center;font-weight:400!important;margin-top:13px!important}.prc-f .ms{border-radius:12px;padding:10px 13px;margin-top:13px;font-size:.88rem;background:#eff6ff;color:#1e40af;max-height:150px;overflow-y:auto}.prc-f .ms.r{background:#fef2f2;color:#b91c1c}.prc-f .ms:empty{display:none}
+.prc-f .mini{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}.prc-f .mini button{border:1px solid #d5deeb;background:#fff;border-radius:99px;padding:3px 12px;min-height:32px;font:inherit;font-size:.82rem;cursor:pointer}
+.prc-f textarea{font-family:Consolas,monospace;font-size:.85rem;min-height:130px;white-space:pre;overflow:auto}.prc-f .tb{max-height:230px;overflow:auto;margin-top:12px;border:1px solid #e2e8f0;border-radius:12px}.prc-f table{width:100%;border-collapse:collapse;font-size:.84rem}.prc-f td{padding:6px 10px;border-top:1px solid #eef2f8}.prc-f tr:first-child td{border:0}.prc-f td.e{color:#b91c1c}
+.ppx-pop.prc-wide{width:min(820px,94vw)!important}@media (max-width:520px){.prc-f .g2{grid-template-columns:1fr}}`;
+    document.head.appendChild(st);
+
+    const MTH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'], MEN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const win = () => { const d = new Date(), ms = []; for (let i = 0; i < 7; i++) { const m = new Date(d.getFullYear(), d.getMonth() - 1 + S.off + i, 1); ms.push(m.getFullYear() + '-' + p2(m.getMonth() + 1) + '-01'); } return { a: ms[0], b: addD(ms[6], -1), ms: ms.slice(0, 6) }; };
+    function draw() {
+        if (!document.getElementById('pills-pricepo').classList.contains('active')) return;
+        const u = me(); if (!can(u)) { root.innerHTML = `<div class="prc"><div class="pn em">${esc(L('บัญชีนี้ไม่มีสิทธิ์จัดการราคาและ PO', 'This account cannot manage prices and POs'))}</div></div>`; return; }
+        const cs = custs(); if (cs.length && cs.indexOf(S.cust) < 0) S.cust = cs[0];
+        const k = S.kind, trip = k === 'po' && isTrip(S.cust), P = partsOf(S.cust), st0 = {}; P.forEach((p) => { st0[p.id] = stat(k, p.id, S.cust); });
+        const cnt = (s) => P.filter((p) => st0[p.id] === s).length, q = S.q.toLowerCase();
+        const shown = P.filter((p) => (S.flt === 'all' || st0[p.id] === S.flt) && (!q || (str(p.id) + ' ' + str(p.name) + ' ' + listOf(k, p.id, S.cust).map((r) => r.value).join(' ')).toLowerCase().indexOf(q) >= 0)).sort((a, b) => str(a.id).localeCompare(str(b.id)));
+        const W = win(), N = gap(W.a, W.b) + 1, pc = (d) => Math.max(0, Math.min(100, gap(W.a, d) / N * 100)), T = today(), so = soonAll().filter((x) => x.c === S.cust && x.k === k);
+        const grid = (h) => W.ms.map((m) => `<div class="mo" style="left:${pc(m)}%">${h ? esc((isEn() ? MEN : MTH)[+m.slice(5, 7) - 1] + ' ' + m.slice(2, 4)) : ''}</div>`).join('') + (T >= W.a && T <= W.b ? `<div class="nw" style="left:${pc(T)}%"></div>` : '');
+        const bars = (p) => { const l = listOf(k, p.id, S.cust), s = st0[p.id]; return l.filter((r) => r.start <= W.b && (r.end || INF) >= W.a).map((r) => { const a = pc(r.start), w = (r.end && r.end < W.b ? pc(addD(r.end, 1)) : 100) - a, cl = (r.end || INF) < T ? 'ol' : r.start > T ? 'fu' : s === 'soon' ? 'so' : ''; return `<button type="button" class="bar ${cl}" style="left:${a}%;width:calc(${w}% - 3px)" data-a="edit" data-id="${esc(r.id)}" title="${esc(val(k, r.value) + ' · ' + span(r))}"><b>${esc(val(k, r.value))}</b><span>${esc(span(r))}</span></button>`; }).join('') + (s === 'none' && !l.some((r) => r.start <= W.b && (r.end || INF) >= W.a) ? `<button type="button" class="prc-tg no" data-a="add" data-p="${esc(p.id)}">+ ${esc(k === 'po' ? L('ใส่ PO', 'Add PO') : L('ใส่ราคา', 'Add price'))}</button>` : ''); };
+        const act = document.activeElement, fq = act && act.id === 'prc-q', cp = fq ? act.selectionStart : 0;
+        root.innerHTML = `<div class="prc"><div class="rw"><div><h1>${esc(L('ราคาและ PO', 'Prices and POs'))}</h1><div class="mt">${esc(L('กำหนดว่าราคานี้ PO นี้ ใช้ตั้งแต่วันที่เท่าไหร่ถึงวันที่เท่าไหร่', 'Set the dates each price and PO is valid for'))}</div></div>
+<div class="gp"><button type="button" class="prc-bt" data-a="reload" ${S.loading ? 'disabled' : ''}><i class="bi bi-arrow-clockwise"></i>${esc(S.loading ? L('กำลังโหลด...', 'Loading...') : L('โหลดใหม่', 'Reload'))}</button></div></div>
+<div class="pn"><div class="rw"><div class="gp"><select class="prc-in" id="prc-c" aria-label="${esc(L('ลูกค้า', 'Customer'))}">${cs.map((c) => `<option ${c === S.cust ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select><div class="sg"><button type="button" class="${k === 'price' ? 'on' : ''}" data-a="kind" data-v="price">${esc(L('ราคา', 'Price'))}</button><button type="button" class="${k === 'po' ? 'on' : ''}" data-a="kind" data-v="po">PO</button></div>
+<input type="search" class="prc-in grow" id="prc-q" value="${esc(S.q)}" placeholder="${esc(L('ค้นหาพาร์ท', 'Find a part'))}" aria-label="${esc(L('ค้นหาพาร์ท', 'Find a part'))}" autocomplete="off"></div>
+<div class="gp"><button type="button" class="prc-bt" data-a="paste" ${S.at ? '' : 'disabled'}><i class="bi bi-clipboard-plus"></i>${esc(L('วางจาก Excel', 'Paste from Excel'))}</button>${trip ? '' : `<button type="button" class="prc-bt p" data-a="add" ${S.at ? '' : 'disabled'}><i class="bi bi-plus-lg"></i>${esc(k === 'po' ? L('เพิ่ม PO', 'Add PO') : L('เพิ่มราคา', 'Add price'))}</button>`}</div></div>
+${S.err ? `<div class="ms r" role="alert"><span>${esc(S.err)}</span><button type="button" class="prc-bt" data-a="reload">${esc(L('ลองใหม่', 'Retry'))}</button></div>` : ''}
+${!S.at ? `<div class="em">${esc(S.err ? L('ยังโหลดข้อมูลไม่ได้', 'Could not load the data') : L('กำลังโหลดราคาและ PO...', 'Loading prices and POs...'))}</div>` : trip ? `<div class="ms b"><span>${esc(L(S.cust + ' ตั้งไว้ว่า PO เปลี่ยนทุกใบ จึงไม่ต้องกำหนดช่วงวันที่ จะให้ใส่เลข PO ตอนออกอินวอย', S.cust + ' uses a new PO for every invoice, so no dates are needed here. The PO is entered when invoicing'))}</span><button type="button" class="prc-bt" data-a="mode" data-v="range">${esc(L('เปลี่ยนเป็นกำหนดช่วงวันที่', 'Use date ranges instead'))}</button></div>` : `
+${so.length ? `<div class="ms y"><span><b>${esc(L('ใกล้หมดใน ' + SOON + ' วัน', 'Ending within ' + SOON + ' days'))}</b> ${esc(L(so.length + ' พาร์ท และยังไม่มีของรอบถัดไป', so.length + ' part(s) with nothing set for the next period'))}</span><button type="button" class="prc-bt" data-a="renew">${esc(L('ใส่รอบถัดไป', 'Set next period'))}</button></div>` : ''}
+<div class="fl">${[['all', L('ทั้งหมด', 'All'), P.length], ['none', k === 'po' ? L('ยังไม่มี PO วันนี้', 'No PO today') : L('ยังไม่มีราคาวันนี้', 'No price today'), cnt('none')], ['soon', L('ใกล้หมด', 'Ending soon'), cnt('soon')], ['ok', L('ครบแล้ว', 'OK'), cnt('ok')]].map((f) => `<button type="button" class="${S.flt === f[0] ? 'on' : ''}" aria-pressed="${S.flt === f[0]}" data-a="flt" data-v="${f[0]}">${esc(f[1])} ${f[2]}</button>`).join('')}</div>
+<div class="tl"><div class="tr h"><div class="gp"><button type="button" class="prc-bt" style="min-height:30px;padding:2px 10px" data-a="off" data-v="-3" aria-label="${esc(L('ย้อนหลัง 3 เดือน', 'Back 3 months'))}"><i class="bi bi-chevron-left"></i></button><button type="button" class="prc-bt" style="min-height:30px;padding:2px 10px" data-a="off" data-v="0">${esc(L('วันนี้', 'Today'))}</button><button type="button" class="prc-bt" style="min-height:30px;padding:2px 10px" data-a="off" data-v="3" aria-label="${esc(L('ถัดไป 3 เดือน', 'Forward 3 months'))}"><i class="bi bi-chevron-right"></i></button></div><div class="tk">${grid(1)}</div></div>
+${shown.map((p) => `<div class="tr"><div class="pt"><b>${esc(p.id)}</b><small title="${esc(p.name)}">${esc(p.name)}</small>${str(p.customer) !== S.cust ? `<small style="color:#1d4ed8">${esc(L('พาร์ทของ ', 'Part of ') + str(p.customer))}</small>` : ''}</div><div class="tk">${grid(0)}${bars(p)}</div></div>`).join('') || `<div class="em">${esc(L('ไม่พบพาร์ทตามที่เลือก', 'No matching parts'))}</div>`}</div>
+<div class="rw" style="margin-top:12px"><span class="mt">${esc(L('ฟ้า ใช้อยู่ · เขียว รอเริ่ม · เหลือง ใกล้หมด · เทา หมดแล้ว · กดที่แถบเพื่อแก้ไข', 'Blue in use · Green upcoming · Yellow ending soon · Grey ended · Press a bar to edit'))}</span>${k === 'po' ? `<button type="button" class="prc-bt" data-a="mode" data-v="trip">${esc(L('ลูกค้านี้ PO เปลี่ยนทุกใบ', 'This customer has a new PO every invoice'))}</button>` : ''}</div>`}</div></div>`;
+        if (fq) { const n = document.getElementById('prc-q'); if (n) { n.focus(); try { n.setSelectionRange(cp, cp); } catch (e) { } } }
+    }
+
+    // ---------- หน้าต่างบันทึก ----------
+    const hd = (ic, a, b) => `<div class="ppx-hd"><div class="ic">${ic}</div><div><h2>${esc(a)}</h2><small>${esc(b)}</small></div></div>`;
+    const newReq = () => 'pp-' + Date.now() + '-' + Math.random().toString(36).substr(2, 8);
+    // ส่งบันทึก: เนื้อหาเดิมใช้รหัสคำขอเดิม (คำตอบหายกลางทางแล้วกดซ้ำ จะไม่บันทึกซ้ำ)
+    const sender = () => { let last = '', id = ''; return async (body) => { const j = JSON.stringify(body); if (j !== last) { last = j; id = newReq(); } const res = await callAppsScript('ppSave', Object.assign(auth(), body, { reqId: id })); take(res); return res; }; };
+    const clash = (e, r) => `${r.productId}: ${L('ชนกับ', 'overlaps')} ${val(r.kind, e.value)} (${span(e)})`;
+    function dialog(o) {
+        let busy = false; const pop = () => Swal.getPopup(), btn = () => Swal.getConfirmButton();
+        const lock = (b) => { busy = b; pop().querySelectorAll('.prc-f input,.prc-f select,.prc-f textarea,.prc-f button').forEach((e) => { e.disabled = b; }); [Swal.getCancelButton(), Swal.getDenyButton()].forEach((x) => { if (x) x.disabled = b; }); if (b) btn().innerHTML = '<span class="spinner-border spinner-border-sm"></span> ' + esc(L('กำลังบันทึก...', 'Saving...')); else { btn().innerHTML = o.go; o.paint(); } };
+        return Swal.fire({
+            title: o.title, html: `<div class="ppx-b prc-f">${o.html}</div>`, showCancelButton: true, showDenyButton: !!o.deny, denyButtonText: o.deny || '', confirmButtonText: o.go, cancelButtonText: esc(L('ปิด', 'Close')), buttonsStyling: false, focusConfirm: false,
+            customClass: { popup: 'ppx-pop ppx-blue ' + (o.cls || ''), confirmButton: 'ppx-bt ppx-p', cancelButton: 'ppx-bt ppx-g', denyButton: 'ppx-bt ppx-d' }, allowOutsideClick: false, allowEscapeKey: () => !busy,
+            didOpen: (p) => { o.init(p); o.paint(); },
+            preConfirm: async () => { if (busy) return false; const b = o.body(); if (typeof b === 'string') { Swal.showValidationMessage(esc(b)); return false; } lock(true); try { const r = await o.send(b); if (r.errors && r.errors.length) { lock(false); Swal.showValidationMessage(esc(L('มีช่วงวันที่ชนกัน ยังไม่บันทึก ', 'Dates overlap, nothing saved. ') + clash(r.errors[0], b.rows[r.errors[0].i]))); return false; } return { n: b.rows.length, r: r, b: b }; } catch (e) { lock(false); Swal.showValidationMessage(esc(errT(e))); return false; } }
+        });
+    }
+    const doneT = (x) => { draw(); if (x && x.isConfirmed && x.value) toast(L(`บันทึกแล้ว ${x.value.n} รายการ`, `Saved ${x.value.n} item(s)`) + (x.value.r.closed ? L(` ปิดช่วงเดิม ${x.value.r.closed} รายการ`, `, closed ${x.value.r.closed} earlier period(s)`) : '')); };
+
+    function openAdd(pre, start) {
+        const k = S.kind, ALL = prods().sort((a, b) => str(a.id).localeCompare(str(b.id))), sel = new Set(pre || []), send = sender(); let p;
+        const q = (s) => p.querySelector(s), cu = () => knownCust(q('#pf-c').value) || q('#pf-c').value.trim(), picked = () => ALL.filter((x) => sel.has(x.id));
+        // รายการพาร์ท: ของลูกค้านี้ก่อน · ติ๊ก 'ทุกลูกค้า' หรือเป็นลูกค้าใหม่ = เห็นทุกพาร์ท (พาร์ทที่ติ๊กไว้แล้วเห็นเสมอ)
+        const fill = () => { const c = cu(), own = new Set(partsOf(c).map((x) => x.id)), all = q('#pf-all').checked || !own.size, s = q('#pf-q').value.trim().toLowerCase(), P = ALL.filter((x) => (all || own.has(x.id) || sel.has(x.id)) && (!s || (str(x.id) + ' ' + str(x.name)).toLowerCase().indexOf(s) >= 0)); q('.ls').innerHTML = P.map((x) => `<label><input type="checkbox" value="${esc(x.id)}" ${sel.has(x.id) ? 'checked' : ''}><span><b>${esc(x.id)}</b> ${esc(x.name)}${str(x.customer) !== c ? ' <em style="color:#1d4ed8;font-style:normal">' + esc(str(x.customer)) + '</em>' : ''}</span></label>`).join('') || `<div style="padding:12px">${esc(L('ไม่พบพาร์ท', 'No parts'))}</div>`; };
+        const rows = () => picked().map((x) => ({ kind: k, productId: str(x.id), customer: cu(), value: q('#pf-v').value.trim(), start: q('#pf-s').value, end: q('#pf-e').value }));
+        dialog({
+            title: hd(k === 'po' ? '📄' : '🏷️', k === 'po' ? L('เพิ่ม PO', 'Add PO') : L('เพิ่มราคา', 'Add price'), S.cust), go: '<i class="bi bi-check-lg"></i> ' + esc(L('บันทึก', 'Save')), send: send,
+            html: `<label style="margin-bottom:12px">${esc(L('ขายให้ลูกค้า (พิมพ์ชื่อใหม่ได้)', 'Sold to (you can type a new name)'))}<input id="pf-c" class="prc-in" list="pf-cl" maxlength="60" value="${esc(S.cust)}" autocomplete="off"><datalist id="pf-cl">${custs().map((c) => `<option value="${esc(c)}">`).join('')}</datalist></label><label>${esc(L('พาร์ท (เลือกได้หลายตัว)', 'Parts (pick several)'))}<input type="search" id="pf-q" class="prc-in" placeholder="${esc(L('ค้นหา', 'Search'))}" autocomplete="off"></label><div class="mini"><button type="button" data-m="all">${esc(L('เลือกที่แสดงทั้งหมด', 'Select all shown'))}</button><button type="button" data-m="none">${esc(k === 'po' ? L('เฉพาะที่ยังไม่มี PO', 'Only without a PO') : L('เฉพาะที่ยังไม่มีราคา', 'Only without a price'))}</button><button type="button" data-m="clr">${esc(L('ล้าง', 'Clear'))}</button></div>
+<div class="ls"></div><label class="ck" style="margin-top:8px!important"><input type="checkbox" id="pf-all"><span>${esc(L('แสดงพาร์ทของทุกลูกค้า (พาร์ทเดียวขายหลายเจ้า)', 'Show parts of every customer (one part sold to several)'))}</span></label>
+<div class="g2"><label class="s1">${esc(k === 'po' ? L('เลข PO', 'PO number') : L('ราคาต่อหน่วย (บาท)', 'Unit price (THB)'))}<input id="pf-v" class="prc-in" ${k === 'price' ? 'type="number" inputmode="decimal" min="0" step="0.0001"' : 'type="text" maxlength="60"'} autocomplete="off"></label><label>${esc(L('เริ่มวันที่', 'From'))}<input id="pf-s" type="date" class="prc-in" value="${esc(start || today())}"></label><label>${esc(L('ถึงวันที่ (เว้นว่าง = ยังไม่กำหนด)', 'To (blank = open)'))}<input id="pf-e" type="date" class="prc-in"></label></div>
+<label class="ck"><input type="checkbox" id="pf-a" checked><span>${esc(L('ถ้าชนกับช่วงเดิม ให้ปิดช่วงเดิมเป็นวันก่อนหน้า', 'If it overlaps, end the earlier period the day before'))}</span></label><div class="ms" id="pf-m" aria-live="polite"></div>`,
+            init: (el) => {
+                p = el; fill(); const vis = () => [...p.querySelectorAll('.ls label')];
+                q('#pf-all').addEventListener('change', fill); q('#pf-c').addEventListener('input', () => { fill(); paint(); });
+                q('#pf-q').addEventListener('input', fill);
+                q('.mini').addEventListener('click', (e) => { const m = e.target.dataset.m; if (!m) return; if (m === 'clr') sel.clear(); else vis().forEach((l) => { const id = l.querySelector('input').value; if (m === 'all' || stat(k, id, cu()) === 'none') sel.add(id); }); p.querySelectorAll('.ls input').forEach((c) => { c.checked = sel.has(c.value); }); paint(); });
+                q('.ls').addEventListener('change', (e) => { if (e.target.checked) sel.add(e.target.value); else sel.delete(e.target.value); paint(); });
+                ['#pf-v', '#pf-s', '#pf-e', '#pf-a'].forEach((s) => q(s).addEventListener('input', paint)); if (sel.size) setTimeout(() => q('#pf-v').focus(), 60);
+            },
+            paint: () => paint(),
+            body: () => check(rows(), k) || { autoClose: q('#pf-a').checked, rows: rows() }
+        }).then((x) => { if (x.isConfirmed && x.value) { const c = x.value.b.rows[0].customer; if (c !== S.cust) { S.cust = c; S.q = ''; S.flt = 'all'; } } doneT(x); });
+        function paint() {
+            Swal.resetValidationMessage(); const r = rows(), m = q('#pf-m'); m.className = 'ms';
+            if (!r.length) { m.textContent = L('ยังไม่ได้เลือกพาร์ท', 'No parts selected'); return; }
+            if (!validD(r[0].start) || (r[0].end && r[0].end < r[0].start)) { m.textContent = L(`เลือกแล้ว ${r.length} พาร์ท`, `${r.length} part(s) selected`); return; }
+            const pl = plan(r, q('#pf-a').checked), c = Object.keys(pl.closes).length;
+            if (pl.errors.length) { m.className = 'ms r'; m.innerHTML = esc(L(`ชนกับช่วงเดิม ${pl.errors.length} พาร์ท`, `${pl.errors.length} part(s) overlap`)) + pl.errors.slice(0, 6).map((e) => '<br>' + esc(clash(e, r[e.i]))).join('') + (pl.errors.length > 6 ? '<br>…' : ''); }
+            else m.textContent = (cu() && !knownCust(cu()) ? L('ลูกค้าใหม่ ' + cu() + ' · ', 'New customer ' + cu() + ' · ') : '') + L(`จะบันทึก ${r.length} พาร์ท`, `Will save ${r.length} part(s)`) + (c ? L(` และปิดช่วงเดิม ${c} พาร์ทเป็นวันที่ ${fd(addD(r[0].start, -1))}`, ` and end ${c} earlier period(s) on ${fd(addD(r[0].start, -1))}`) : '');
+        }
+    }
+    function check(r, k) {
+        if (!r.length) return L('เลือกพาร์ทอย่างน้อย 1 ตัว', 'Select at least one part'); if (!r[0].customer) return L('ใส่ชื่อลูกค้า', 'Enter the customer'); if (k === 'po' && isTrip(r[0].customer)) return L('ลูกค้านี้ตั้งไว้ว่า PO เปลี่ยนทุกใบ', 'This customer uses a new PO every invoice');
+        const x = r[0]; if (k === 'price' ? !(Number(x.value) >= 0.0001) : !x.value) return k === 'price' ? L('ใส่ราคาให้มากกว่า 0', 'Enter a price above 0') : L('ใส่เลข PO', 'Enter the PO number');
+        if (!validD(x.start)) return L('ใส่วันที่เริ่ม', 'Enter the start date'); if (x.end && !validD(x.end)) return L('วันที่สิ้นสุดไม่ถูกต้อง', 'The end date is not valid'); if (x.end && x.end < x.start) return L('วันที่สิ้นสุดต้องไม่ก่อนวันที่เริ่ม', 'The end date is before the start date');
+        return '';
+    }
+    function openEdit(id) {
+        const r = S.rows.find((x) => x.id === id); if (!r) return; const k = r.kind, send = sender(); let p; const q = (s) => p.querySelector(s);
+        const row = () => ({ kind: k, productId: r.productId, customer: r.customer, value: q('#pf-v').value.trim(), start: q('#pf-s').value, end: q('#pf-e').value });
+        const paint = () => { Swal.resetValidationMessage(); const x = row(), m = q('#pf-m'); m.className = 'ms'; m.textContent = ''; if (validD(x.start) && (!x.end || x.end >= x.start)) { const pl = plan([x], false, r.id); if (pl.errors.length) { m.className = 'ms r'; m.textContent = clash(pl.errors[0], x); } } };
+        dialog({
+            title: hd('✏️', k === 'po' ? L('แก้ไข PO', 'Edit PO') : L('แก้ไขราคา', 'Edit price'), r.productId + ' · ' + r.customer), go: '<i class="bi bi-check-lg"></i> ' + esc(L('บันทึก', 'Save')), deny: '<i class="bi bi-trash"></i> ' + esc(L('ลบ', 'Delete')), send: send,
+            html: `<div class="g2" style="margin-top:0"><label class="s1">${esc(k === 'po' ? L('เลข PO', 'PO number') : L('ราคาต่อหน่วย (บาท)', 'Unit price (THB)'))}<input id="pf-v" class="prc-in" ${k === 'price' ? 'type="number" inputmode="decimal" min="0" step="0.0001"' : 'type="text" maxlength="60"'} value="${esc(r.value)}" autocomplete="off"></label><label>${esc(L('เริ่มวันที่', 'From'))}<input id="pf-s" type="date" class="prc-in" value="${esc(r.start)}"></label><label>${esc(L('ถึงวันที่ (เว้นว่าง = ยังไม่กำหนด)', 'To (blank = open)'))}<input id="pf-e" type="date" class="prc-in" value="${esc(r.end)}"></label></div><div class="ms r" id="pf-m" aria-live="polite"></div><div style="margin-top:12px;font-size:.82rem;color:#55637a">${esc(L('บันทึกล่าสุดโดย ', 'Last saved by ') + str(r.by) + (r.at ? ' · ' + new Date(r.at).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' }) : ''))}</div>`,
+            init: (el) => { p = el; ['#pf-v', '#pf-s', '#pf-e'].forEach((s) => q(s).addEventListener('input', paint)); }, paint: paint,
+            body: () => { const x = row(); if (x.value === r.value && x.start === r.start && x.end === r.end) return L('ยังไม่ได้แก้อะไร', 'Nothing changed'); return check([x], k) || { editId: r.id, autoClose: false, rows: [x] }; }
+        }).then((x) => { if (x.isDenied) del(r); else doneT(x); });
+    }
+    function del(r) {
+        let busy = false;
+        Swal.fire({
+            title: hd('🗑️', L('ลบรายการนี้?', 'Delete this entry?'), r.productId + ' · ' + r.customer), html: `<div class="ppx-b prc-f"><b style="font-size:1.1rem">${esc(val(r.kind, r.value))}</b><br>${esc(span(r))}<div class="ms">${esc(L('ช่วงวันที่นี้จะไม่มี' + kn(r.kind) + ' รายการเดิมยังเก็บไว้ดูย้อนหลังในชีต PricePO', 'These dates will have no ' + kn(r.kind) + '. The old entry stays in the PricePO sheet'))}</div></div>`,
+            showCancelButton: true, confirmButtonText: esc(L('ลบ', 'Delete')), cancelButtonText: esc(L('ไม่ลบ', 'Keep')), buttonsStyling: false, focusCancel: true, customClass: { popup: 'ppx-pop ppx-w ppx-red', confirmButton: 'ppx-bt ppx-d', cancelButton: 'ppx-bt ppx-g' }, allowOutsideClick: false, allowEscapeKey: () => !busy,
+            preConfirm: async () => { busy = true; Swal.getCancelButton().disabled = true; Swal.getConfirmButton().innerHTML = '<span class="spinner-border spinner-border-sm"></span> ' + esc(L('กำลังลบ...', 'Deleting...')); try { take(await callAppsScript('ppDelete', Object.assign(auth(), { id: r.id }))); return true; } catch (e) { busy = false; Swal.getCancelButton().disabled = false; Swal.getConfirmButton().textContent = L('ลบ', 'Delete'); Swal.showValidationMessage(esc(errT(e))); return false; } }
+        }).then((x) => { draw(); if (x.isConfirmed) toast(L('ลบแล้ว', 'Deleted')); });
+    }
+    // วันที่จาก Excel: 31/12/2026, 31-12-26, 2026-12-31, 31-Dec-26 และปี พ.ศ.
+    function parseD(s) {
+        s = str(s); if (!s) return ''; let y, m, d, x;
+        if ((x = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/.exec(s))) { y = +x[1]; m = +x[2]; d = +x[3]; } else if ((x = /^(\d{1,2})[-/. ](\d{1,2})[-/. ](\d{2}|\d{4})$/.exec(s))) { d = +x[1]; m = +x[2]; y = +x[3]; } else if ((x = /^(\d{1,2})[-/ ]([A-Za-z]{3})[a-z]*[-/ ](\d{2}|\d{4})$/.exec(s))) { d = +x[1]; m = MEN.findIndex((n) => n.toLowerCase() === x[2].toLowerCase()) + 1; y = +x[3]; } else return null;
+        if (y < 100) y += y >= 60 ? 2500 : 2000; if (y > 2400) y -= 543; const r = y + '-' + p2(m) + '-' + p2(d); return validD(r) ? r : null;
+    }
+    function openPaste() {
+        const send = sender(); let p, R = [], k = S.kind; const q = (s) => p.querySelector(s), byId = {}; prods().forEach((x) => { byId[key(x.id)] = x; });
+        const good = () => R.filter((r) => !r.err).map((r) => ({ kind: k, productId: r.productId, customer: r.cu, value: r.value, start: r.start, end: r.end }));
+        const paint = () => {
+            Swal.resetValidationMessage(); const ds = q('#pi-s').value, de = q('#pi-e').value, auto = q('#pi-a').checked; R = [];
+            q('#pi-t').value.split(/\r?\n/).forEach((ln) => {
+                if (!ln.trim()) return; const c = (ln.indexOf('\t') >= 0 ? ln.split('\t') : ln.indexOf(',') >= 0 ? ln.split(',') : ln.trim().split(/\s+/)).map((x) => x.trim().replace(/^"|"$/g, '')); if (!c[0] && !c[1]) return;
+                const pr = byId[key(c[0])]; if (!pr && !R.length && /part|พาร์ท|รหัส|สินค้า/i.test(c[0])) return;   // แถวหัวตาราง
+                const kc = c[4] ? knownCust(c[4]) : '', r = { productId: pr ? str(pr.id) : c[0], value: str(c[1]), kind: k, s0: c[2], e0: c[3], cu: c[4] ? kc || c[4] : pr ? str(pr.customer) : '' }; r.customer = r.cu; if (k === 'price') r.value = r.value.replace(/[,\s฿]/g, '');
+                const s = c[2] ? parseD(c[2]) : ds, e = c[3] ? parseD(c[3]) : de; r.start = s; r.end = e || '';
+                r.err = !pr ? L('ไม่มีพาร์ทนี้ในระบบ', 'Unknown part') : c[4] && !kc ? L('ยังไม่มีลูกค้าชื่อนี้ ให้เพิ่มทีละรายการก่อน', 'Unknown customer, add it from the Add button first') : k === 'price' && !(Number(r.value) >= 0.0001) ? L('ราคาไม่ถูกต้อง', 'Invalid price') : k === 'po' && (!r.value || r.value.length > 60) ? L('ไม่มีเลข PO', 'No PO number') : k === 'po' && isTrip(r.cu) ? L('ลูกค้านี้ PO เปลี่ยนทุกใบ', 'New PO every invoice') : !s ? L('วันที่เริ่มไม่ถูกต้อง', 'Invalid start date') : e === null || (e && e < s) ? L('วันที่สิ้นสุดไม่ถูกต้อง', 'Invalid end date') : ''; R.push(r);
+            });
+            // ตัดแถวที่ชนออกทีละรอบ จนเหลือชุดที่บันทึกได้จริง
+            for (let n = 0; n < 60; n++) { const ok = R.filter((r) => !r.err), pl = plan(ok, auto); if (!pl.errors.length) { R.cl = Object.keys(pl.closes).length; break; } pl.errors.forEach((e) => { ok[e.i].err = L('ชนกับ ', 'Overlaps ') + val(k, e.value) + ' (' + span(e) + ')'; }); }
+            const g = good().length, bad = R.length - g;
+            q('#pi-r').innerHTML = R.length ? `<div class="gp" style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><span class="prc-tg g">${esc(L('ผ่าน ', 'Ready ') + g)}</span>${bad ? `<span class="prc-tg">${esc(L('ไม่ผ่าน ', 'Rejected ') + bad)}</span>` : ''}${R.cl ? `<span class="prc-tg y">${esc(L('ปิดช่วงเดิม ', 'Ends earlier ') + R.cl)}</span>` : ''}</div><div class="tb"><table>${R.slice().sort((a, b) => (a.err ? 0 : 1) - (b.err ? 0 : 1)).slice(0, 400).map((r) => `<tr><td><b>${esc(r.productId)}</b><br>${esc(r.cu)}</td><td>${esc(r.err ? r.value : val(k, r.value))}</td><td>${esc(r.start ? span(r) : str(r.s0))}</td><td class="${r.err ? 'e' : ''}">${esc(r.err || L('ผ่าน', 'Ready'))}</td></tr>`).join('')}</table></div>` : '';
+            const b = Swal.getConfirmButton(); b.innerHTML = esc(g ? L(`บันทึก ${g} แถวที่ผ่าน`, `Save ${g} ready row(s)`) : L('บันทึก', 'Save')); b.disabled = !g;
+        };
+        dialog({
+            title: hd('📋', k === 'po' ? L('วาง PO จาก Excel', 'Paste POs from Excel') : L('วางราคาจาก Excel', 'Paste prices from Excel'), L('วางได้หลายลูกค้าพร้อมกัน ไม่ใส่ชื่อลูกค้า = ใช้ลูกค้าของพาร์ทนั้น', 'Several customers at once is fine. Without a customer, the one on the part is used')), go: esc(L('บันทึก', 'Save')), cls: 'prc-wide', send: send,
+            html: `<label>${esc(k === 'po' ? L('เรียงคอลัมน์: พาร์ท · เลข PO · เริ่ม · ถึง · ลูกค้า', 'Columns: part · PO number · from · to · customer') : L('เรียงคอลัมน์: พาร์ท · ราคา · เริ่ม · ถึง · ลูกค้า', 'Columns: part · price · from · to · customer'))}<textarea id="pi-t" class="prc-in" spellcheck="false"></textarea></label><div class="g2"><label>${esc(L('เริ่มวันที่ (ใช้กับแถวที่ไม่มีวันที่)', 'From (rows without a date)'))}<input id="pi-s" type="date" class="prc-in" value="${today()}"></label><label>${esc(L('ถึงวันที่ (เว้นว่าง = ยังไม่กำหนด)', 'To (blank = open)'))}<input id="pi-e" type="date" class="prc-in"></label></div><label class="ck"><input type="checkbox" id="pi-a" checked><span>${esc(L('ถ้าชนกับช่วงเดิม ให้ปิดช่วงเดิมเป็นวันก่อนหน้า', 'If it overlaps, end the earlier period the day before'))}</span></label><div id="pi-r"></div>`,
+            init: (el) => { p = el; let tm; ['#pi-t', '#pi-s', '#pi-e', '#pi-a'].forEach((s) => q(s).addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(paint, s === '#pi-t' ? 250 : 0); })); setTimeout(() => q('#pi-t').focus(), 60); }, paint: paint,
+            body: () => { paint(); const r = good(); if (r.length > 1000) return L('ครั้งละไม่เกิน 1,000 แถว', 'At most 1,000 rows at a time'); return r.length ? { autoClose: q('#pi-a').checked, rows: r } : L('ไม่มีแถวที่บันทึกได้', 'No rows to save'); }
+        }).then(doneT);
+    }
+    function setMode(mode) {
+        const c = S.cust, tr = mode === 'trip'; let busy = false;
+        Swal.fire({
+            title: hd('📄', tr ? L('PO เปลี่ยนทุกใบ?', 'A new PO every invoice?') : L('กำหนด PO เป็นช่วงวันที่?', 'Use PO date ranges?'), c), html: `<div class="ppx-b prc-f"><div class="ms" style="margin-top:0">${esc(tr ? L('จะไม่ต้องตั้งช่วงวันที่ PO ให้ลูกค้านี้ และจะให้ใส่เลข PO ตอนออกอินวอยแทน PO ที่เคยใส่ไว้ไม่หาย', 'No PO dates are needed for this customer. The PO is entered when invoicing. Existing POs are kept') : L('จะกลับมาใช้ PO ตามช่วงวันที่ของแต่ละพาร์ท', 'POs will follow the date range of each part again'))}</div></div>`,
+            showCancelButton: true, confirmButtonText: esc(L('ยืนยัน', 'Confirm')), cancelButtonText: esc(L('ปิด', 'Close')), buttonsStyling: false, customClass: { popup: 'ppx-pop ppx-w ppx-blue', confirmButton: 'ppx-bt ppx-p', cancelButton: 'ppx-bt ppx-g' }, allowOutsideClick: false, allowEscapeKey: () => !busy,
+            preConfirm: async () => { busy = true; Swal.getCancelButton().disabled = true; Swal.getConfirmButton().innerHTML = '<span class="spinner-border spinner-border-sm"></span>'; try { take(await callAppsScript('ppMode', Object.assign(auth(), { customer: c, mode: mode }))); return true; } catch (e) { busy = false; Swal.getCancelButton().disabled = false; Swal.getConfirmButton().textContent = L('ยืนยัน', 'Confirm'); Swal.showValidationMessage(esc(errT(e))); return false; } }
+        }).then((x) => { draw(); if (x.isConfirmed) toast(L('บันทึกแล้ว', 'Saved')); });
+    }
+
+    root.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const a = b.dataset.a, v = b.dataset.v;
+        if (a === 'reload') load(); else if (a === 'kind') { S.kind = v; S.flt = 'all'; draw(); } else if (a === 'flt') { S.flt = v; draw(); } else if (a === 'off') { S.off = v === '0' ? 0 : S.off + Number(v); draw(); }
+        else if (a === 'add') openAdd(b.dataset.p ? [b.dataset.p] : []); else if (a === 'edit') openEdit(b.dataset.id); else if (a === 'paste') openPaste(); else if (a === 'mode') setMode(v);
+        else if (a === 'renew') { const s = soonAll().filter((x) => x.k === S.kind && x.c === S.cust); if (s.length) { const e = s.map((x) => x.r.end).sort()[0]; openAdd(s.filter((x) => x.r.end === e).map((x) => x.p.id), addD(e, 1)); } }   // เลือกเฉพาะชุดที่หมดวันเดียวกันก่อน
+    });
+    root.addEventListener('change', (e) => { if (e.target.id === 'prc-c') { S.cust = e.target.value; S.q = ''; S.flt = 'all'; draw(); } });
+    root.addEventListener('input', (e) => { if (e.target.id === 'prc-q' && !e.isComposing) { S.q = e.target.value; draw(); } });
+    const label = () => { const l = nav.querySelector('.icon-nav-label'), s = L('ราคาและ PO', 'Prices and POs'); if (l && l.textContent !== s) l.textContent = s; };
+    document.addEventListener('shown.bs.tab', (e) => { if (e.target === nav) { draw(); if (Date.now() - S.at > 60000) load(); } });
+    let lg = isEn(); new MutationObserver(() => { if (isEn() === lg) return; lg = isEn(); label(); draw(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    // เปลี่ยนผู้ใช้ = ล้างของเก่าทิ้ง · ผู้มีสิทธิ์โหลดเงียบๆ หลังเข้าระบบ 20 วินาที เพื่อขึ้นเลขเตือนที่เมนู แล้วทุก 30 นาที
+    let since = 0;
+    setInterval(() => {
+        const u = me(), n = u ? str(u.username) : ''; if (n !== S.user) { S.user = n; S.rows = []; S.modes = {}; S.at = 0; S.err = ''; reIdx(); badge(); root.innerHTML = ''; since = Date.now(); draw(); }
+        const ok = can(u); if (nav.style.display !== (ok ? '' : 'none')) nav.style.display = ok ? '' : 'none'; label();
+        if (ok && !document.hidden && !S.loading && !S.err && (S.at ? Date.now() - S.at > 1800000 && !Swal.isVisible() : Date.now() - since > 20000)) load();
+    }, 3000);
+    window.PricePO = { find: findAt, isTrip: isTrip, can: () => can(me()), load: load, state: S, parseD: parseD };
+})();
+// ===== จบ PRICE-PO =====
+// ===== INVOICE: หน้าสร้างอินวอย (แผนจัดส่งมาดึงจากอินวอย) + พิมพ์ลงฟอร์มสำเร็จรูป (Letter) — สิทธิ์ canIssueInvoice / admin =====
+(function () {
+    if (window.__invoice) return; window.__invoice = true;
+    const root = document.getElementById('ivc-root'), nav = document.getElementById('nav-invoice-item');
+    if (!root || !nav || typeof Swal === 'undefined') { console.warn('INVOICE: ไม่พบหน้า / เมนู'); return; }
+    const isEn = () => { try { return currentLanguage === 'en'; } catch (e) { return false; } };
+    const L = (th, en) => isEn() ? en : th;
+    const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const str = (v) => String(v == null ? '' : v).trim(), same = (s) => str(s).replace(/[\s._-]+/g, '').toUpperCase();
+    const me = () => (typeof currentUser !== 'undefined' && currentUser) || null;
+    const isAdm = (u) => !!u && (u.username === 'admin' || str(u.role).toLowerCase() === 'admin');
+    const has = (u, k) => isAdm(u) || (!!u && (u[k] === true || /^(TRUE|1)$/i.test(str(u[k]))));
+    const can = (u) => has(u, 'canIssueInvoice') || canCust(u), canCust = (u) => has(u, 'canManageInvoiceCust') || has(u, 'canSetInvoiceLive');   // เห็นหน้าได้ถ้ามีสิทธิ์ใดสิทธิ์หนึ่ง
+    const perm = (k) => { const u = me(); return isAdm(u) || (!!u && (u[k] === true || /^(TRUE|1)$/i.test(str(u[k])))); };
+    const auth = () => ({ u: String(me().username), p: String(me().password) });
+    const p2 = (n) => String(n).padStart(2, '0'), ymd = (d) => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()), today = () => ymd(new Date());
+    const addD = (s, n) => { const d = new Date(s + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+    const fd = (s) => s ? s.split('-').reverse().join('/') : '', mny = (n) => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), upf = (n) => Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 }), int = (n) => Number(n || 0).toLocaleString('en-US');
+    const pDate = (v) => { const s = str(v).replace(/^'+/, ''); if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s; const d = new Date(v); return isNaN(d) ? '' : ymd(d); };
+    const pTime = (v) => { const m = /(\d{1,2}):(\d{2})/.exec(str(v)); return m ? p2(+m[1]) + ':' + m[2] : ''; };
+    const toast = (s, bad) => { try { CornerToast.fire({ icon: bad ? 'error' : 'success', title: s, timer: bad ? 6000 : 3000 }); } catch (e) { } };
+    const errT = (e) => { const m = String((e && e.message) || e).replace(/^.{0,30}\(Lock\/Error\): /, ''); return /Failed to fetch|NetworkError|Load failed/i.test(m) ? L('ติดต่อระบบไม่ได้ เช็กอินเทอร์เน็ตแล้วกดใหม่', 'No connection. Check the internet and try again') : /Invalid action/i.test(m) ? L('Apps Script ยังเป็นเวอร์ชันเก่า ต้องวางไฟล์ใหม่แล้ว Deploy เวอร์ชันใหม่', 'Apps Script is an old version. Paste the new file and deploy a new version') : m; };
+
+    const S = { user: '', tab: 'issue', inv: [], prof: [], rates: [], at: 0, loading: false, err: '', pv: null, pvErr: '', pvBusy: false, busy: false, q: '', req: '', reqKey: '', n: 0, warn: [], f: null };
+    const active = () => document.getElementById('pills-invoice').classList.contains('active');
+    const blank = () => ({ pid: '', q: '', up: '', po: '', mu: false, mp: false }), newF = (keep) => ({ prof: keep ? keep.prof : '', date: keep ? keep.date : today(), time: '', rows: [blank(), blank(), blank()] });
+    S.f = newF();
+    const counts = (i) => i.status === 'active' && !(i.test && S.prof.some((p) => p.prefix === i.prefix && p.mode === 'live'));   // เปิดเลขจริงแล้ว ใบทดลองเก่าไม่นับ
+    const kk = (s) => str(s).replace(/^0+(?=.)/, '').toUpperCase(), prods = () => ((typeof db !== 'undefined' && db && db.products) || []).filter((p) => p && str(p.id)), r2 = (n) => Math.round((n + 1e-9) * 100) / 100;
+    const prodOf = (id) => { const k = kk(id); return k ? prods().find((p) => kk(p.id) === k) || null : null; }, profNow = () => S.prof.find((p) => p.id === S.f.prof) || null;
+    // ราคา / PO อัตโนมัติจากตาราง ราคาและ PO ของลูกค้านั้น ณ วันที่ในอินวอย (ยอดจริง Apps Script คิดซ้ำอีกครั้ง)
+    const rate = (kind, pid) => { const p = profNow(), k = kk(pid), d = S.f.date; if (!p || !k) return ''; const r = S.rates.find((x) => x[0] === kind && same(x[1]) === same(p.customer) && kk(x[2]) === k && x[4] <= d && d <= (x[5] || '9999-12-31')); return r ? r[3] : ''; };
+    const tripPo = () => { const p = profNow(); return !!p && S.rates.some((x) => x[0] === 'mode' && x[3] === 'trip' && same(x[1]) === same(p.customer)); };
+    const auto = (r) => { if (!r.mu) r.up = rate('price', r.pid); if (!r.mp) r.po = tripPo() ? '' : rate('po', r.pid); }, autoAll = () => S.f.rows.forEach(auto), used = () => S.f.rows.filter((r) => str(r.pid) || str(r.q));
+    const dirty = () => { if (S.pv || S.pvErr) { S.pv = null; S.pvErr = ''; S.n++; S.pvBusy = false; return true; } return false; };
+    // แถวแผนจัดส่งที่ดึงมาจากใบนี้
+    const planOf = (i) => { const pre = 'del-' + i.id + '-p', L1 = ((typeof db !== 'undefined' && db && db.deliveryPlans) || []).filter((p) => (str(p.id).indexOf(pre) === 0 || str(p.splitSrc).indexOf(pre) === 0) && str(p.status) !== 'Cancelled'); return L1.length ? { d: pDate(L1[0].date), t: pTime(L1[0].time), st: str(L1[0].status), n: L1.length } : null; };
+    const plansHere = () => { try { return loadDataFromSheet(false); } catch (e) { return null; } };
+
+    async function load() {
+        const u = me(); if (!can(u) || S.loading) return; const who = str(u.username); S.loading = true; draw();
+        try { const r = await callAppsScript('ivList', auth()); if (!Array.isArray(r.invoices)) throw new Error(L('คำตอบจากระบบไม่ครบ กรุณาลองใหม่', 'Incomplete reply, please try again')); if (me() && str(me().username) === who) { S.inv = r.invoices; S.prof = r.profiles; S.rates = r.rates || []; S.warn = r.warn || []; autoAll(); S.at = Date.now(); S.err = ''; } }
+        catch (e) { S.err = errT(e); } finally { S.loading = false; draw(); }
+    }
+    // ตรวจฟอร์มก่อนส่ง · คืนข้อความถ้ายังไม่ครบ
+    function formErr() {
+        const R = used(), bad = (n, m) => L('รายการที่ ', 'Line ') + (n + 1) + ': ' + m; if (!profNow()) return L('เลือกลูกค้า / ที่อยู่', 'Choose the customer / address'); if (!S.f.date) return L('ใส่วันที่ในอินวอย', 'Enter the invoice date'); if (!R.length) return L('ใส่พาร์ทอย่างน้อย 1 รายการ', 'Enter at least one part');
+        for (const r of R) { const n = S.f.rows.indexOf(r); if (!prodOf(r.pid)) return bad(n, L('ไม่มีพาร์ทนี้ในระบบ', 'unknown part')); if (!(Number(r.q) > 0) || Number(r.q) % 1) return bad(n, L('ใส่จำนวนเต็มมากกว่า 0', 'enter a whole quantity above 0')); if (!(Number(r.up) >= .0001)) return bad(n, perm('canEditInvoicePrice') ? L('ยังไม่มีราคา', 'no price') : L('ยังไม่มีราคา ให้คนที่มีสิทธิ์ใส่ราคา', 'no price, ask someone with permission')); if (!str(r.po)) return bad(n, perm('canEditInvoicePO') ? L('ยังไม่มี PO', 'no PO') : L('ยังไม่มี PO ให้คนที่มีสิทธิ์ใส่ PO', 'no PO, ask someone with permission')); }
+        return '';
+    }
+    const body = () => ({ profile: S.f.prof, date: S.f.date, time: S.f.time, lines: used().map((r) => { const o = { pid: str(r.pid), q: Number(r.q) }; if (r.mu) o.up = str(r.up); if (r.mp) o.po = str(r.po); return o; }) });
+    async function preview() {
+        const m = formErr(); if (m) { S.pv = null; S.pvErr = m; draw(); return; }
+        const n = ++S.n; S.pvBusy = true; S.pvErr = ''; draw();
+        try { const r = await callAppsScript('ivPreview', Object.assign(auth(), body())); if (n !== S.n) return; if (!Array.isArray(r.drafts)) throw new Error(L('คำตอบจากระบบไม่ครบ กรุณาลองใหม่', 'Incomplete reply, please try again')); S.pv = r; }
+        catch (e) { if (n !== S.n) return; S.pv = null; S.pvErr = errT(e); }
+        S.pvBusy = false; draw(); const c = root.querySelector('.ivc .cd'); if (c) c.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+
+    const st = document.createElement('style'); st.id = 'ivc-css'; st.textContent = `
+.ivc .sp{display:grid;grid-template-columns:310px minmax(0,1fr);gap:16px;align-items:start}.ivc .sp>.pn{margin-top:16px}
+.ivc .tp{display:block;width:100%;text-align:left;border:0;background:transparent;border-radius:13px;padding:11px 12px;margin-top:4px;font:inherit;color:inherit;cursor:pointer}.ivc .tp:hover{background:#f3f6fb}.ivc .tp.on{background:#e8f0fe;box-shadow:inset 0 0 0 2px #2563eb}.ivc .tp:focus-visible{outline:3px solid #93c5fd}
+.ivc .cd{border:1px solid #dfe6f0;border-radius:15px;margin-top:14px;overflow:hidden}.ivc .cd>.hd{background:#f6f8fc;padding:12px 15px}.ivc .sc{overflow-x:auto}
+.ivc table{width:100%;border-collapse:collapse;font-size:.9rem}.ivc th{font-size:.82rem;font-weight:500;color:#55637a;text-align:left;white-space:nowrap}.ivc th,.ivc td{padding:8px 13px;border-top:1px solid #e6ebf3;vertical-align:middle}.ivc .n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ivc .tt{display:grid;grid-template-columns:1fr auto;gap:2px 22px;width:fit-content;margin-left:auto;padding:11px 14px;text-align:right;border-top:1px solid #e6ebf3}
+.ivc .tst{background:#fef3c7;color:#92400e}.ivc .blu{background:#e8f0fe;color:#1d4ed8}.ivc .gry{background:#eef1f6;color:#475569}
+.nf-t{display:grid;grid-template-columns:minmax(240px,1.7fr) 165px 125px;gap:12px}.nf-t label,.nf-r label{font-size:.86rem;font-weight:600;color:#334155;margin:0;min-width:0}.nf-t .prc-in,.nf-r .prc-in{display:block;width:100%;margin-top:5px;font-weight:400}
+.nf-r{display:grid;grid-template-columns:22px minmax(150px,1.5fr) 100px 120px minmax(120px,1fr) 115px 46px;gap:9px;align-items:start;padding:9px 0;border-top:1px solid #e6ebf3}.nf-r.h{border:0;padding:14px 0 0;font-size:.82rem;color:#55637a}.nf-r .prc-in{margin-top:0}.nf-r .prc-in:disabled{background:#f1f5f9;color:#334155}.nf-r .chg{border-color:#d97706;background:#fff7e0}.nf-r .i{padding-top:9px;color:#55637a}.nf-r .a{padding-top:9px;text-align:right;font-variant-numeric:tabular-nums}.nf-r small{display:block;font-weight:400;color:#55637a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nf-r small.e{color:#b91c1c}
+.nf-s{display:flex;gap:6px 20px;flex-wrap:wrap;justify-content:flex-end;padding:11px 0;border-top:1px solid #e6ebf3;font-variant-numeric:tabular-nums}
+@media (max-width:820px){.nf-t{grid-template-columns:1fr 1fr}.nf-t label:first-child{grid-column:1/-1}.nf-r.h{display:none}.nf-r{grid-template-columns:1fr 1fr 46px}.nf-r .i{display:none}.nf-r>.p{grid-column:1/-1}.nf-r>.o{grid-column:1/-1}.nf-r .a{grid-column:1/3}}
+.ie-r{display:grid;grid-template-columns:22px minmax(0,1fr) 110px 130px 110px 46px;gap:9px;align-items:start;padding:9px 0;border-top:1px solid #e6ebf3}.ie-r .ie-n,.ie-r .ie-a,.ie-r .prc-bt{margin-top:25px}.ie-r .ie-a{text-align:right;padding-top:9px;font-variant-numeric:tabular-nums}.ie-r .ie-n{padding-top:9px;color:#55637a}.ie-r label{min-width:0}.ie-r small{display:block;font-weight:400;color:#55637a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ie-t{display:flex;gap:6px 20px;flex-wrap:wrap;justify-content:flex-end;padding:11px 0;border-top:1px solid #e6ebf3;font-variant-numeric:tabular-nums}
+@media (max-width:640px){.ie-r{grid-template-columns:1fr 1fr}.ie-r .ie-n{display:none}.ie-r label:first-of-type{grid-column:1/-1}.ie-r .ie-a,.ie-r .prc-bt{margin-top:0}}
+@media (max-width:980px){.ivc .sp{grid-template-columns:minmax(0,1fr)}}
+.dpB.lim [data-act=inv]{display:none!important}.pl-i{align-items:flex-start!important}.pl-i span{white-space:normal!important}.pl-i em{font-style:normal;color:#334155}.pl-i small{display:block;color:#55637a}
+.ivf{position:relative;width:215.9mm;height:279.4mm;background:#fff;color:#111;font-family:"Courier New","Leelawadee UI",Tahoma,monospace;overflow:hidden;margin:0 auto;box-shadow:0 4px 18px rgba(15,23,42,.2)}
+.ivf .t{position:absolute;display:flex;align-items:center;line-height:1.05;white-space:pre}.ivf .w{position:absolute;white-space:normal;line-height:1.16;overflow:hidden}.ivf .g{position:absolute;border:1px solid #b8c4d8}.ivf .g span{position:absolute;left:3px;top:1px;font:9px/1.3 "Leelawadee UI",sans-serif;color:#7688a6;white-space:nowrap}
+.ppx-pop.ivc-view{width:min(900px,96vw)!important}.ivc-desk{background:#cfd8e6;padding:14px;overflow:auto;max-height:60vh}.ivc-cal{display:flex;gap:12px;flex-wrap:wrap;align-items:end;padding:12px 20px;background:#f6f8fc;font-size:.85rem}.ivc-cal label{margin:0;font-weight:600}.ivc-cal .prc-in{display:block;width:105px;margin-top:4px}`;
+    document.head.appendChild(st);
+
+    const tag = (c, s) => `<span class="prc-tg ${c}">${esc(s)}</span>`;
+    function card(d, inv, n) {
+        const miss = d.missing || [], mt = { profile: L('ไม่มีข้อมูลลูกค้า', 'No customer details'), info: L('ข้อมูลลูกค้าไม่ครบ', 'Customer details incomplete'), po: L('ยังไม่มี PO', 'No PO'), price: L('ไม่มีราคา', 'No price'), lines: L('เกิน 31 รายการ', 'Over 31 lines'), seq: L('เลขเต็ม 999', 'Numbers used up') };
+        return `<div class="cd"><div class="hd rw"><div><b style="font-size:1.05rem">${esc(d.no || L('ยังไม่มีเลข', 'No number'))}</b> ${d.test ? tag('tst', L('ใบทดลอง', 'Trial')) : ''} ${inv ? (inv.status === 'active' ? tag('g', L('ออกแล้ว', 'Issued')) : tag('gry', L('ยกเลิก', 'Void'))) : tag('blu', L('ร่าง', 'Draft'))} ${d.reuse ? tag('y', L('ใช้เลขที่ยกเลิกไป', 'Reuses a voided number')) : ''} ${inv && inv.rev ? tag('y', L('แก้ไขแล้ว ' + inv.rev + ' ครั้ง', 'Edited ' + inv.rev + 'x')) : ''} ${miss.map((m) => tag('', mt[m])).join(' ')}
+<div class="mt">${d.profile.label ? `<b style="color:#0f172a">${esc(d.profile.label)}</b> · ` : ''}${esc(d.profile.name || '-')}</div>${d.profile.shipAddr ? `<div class="mt">${esc(L('ส่งที่ ', 'Ship to ') + d.profile.shipAddr)}</div>` : ''}<div class="mt">PO <b>${esc(d.po || '-')}</b>${d.due ? ' · ' + esc(L('ครบกำหนด ', 'Due ') + fd(d.due)) : ''}</div></div><div class="gp"><button type="button" class="prc-bt" data-a="view" data-v="${esc(inv ? inv.id : 'd' + n)}">${esc(inv ? L('ดู / พิมพ์', 'View / print') : L('ดูตัวอย่างใบ', 'Preview'))}</button>${inv && inv.status === 'active' ? `<button type="button" class="prc-bt" data-a="edit" data-v="${esc(inv.id)}"><i class="bi bi-lock"></i>${esc(L('แก้ไข', 'Edit'))}</button>` : ''}</div></div>
+<div class="sc"><table><thead><tr><th>${esc(L('พาร์ท', 'Part'))}</th><th>${esc(L('รายการ', 'Description'))}</th><th class="n">${esc(L('จำนวน', 'Qty'))}</th><th class="n">${esc(L('ราคา/หน่วย', 'Unit price'))}</th><th class="n">${esc(L('รวม', 'Amount'))}</th></tr></thead><tbody>${d.lines.map((l) => `<tr><td><b>${esc(l.pid)}</b></td><td>${esc(l.name)}</td><td class="n">${int(l.q)}</td><td class="n">${l.up == null ? tag('', L('ไม่มีราคา', 'No price')) : upf(l.up) + (l.man && !inv ? ' ' + tag('y', L('ใส่มือ', 'Manual')) : '')}</td><td class="n">${l.up == null ? '-' : mny(l.amt)}</td></tr>`).join('')}</tbody></table></div>
+<div class="tt"><span class="mt">${esc(L('ยอดก่อน VAT', 'Subtotal'))}</span><span class="n">${mny(d.sub)}</span><span class="mt">VAT 7%</span><span class="n">${mny(d.vat)}</span><b>${esc(L('ยอดสุทธิ', 'Total'))}</b><b class="n">${mny(d.total)}</b></div></div>`;
+    }
+    function sumHtml() {
+        const g = {}, R = used(); let s = 0; R.forEach((r) => { const a = r2(Number(r.q) * Number(r.up)) || 0; g[str(r.po)] = r2((g[str(r.po)] || 0) + a); s = r2(s + a); });
+        const k = Object.keys(g), v = k.reduce((a, x) => r2(a + r2(g[x] * .07)), 0); return `${k.length > 1 ? `<span class="mt">${esc(L(`แยกเป็น ${k.length} ใบ ตาม PO`, `${k.length} invoices, one per PO`))}</span>` : ''}<span>${esc(L('ก่อน VAT ', 'Subtotal ') + mny(s))}</span><span>VAT ${mny(v)}</span><b>${esc(L('ยอดสุทธิ ', 'Total ') + mny(r2(s + v)))}</b>`;
+    }
+    const note = (r) => { const p = prodOf(r.pid); return !str(r.pid) ? ['', ''] : !p ? ['e', L('ไม่มีพาร์ทนี้ในระบบ', 'Unknown part')] : ['', str(p.name)]; };
+    function vIssue() {
+        const f = S.f, pn = profNow(), cU = perm('canEditInvoicePrice'), cP = perm('canEditInvoicePO'), off = S.busy ? 'disabled' : '', P = prods(), own = pn ? P.filter((p) => same(p.customer) === same(pn.customer) || S.rates.some((x) => x[0] === 'price' && same(x[1]) === same(pn.customer) && kk(x[2]) === kk(p.id))) : [], ord = own.concat(P.filter((p) => own.indexOf(p) < 0));
+        let h = `<div class="pn"><div class="nf-t"><label>${esc(L('ลูกค้า / ที่อยู่', 'Customer / address'))}<select class="prc-in" id="nf-prof" ${off}><option value="">${esc(L('เลือก เช่น FSIS 1', 'Choose, e.g. FSIS 1'))}</option>${S.prof.slice().sort((a, b) => a.prefix.localeCompare(b.prefix) || a.no - b.no).map((p) => `<option value="${esc(p.id)}" ${p.id === f.prof ? 'selected' : ''}>${esc(p.label + ' · ' + p.customer + ' · ' + p.name.slice(0, 46))}</option>`).join('')}</select></label><label>${esc(L('วันที่ในอินวอย', 'Invoice date'))}<input type="date" class="prc-in" id="nf-date" value="${esc(f.date)}" ${off}></label><label>${esc(L('เวลาส่ง (ถ้ารู้)', 'Delivery time (if known)'))}<input type="time" class="prc-in" id="nf-time" value="${esc(f.time)}" ${off}></label></div>
+${pn ? `<div class="mt" style="margin-top:8px"><b>${esc(pn.label)}</b> · ${esc(L('ส่งที่ ', 'Ship to ') + (pn.shipAddr || pn.addr1 + ' ' + pn.addr2))} · ${esc(L('เครดิต ', 'Credit ') + pn.term + L(' วัน', ' days'))} ${pn.mode === 'live' ? tag('g', L('เลขจริง', 'Live')) : tag('tst', L('ทดลอง', 'Trial'))}</div>` : ''}
+${pn && tripPo() ? `<div class="ms b">${esc(L('ลูกค้านี้ PO เปลี่ยนทุกใบ ให้ใส่เลข PO เอง', 'This customer has a new PO every invoice. Enter it here'))}</div>` : ''}
+<datalist id="nf-dl">${ord.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</datalist>
+<div class="nf-r h"><span></span><span>${esc(L('พาร์ท', 'Part'))}</span><span>${esc(L('จำนวน', 'Qty'))}</span><span>${esc(L('ราคา/หน่วย', 'Unit price'))}</span><span>PO</span><span style="text-align:right">${esc(L('รวม', 'Amount'))}</span><span></span></div>
+${f.rows.map((r, n) => { const t = note(r), a = r2(Number(r.q) * Number(r.up)) || 0; return `<div class="nf-r"><span class="i">${n + 1}</span><div class="p"><input class="prc-in" list="nf-dl" id="nf-pid-${n}" data-k="pid" data-n="${n}" value="${esc(r.pid)}" placeholder="${esc(L('พาร์ท', 'Part'))}" aria-label="${esc(L('พาร์ทรายการที่ ', 'Part, line ') + (n + 1))}" autocomplete="off" ${off}><small class="${t[0]}" data-nm="${n}">${esc(t[1])}</small></div><input class="prc-in" type="number" inputmode="numeric" min="1" step="1" id="nf-q-${n}" data-k="q" data-n="${n}" value="${esc(r.q)}" placeholder="${esc(L('จำนวน', 'Qty'))}" aria-label="${esc(L('จำนวนรายการที่ ', 'Quantity, line ') + (n + 1))}" ${off}><input class="prc-in ${r.mu ? 'chg' : ''}" type="number" inputmode="decimal" min="0" step="0.0001" id="nf-up-${n}" data-k="up" data-n="${n}" value="${esc(r.up)}" placeholder="${esc(L('ราคา', 'Price'))}" aria-label="${esc(L('ราคารายการที่ ', 'Price, line ') + (n + 1))}" ${cU ? off : 'disabled'}><input class="prc-in o ${r.mp ? 'chg' : ''}" id="nf-po-${n}" data-k="po" data-n="${n}" value="${esc(r.po)}" maxlength="60" placeholder="PO" aria-label="${esc(L('PO รายการที่ ', 'PO, line ') + (n + 1))}" autocomplete="off" ${cP ? off : 'disabled'}><b class="a" data-am="${n}">${a ? mny(a) : ''}</b><button type="button" class="prc-bt" data-a="rdel" data-v="${n}" aria-label="${esc(L('ลบรายการที่ ', 'Remove line ') + (n + 1))}" ${off}><i class="bi bi-trash"></i></button></div>`; }).join('')}
+<div class="rw" style="padding-top:10px;border-top:1px solid #e6ebf3"><div class="gp"><button type="button" class="prc-bt" data-a="radd" ${off}><i class="bi bi-plus-lg"></i>${esc(L('เพิ่มรายการ', 'Add a line'))}</button>${cP ? `<button type="button" class="prc-bt" data-a="fill" ${off}>${esc(L('ใช้ PO แรกกับทุกแถวที่ว่าง', 'Use the first PO for blank rows'))}</button>` : ''}<button type="button" class="prc-bt" data-a="clear" ${off}>${esc(L('ล้างฟอร์ม', 'Clear'))}</button></div><span class="mt">${esc(L('วางจาก Excel ในช่องพาร์ทได้หลายแถว: พาร์ท · จำนวน · PO · ราคา', 'Paste several Excel rows into a part box: part, quantity, PO, price'))}</span></div>
+<div class="nf-s" id="nf-sum" aria-live="polite">${sumHtml()}</div>
+<div class="rw"><span class="mt">${esc(L('ราคาและ PO มาจากตาราง ราคาและ PO ตามวันที่ในอินวอย ช่องสีส้มคือใส่มือ', 'Prices and POs come from the Prices and POs table by invoice date. Orange means entered by hand'))}</span><button type="button" class="prc-bt p" data-a="check" ${S.pvBusy || S.busy ? 'disabled' : ''}>${S.pvBusy ? '<span class="spinner-border spinner-border-sm"></span>' : '<i class="bi bi-search"></i>'}${esc(S.pvBusy ? L('กำลังตรวจ...', 'Checking...') : L('ตรวจใบและเลขที่', 'Check invoices and numbers'))}</button></div>
+${S.pvErr ? `<div class="ms r" role="alert"><span>${esc(S.pvErr)}</span></div>` : ''}</div>`;
+        const v = S.pv; if (!v) return h;
+        const bad = v.drafts.some((d) => d.missing.length), tst = v.drafts.every((d) => d.test);
+        h += `<div class="pn">${v.drafts.length > 1 ? `<div class="ms b" style="margin-top:0"><span>${esc(L(`แยกเป็น ${v.drafts.length} ใบ ตาม PO`, `${v.drafts.length} invoices, one per PO`))}</span></div>` : ''}${v.drafts.map((d, n) => card(d, null, n)).join('')}<div class="rw" style="margin-top:16px"><span class="mt">${esc(tst ? L('โหมดทดลอง: ไม่ใช้เลขจริง และพิมพ์คำว่า TEST บนใบ', 'Trial mode: no real number is used and TEST is printed') : L('เลขที่จองจริงตอนกดออก ออกแล้วจะแก้ได้ต่อเมื่อผู้มีสิทธิ์ใส่รหัสปลดล็อก', 'The number is reserved when you issue. After that, editing needs an authorised password'))}</span><button type="button" class="prc-bt p" data-a="issue" ${bad || S.busy ? 'disabled' : ''}>${S.busy ? '<span class="spinner-border spinner-border-sm"></span>' : ''}${esc(S.busy ? L('กำลังออกใบ...', 'Issuing...') : L(`ออกอินวอย ${v.drafts.length} ใบ`, `Issue ${v.drafts.length} invoice(s)`))}</button></div></div>`;
+        return h;
+    }
+    const planTag = (i) => { const p = planOf(i); return !p ? tag('gry', L('ยังไม่เข้าแผน', 'Not planned')) : tag(p.st === 'Pending' || !p.st ? 'blu' : 'g', (p.st === 'Delivering' ? L('กำลังส่ง ', 'On the way ') : p.st === 'Completed' ? L('ส่งแล้ว ', 'Delivered ') : L('ในแผน ', 'Planned ')) + fd(p.d).slice(0, 5) + ' ' + p.t); };
+
+    function vDone() {
+        const q = S.q.toLowerCase(), R = S.inv.filter((i) => !q || (i.no + ' ' + i.customer + ' ' + i.po).toLowerCase().indexOf(q) >= 0).slice().reverse().slice(0, 300);
+        return `<div class="pn"><input type="search" class="prc-in" id="ivc-q" value="${esc(S.q)}" placeholder="${esc(L('ค้นหาเลขที่ ลูกค้า PO', 'Find a number, customer or PO'))}" aria-label="${esc(L('ค้นหาอินวอย', 'Find an invoice'))}" style="width:min(360px,100%)" autocomplete="off"><div class="sc" style="margin-top:12px">${R.length ? `<table><thead><tr><th>${esc(L('เลขที่', 'Number'))}</th><th>${esc(L('ลูกค้า', 'Customer'))}</th><th>${esc(L('วันที่', 'Date'))}</th><th>PO</th><th class="n">${esc(L('ยอดสุทธิ', 'Total'))}</th><th>${esc(L('สถานะ', 'Status'))}</th><th>${esc(L('แผนจัดส่ง', 'Delivery plan'))}</th><th></th></tr></thead><tbody>${R.map((i) => `<tr><td><b>${esc(i.no)}</b></td><td>${esc(i.customer)}</td><td>${fd(i.date)}</td><td>${esc(i.po)}</td><td class="n">${mny(i.total)}</td><td>${i.status === 'active' ? (i.test ? tag('tst', L('ใบทดลอง', 'Trial')) : tag('g', L('ใช้งาน', 'Active'))) + (i.rev ? `<div class="mt">${esc(L('แก้ไข ', 'Edited ') + i.rev + L(' ครั้ง · ', 'x · ') + i.editedName + L(' · ปลดล็อกโดย ', ' · unlocked by ') + i.unlockBy)}</div>` : '') : tag('gry', L('ยกเลิก', 'Void')) + `<div class="mt">${esc(i.voidReason + ' · ' + (i.voidName || i.voidBy))}</div>`}</td><td>${i.status === 'active' ? planTag(i) : ''}</td><td class="n"><button type="button" class="prc-bt" data-a="view" data-v="${esc(i.id)}">${esc(L('ดู / พิมพ์', 'View / print'))}</button> ${i.status === 'active' ? `<button type="button" class="prc-bt" data-a="edit" data-v="${esc(i.id)}"><i class="bi bi-lock"></i>${esc(L('แก้ไข', 'Edit'))}</button> <button type="button" class="prc-bt" style="color:#b91c1c" data-a="void" data-v="${esc(i.id)}">${esc(L('ยกเลิกใบ', 'Void'))}</button>` : ''}</td></tr>`).join('')}</tbody></table>` : `<div class="em">${esc(S.q ? L('ไม่พบอินวอย', 'No invoices found') : L('ยังไม่มีอินวอยที่ออกใน 90 วัน', 'No invoices in the last 90 days'))}</div>`}</div></div>`;
+    }
+    const vProf = () => {
+        const mc = perm('canManageInvoiceCust'), g = {}, ord = []; S.prof.forEach((p) => { if (!g[p.prefix]) { g[p.prefix] = []; ord.push(p.prefix); } g[p.prefix].push(p); });
+        return `<div class="pn"><div class="rw"><span class="mt" style="flex:1 1 320px">${esc(L('ฐานข้อมูลหลักอยู่ในชีต "ฐานข้อมูลลูกค้า" แก้ในชีตแล้วกดโหลดใหม่ หรือแก้ที่นี่ก็ได้ ใบที่ออกไปแล้วไม่เปลี่ยนตาม', 'The master list is the Google Sheet "ฐานข้อมูลลูกค้า". Edit it there and press Reload, or edit here. Issued invoices do not change'))}</span>${mc ? `<button type="button" class="prc-bt p" data-a="pnew"><i class="bi bi-plus-lg"></i>${esc(L('เพิ่มลูกค้า', 'Add customer'))}</button>` : ''}</div>
+${S.warn.length ? `<div class="ms r" role="alert" style="display:block"><b>${esc(L('ชีตฐานข้อมูลลูกค้ามีจุดที่ต้องแก้', 'The customer sheet needs fixing'))}</b>${S.warn.slice(0, 12).map((w) => '<br>' + esc(w)).join('')}</div>` : ''}<div class="sc" style="margin-top:12px"><table><thead><tr><th>${esc(L('ชื่อเรียก', 'Name'))}</th><th>${esc(L('ลูกค้าในแผน', 'Plan customer'))}</th><th>${esc(L('บริษัท และที่ส่ง', 'Company and ship to'))}</th><th class="n">${esc(L('เครดิต', 'Credit'))}</th><th>${esc(L('โหมด', 'Mode'))}</th><th></th></tr></thead><tbody>${ord.map((x) => g[x].map((p, n) => `<tr><td><b>${esc(p.label)}</b><div class="mt">${esc(p.code)}</div></td><td>${esc(p.customer)}</td><td>${esc(p.name)}<div class="mt">${esc(L('ส่งที่ ', 'Ship to ') + (p.shipAddr || p.addr1 + ' ' + p.addr2))}${p.parts ? ' · ' + esc(L('ใช้กับ ', 'for ') + p.parts.split(',').length + L(' พาร์ท', ' part(s)')) : ''}</div></td><td class="n">${esc(p.term + L(' วัน', ' days'))}</td><td>${n ? '' : p.mode === 'live' ? tag('g', L('เลขจริง', 'Live')) : tag('tst', L('ทดลอง', 'Trial'))}</td><td class="n"><button type="button" class="prc-bt" data-a="pedit" data-v="${esc(p.id)}">${esc(mc ? L('แก้ไข', 'Edit') : L('โหมดเลข', 'Number mode'))}</button>${n || !mc ? '' : ` <button type="button" class="prc-bt" data-a="padd" data-v="${esc(p.id)}">${esc(L('เพิ่มที่อยู่', 'Add address'))}</button> <button type="button" class="prc-bt" data-a="rebuild" data-v="${esc(p.prefix)}" title="${esc(L('เขียนชีต INV_' + p.prefix + ' ใหม่ทั้งแผ่นจากข้อมูลอินวอย', 'Rewrite sheet INV_' + p.prefix + ' from the invoice data'))}">${esc(L('สร้างชีตใหม่', 'Rebuild sheet'))}</button>`}</td></tr>`).join('')).join('')}</tbody></table></div></div>`;
+    };
+    function draw() {
+        if (!active()) return; const u = me();
+        if (!can(u)) { root.innerHTML = `<div class="prc ivc"><div class="pn em">${esc(L('บัญชีนี้ไม่มีสิทธิ์ออกอินวอย', 'This account cannot issue invoices'))}</div></div>`; return; }
+        const iss = has(u, 'canIssueInvoice'); if (S.tab === 'prof' && !canCust(u)) S.tab = 'issue'; if (S.tab !== 'prof' && !iss) S.tab = 'prof';
+        const a = document.activeElement, fid = a && root.contains(a) ? a.id : '', cp = fid === 'ivc-q' ? a.selectionStart : 0, sy = window.scrollY;
+        root.innerHTML = `<div class="prc ivc"><div class="rw"><div><h1>${esc(L('ออกอินวอย', 'Invoices'))}</h1><div class="mt">${esc(L('สร้างอินวอยที่นี่ แล้วแผนจัดส่งจะดึงไปใช้', 'Create invoices here; the delivery plan then pulls them in'))}</div></div><div class="gp"><div class="sg">${(iss ? [['issue', L('สร้างอินวอย', 'Create')], ['done', L('ใบที่ออกแล้ว', 'Issued')]] : []).concat(canCust(u) ? [['prof', L('ข้อมูลลูกค้า', 'Customers')]] : []).map((t) => `<button type="button" class="${S.tab === t[0] ? 'on' : ''}" data-a="tab" data-v="${t[0]}">${esc(t[1])}</button>`).join('')}</div><button type="button" class="prc-bt" data-a="reload" ${S.loading ? 'disabled' : ''}><i class="bi bi-arrow-clockwise"></i>${esc(S.loading ? L('กำลังโหลด...', 'Loading...') : L('โหลดใหม่', 'Reload'))}</button></div></div>
+${S.err ? `<div class="ms r" role="alert"><span>${esc(S.err)}</span><button type="button" class="prc-bt" data-a="reload">${esc(L('ลองใหม่', 'Retry'))}</button></div>` : ''}${S.at ? { issue: vIssue, done: vDone, prof: vProf }[S.tab]() : `<div class="pn em">${esc(S.err ? L('ยังโหลดข้อมูลไม่ได้', 'Could not load the data') : L('กำลังโหลด...', 'Loading...'))}</div>`}</div>`;
+        if (fid) { const n = document.getElementById(fid); if (n) { n.focus({ preventScroll: true }); if (fid === 'ivc-q') try { n.setSelectionRange(cp, cp); } catch (e) { } } } window.scrollTo(0, sy);
+    }
+
+    // ---------- พิมพ์ลงฟอร์ม: ตำแหน่ง (มม.) วัดจากภาพสแกนฟอร์มจริง 200 dpi ----------
+    let cal = { x: 0, y: 0, s: 100 }; try { cal = Object.assign(cal, JSON.parse(localStorage.getItem('atech_inv_cal') || '{}')); } catch (e) { }
+    const MO = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], dm = (d) => d ? `${+d.slice(8)}-${MO[+d.slice(5, 7) - 1]}-${d.slice(2, 4)}` : '';
+    const COL = { item: [5.3, 15], code: [15, 49.8], desc: [49.8, 122.3], qty: [122.3, 137.5], unit: [137.5, 152.7], up: [152.7, 173], amt: [173, 202.9] };
+    const ON = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'], TE = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+    const wd = (n) => n < 20 ? ON[n] : n < 100 ? TE[n / 10 | 0] + (n % 10 ? ' ' + ON[n % 10] : '') : n < 1000 ? ON[n / 100 | 0] + ' Hundred' + (n % 100 ? ' ' + wd(n % 100) : '') : n < 1e6 ? wd(Math.floor(n / 1000)) + ' Thousand' + (n % 1000 ? ' ' + wd(n % 1000) : '') : wd(Math.floor(n / 1e6)) + ' Million' + (n % 1e6 ? ' ' + wd(n % 1e6) : '');
+    const baht = (n) => { const c = Math.round(n * 100), b = Math.floor(c / 100), s = c % 100; return (b ? wd(b) : 'Zero') + ' Baht ' + (s ? 'and ' + wd(s) + ' Satang' : 'Only'); };
+    function data(i) {
+        const c = i.profile, b = (x, y, w, h, pt, v, al) => { v = str(v); const fit = w * 72 / 25.4 / ((v.length + .3) * .602); return `<div class="t" style="left:${x.toFixed(2)}mm;top:${y.toFixed(2)}mm;width:${w.toFixed(2)}mm;height:${h.toFixed(2)}mm;font-size:${Math.min(pt, fit).toFixed(2)}pt;justify-content:${al === 'r' ? 'flex-end' : al === 'c' ? 'center' : 'flex-start'}">${esc(v)}</div>`; };
+        const cc = (k, y, h, pt, v, al) => b(COL[k][0] + 1.2, y, COL[k][1] - COL[k][0] - 2.4, h, pt, v, al), no = i.no, bare = no.replace(/^T-/, '');
+        let h = b(164.5, 30.6, 37, 7.6, 11.5, no) + b(164.5, 39.2, 37, 8.2, 11.5, dm(i.date)) + b(34, 54.2, 106, 5, 11, c.name) + b(34, 59.4, 106, 4.6, 10, c.addr1) + b(34, 64, 106, 4.6, 10, c.addr2) + b(34, 68.6, 106, 4.6, 10, 'Tel. ' + c.tel + '  FAX. ' + c.fax) + b(34, 73.2, 106, 4.6, 10, 'Tax No. ' + c.taxNo + '  ' + c.branch)
+            + `<div class="w" style="left:145mm;top:60.6mm;width:57mm;height:18mm;font-size:7.1pt">${esc(c.shipName || c.name)}<br>${esc(c.shipAddr || (c.addr1 + ' ' + c.addr2))}</div>`
+            + [[5.3, 37.6, 'I-' + bare], [37.6, 70.2, i.po], [70.2, 103.4, c.dept], [103.4, 136.1, c.term + ' Days'], [136.1, 168.7, dm(i.due)], [168.7, 202.9, c.sales]].map((a) => b(a[0] + 1, 88.6, a[1] - a[0] - 2, 6.8, 9.5, a[2], 'c')).join('');
+        const p = Math.min(5.9, 101.5 / i.lines.length), pt = Math.min(9.5, p * 2.5);
+        i.lines.forEach((l, n) => { const y = 109 + n * p; h += cc('item', y, p, pt, n + 1, 'c') + cc('code', y, p, pt, l.pid) + cc('desc', y, p, pt, l.name) + cc('qty', y, p, pt, int(l.q), 'r') + cc('unit', y, p, pt, 'PCS', 'c') + cc('up', y, p, pt, l.up == null ? '-' : upf(l.up), 'r') + cc('amt', y, p, pt, mny(l.amt), 'r'); });
+        h += cc('amt', 211.6, 7.1, 10, mny(i.sub), 'r') + cc('amt', 219.5, 7.2, 10, mny(i.vat), 'r') + cc('amt', 227.6, 8.8, 10.5, mny(i.total), 'r') + b(16.5, 227.8, 116.5, 8.2, 9.5, baht(i.total));
+        return h + (i.test ? b(40, 214, 90, 5, 10, 'TEST - NOT A TAX INVOICE') : '') + (i.status === 'void' ? b(40, 219, 90, 6, 14, '*** VOID ***') : '');
+    }
+    // เส้นกรอบบนจอเท่านั้น (วาดเอง ไม่ฝังภาพฟอร์มจริงไว้ในเว็บสาธารณะ)
+    const guide = () => { const g = (x, y, x2, y2, s) => `<div class="g" style="left:${x}mm;top:${y}mm;width:${x2 - x}mm;height:${y2 - y}mm"><span>${s || ''}</span></div>`; return g(150.7, 30.1, 203, 38.6, 'No.') + g(150.7, 38.6, 203, 48, 'Date') + g(5.5, 51.7, 142.5, 79.3, 'Customer') + g(142.5, 51.7, 203, 79.3, 'Ship To') + [[5.3, 37.6, 'Ref. No.'], [37.6, 70.2, 'P/O No.'], [70.2, 103.4, 'Dept.'], [103.4, 136.1, 'Term'], [136.1, 168.7, 'Due Date'], [168.7, 202.9, 'Sales']].map((a) => g(a[0], 81.1, a[1], 95.8, a[2])).join('') + Object.keys(COL).map((k) => g(COL[k][0], 98, COL[k][1], 211.1, { item: 'Item', code: 'Code', desc: 'Description', qty: "Q'ty", unit: 'Unit', up: 'Unit Price', amt: 'Amount' }[k])).join('') + g(137.5, 211.1, 202.9, 219.1, 'Total') + g(137.5, 219.1, 202.9, 227.1, 'VAT') + g(137.5, 227.1, 202.9, 236.8, 'Grand Total') + g(14.5, 227.1, 134.7, 236.2); };
+    function printAll(list) {
+        const old = document.getElementById('ivc-pr'); if (old) old.remove(); const f = document.createElement('iframe'); f.id = 'ivc-pr'; f.setAttribute('aria-hidden', 'true'); f.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0'; document.body.appendChild(f);
+        const s = Math.max(80, Math.min(120, Number(cal.s) || 100)) / 100, d = f.contentDocument; d.open();
+        d.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(list.map((i) => i.no).join(' '))}</title><style>@page{size:Letter;margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff}.pg{position:relative;width:215.9mm;height:279mm;overflow:hidden;page-break-after:always;break-after:page;color:#000;font-family:"Courier New","Leelawadee UI",Tahoma,monospace}.pg:last-child{page-break-after:auto;break-after:auto}.in{position:absolute;inset:0;transform-origin:0 0;transform:translate(${Number(cal.x) || 0}mm,${Number(cal.y) || 0}mm) scale(${s})}.t{position:absolute;display:flex;align-items:center;line-height:1.05;white-space:pre}.w{position:absolute;white-space:normal;line-height:1.16;overflow:hidden}</style></head><body>${list.map((i) => `<div class="pg"><div class="in">${data(i)}</div></div>`).join('')}</body></html>`); d.close();
+        window.__ivcPrint = list.length; setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { toast(L('เปิดหน้าต่างพิมพ์ไม่ได้', 'Could not open the print window'), true); } }, 250);
+    }
+    const hd = (ic, a, b) => `<div class="ppx-hd"><div class="ic">${ic}</div><div><h2>${esc(a)}</h2><small>${esc(b)}</small></div></div>`;
+    const bts = { popup: 'ppx-pop ppx-blue', confirmButton: 'ppx-bt ppx-p', cancelButton: 'ppx-bt ppx-g', denyButton: 'ppx-bt ppx-d' };
+    function view(id) {
+        const inv = S.inv.find((i) => i.id === id), d = inv || (S.pv && /^d\d+$/.test(id) && S.pv.drafts[+id.slice(1)]); if (!d) return;
+        Swal.fire({
+            title: hd('🧾', d.no || L('ร่าง', 'Draft'), (d.profile.name || '-') + ' · ' + fd(d.date)), html: `<div class="ivc-cal"><label>${esc(L('ชดเชยขวา (มม.)', 'Shift right (mm)'))}<input type="number" step="0.5" class="prc-in" data-cal="x" value="${cal.x}"></label><label>${esc(L('ชดเชยลง (มม.)', 'Shift down (mm)'))}<input type="number" step="0.5" class="prc-in" data-cal="y" value="${cal.y}"></label><label>${esc(L('ขยาย (%)', 'Scale (%)'))}<input type="number" step="0.5" min="80" max="120" class="prc-in" data-cal="s" value="${cal.s}"></label><span>${esc(L('มีผลตอนพิมพ์ จำไว้ในเครื่องนี้ (ค่าลบ = ซ้าย / ขึ้น)', 'Used when printing, kept on this computer (negative = left / up)'))}<br>${esc(L('ตอนพิมพ์เลือก Letter ขนาด 100% ระยะขอบ "ไม่มี"', 'Print on Letter, 100%, margins "None"'))}</span></div><div class="ivc-desk"><div class="ivf">${guide()}${data(d)}</div></div>`,
+            showCancelButton: true, cancelButtonText: esc(L('ปิด', 'Close')), showConfirmButton: !!inv, confirmButtonText: '<i class="bi bi-printer"></i> ' + esc(L('พิมพ์', 'Print')), buttonsStyling: false, customClass: Object.assign({}, bts, { popup: 'ppx-pop ppx-blue ivc-view' }),
+            didOpen: (p) => p.addEventListener('input', (e) => { const k = e.target.dataset.cal, v = parseFloat(e.target.value); if (!k || !isFinite(v) || (k === 's' ? v < 80 || v > 120 : Math.abs(v) > 60)) return; cal[k] = v; try { localStorage.setItem('atech_inv_cal', JSON.stringify(cal)); } catch (x) { } }),
+            preConfirm: () => { printAll([inv]); return false; }
+        });
+    }
+
+    async function issue() {
+        const v = S.pv, pn = profNow(); if (!v || !pn || S.busy || v.drafts.some((d) => d.missing.length)) return; const who = pn.label + ' · ' + pn.customer;
+        const live = v.drafts.filter((d) => !d.test).length, sum = v.drafts.reduce((a, d) => a + d.total, 0);
+        const ok = await Swal.fire({ title: hd('🧾', live ? L('ออกอินวอยจริง?', 'Issue real invoices?') : L('ออกใบทดลอง?', 'Issue trial invoices?'), who), html: `<div class="ppx-b prc-f">${v.drafts.map((d) => `<div class="rw" style="display:flex;justify-content:space-between;gap:12px;padding:6px 0"><b>${esc(d.no)}</b><span>PO ${esc(d.po)}</span><span>${mny(d.total)}</span></div>`).join('')}<div class="ms">${esc(L(`รวม ${v.drafts.length} ใบ ${mny(sum)} บาท · วันที่ในใบ ${fd(v.date)}`, `${v.drafts.length} invoice(s), THB ${mny(sum)} · dated ${fd(v.date)}`))}</div></div>`, showCancelButton: true, confirmButtonText: esc(L('ออกใบ', 'Issue')), cancelButtonText: esc(L('กลับไปแก้', 'Go back')), buttonsStyling: false, customClass: bts, allowOutsideClick: false });
+        if (!ok.isConfirmed) return;
+        // เนื้อหาเดิม = รหัสคำขอเดิม (คำตอบหายกลางทางแล้วกดซ้ำ จะไม่ออกเลขซ้ำ)
+        const b = Object.assign(body(), { expect: v.drafts.map((d) => d.profile.id + '|' + d.po + '|' + d.total.toFixed(2)).join('~') }), k = JSON.stringify(b); if (k !== S.reqKey) { S.reqKey = k; S.req = 'iv-' + Date.now() + '-' + Math.random().toString(36).substr(2, 8); }
+        S.busy = true; draw();
+        try {
+            const r = await callAppsScript('ivIssue', Object.assign(auth(), b, { reqId: S.req })); if (!Array.isArray(r.invoices)) throw new Error(L('คำตอบจากระบบไม่ครบ กรุณาลองใหม่', 'Incomplete reply, please try again'));
+            const have = new Set(S.inv.map((i) => i.id)); r.invoices.forEach((i) => { if (!have.has(i.id)) S.inv.push(i); }); S.busy = false; S.reqKey = ''; S.pv = null; S.pvErr = ''; S.f = newF(S.f);
+            if (r.warn) toast(r.warn, true); else toast(L('ออกแล้ว ', 'Issued ') + r.invoices.map((i) => i.no).join(', ')); draw();
+            const x = await Swal.fire({ title: hd('✅', L('ออกอินวอยแล้ว', 'Invoices issued'), r.invoices.map((i) => i.no).join(', ')), html: `<div class="ppx-b prc-f">${esc(L('ใส่กระดาษฟอร์มในเครื่องพิมพ์ก่อนกดพิมพ์', 'Load the form paper before printing'))}<div class="ms">${esc(L('ขั้นต่อไป: คนทำแผนกด "ดึงจากอินวอย" ในหน้าแผนจัดส่ง', 'Next: the planner presses "Pull from invoices" on the delivery plan'))}</div></div>`, showCancelButton: true, confirmButtonText: '<i class="bi bi-printer"></i> ' + esc(L(`พิมพ์ ${r.invoices.length} ใบ`, `Print ${r.invoices.length}`)), cancelButtonText: esc(L('ไว้พิมพ์ทีหลัง', 'Print later')), buttonsStyling: false, customClass: bts }); if (x.isConfirmed) printAll(r.invoices);
+        } catch (e) { S.busy = false; const m = errT(e); if (/ตรวจยอดใหม่|ตรวจใบใหม่/.test(m)) { S.pv = null; await load(); } draw(); Swal.fire({ title: hd('⚠️', L('ยังไม่ได้ออกอินวอย', 'Not issued'), who), html: `<div class="ppx-b prc-f"><div class="ms r">${esc(m)}</div></div>`, confirmButtonText: esc(L('รับทราบ', 'OK')), buttonsStyling: false, customClass: bts }); }
+    }
+
+    // ---------- แผนจัดส่ง: ดึงจากอินวอย ----------
+    async function pull(date, done) {
+        if (!me()) return; let D = null, pop, busy = false; const sel = new Set(), q = (s) => pop.querySelector(s); let touched = false;
+        const go = () => '<i class="bi bi-calendar-plus"></i> ' + esc(sel.size ? L(`ใส่แผน ${sel.size} ใบ`, `Add ${sel.size} to the plan`) : L('ใส่แผน', 'Add to the plan'));
+        const list = () => { const s = q('#pl-q').value.trim().toLowerCase(), R = D.filter((i) => !s || (i.no + ' ' + i.label + ' ' + i.customer + ' ' + i.po + ' ' + i.lines.map((l) => l.pid).join(' ')).toLowerCase().indexOf(s) >= 0); q('#pl-l').innerHTML = R.map((i) => `<label class="pl-i"><input type="checkbox" value="${esc(i.id)}" ${sel.has(i.id) ? 'checked' : ''}><span><b>${esc(i.no)}</b> ${i.test ? tag('tst', L('ทดลอง', 'Trial')) : ''} <em>${esc(i.label + ' · ' + i.customer)}</em><small>${esc(fd(i.date) + (i.time ? ' ' + i.time : '') + ' · PO ' + i.po + (i.ship ? ' · ' + i.ship : ''))}</small><small>${esc(i.lines.map((l) => l.pid + ' × ' + int(l.q)).join(', '))}</small></span></label>`).join('') || `<div style="padding:18px;text-align:center;color:#55637a">${esc(D.length ? L('ไม่พบอินวอย', 'No invoices found') : L('ไม่มีอินวอยที่รอเข้าแผน', 'No invoices waiting to be planned'))}</div>`; };
+        const paint = () => { const S1 = D.filter((i) => sel.has(i.id)), b = Swal.getConfirmButton(), n = S1.reduce((a, i) => a + i.lines.reduce((x, l) => x + l.q, 0), 0), tt = [...new Set(S1.map((i) => i.time).filter(Boolean))]; if (!touched && tt.length === 1) q('#pl-t').value = tt[0]; q('#pl-m').textContent = S1.length ? L(`เลือก ${S1.length} ใบ · ${int(n)} ชิ้น`, `${S1.length} selected · ${int(n)} pcs`) + (S1.some((i) => i.test) ? L(' · มีใบทดลอง รายการในแผนจะเป็นของจริง ปล่อยรถแล้วตัดสต็อกตามปกติ', ' · includes trial invoices; the plan rows are real and cut stock on release') : '') : L('ติ๊กอินวอยที่จะไปรถรอบเดียวกัน', 'Tick the invoices going on the same trip'); b.innerHTML = go(); b.disabled = !S1.length; };
+        Swal.fire({
+            title: hd('📥', L('ดึงจากอินวอย', 'Pull from invoices'), L('เลือกอินวอยที่ออกแล้ว มาใส่แผนจัดส่ง', 'Choose issued invoices for the delivery plan')), html: `<div class="ppx-b prc-f"><div class="g2" style="margin-top:0"><label>${esc(L('วันที่ส่ง', 'Delivery date'))}<input id="pl-d" type="date" class="prc-in" value="${esc(date || today())}"></label><label>${esc(L('เวลา', 'Time'))}<input id="pl-t" type="time" class="prc-in"></label></div><input id="pl-q" type="search" class="prc-in" style="width:100%;margin-top:12px" placeholder="${esc(L('ค้นหาเลขอินวอย ลูกค้า พาร์ท PO', 'Find a number, customer, part or PO'))}" aria-label="${esc(L('ค้นหา', 'Search'))}" autocomplete="off"><div class="ls" id="pl-l" style="max-height:340px"><div style="padding:18px;text-align:center"><span class="spinner-border spinner-border-sm"></span></div></div><div class="ms" id="pl-m" aria-live="polite"></div></div>`,
+            showCancelButton: true, confirmButtonText: go(), cancelButtonText: esc(L('ปิด', 'Close')), buttonsStyling: false, focusConfirm: false, customClass: Object.assign({}, bts, { popup: 'ppx-pop ppx-blue prc-wide' }), allowOutsideClick: false, allowEscapeKey: () => !busy,
+            didOpen: async (p) => {
+                pop = p; Swal.getConfirmButton().disabled = true;
+                p.addEventListener('input', (e) => { Swal.resetValidationMessage(); if (e.target.id === 'pl-q') list(); if (e.target.id === 'pl-t') touched = true; }); p.addEventListener('change', (e) => { if (e.target.type !== 'checkbox') return; if (e.target.checked) sel.add(e.target.value); else sel.delete(e.target.value); paint(); });
+                try { const r = await callAppsScript('ivPlanList', auth()); if (!Array.isArray(r.invoices)) throw new Error(L('คำตอบจากระบบไม่ครบ กรุณาลองใหม่', 'Incomplete reply, please try again')); D = r.invoices.slice().sort((a, b) => (a.date + a.time + a.no) < (b.date + b.time + b.no) ? -1 : 1); if (Swal.getPopup() === p) { list(); paint(); } } catch (e) { if (Swal.getPopup() === p) { q('#pl-l').innerHTML = `<div style="padding:18px;color:#b91c1c">${esc(errT(e))}</div>`; } }
+            },
+            preConfirm: async () => {
+                if (busy || !D) return false; const d = q('#pl-d').value, t = q('#pl-t').value, fail = (m) => { Swal.showValidationMessage(esc(m)); return false; }; if (!sel.size) return fail(L('เลือกอินวอยอย่างน้อย 1 ใบ', 'Choose at least one invoice')); if (!d || !t) return fail(L('ใส่วันที่และเวลาส่ง', 'Enter the delivery date and time')); if (d < today()) return fail(L('วันที่ส่งต้องไม่ย้อนหลัง', 'The delivery date cannot be in the past'));
+                busy = true; pop.querySelectorAll('.prc-f input').forEach((e) => { e.disabled = true; }); Swal.getCancelButton().disabled = true; Swal.getConfirmButton().innerHTML = '<span class="spinner-border spinner-border-sm"></span> ' + esc(L('กำลังใส่แผน...', 'Adding...'));
+                try { const r = await callAppsScript('ivPlanAdd', Object.assign(auth(), { ids: [...sel], date: d, time: t })); if (!Array.isArray(r.added)) throw new Error(L('คำตอบจากระบบไม่ครบ กรุณาลองใหม่', 'Incomplete reply, please try again')); return { r: r, d: d, t: t, n: sel.size }; } catch (e) { busy = false; pop.querySelectorAll('.prc-f input').forEach((x) => { x.disabled = false; }); Swal.getCancelButton().disabled = false; Swal.getConfirmButton().innerHTML = go(); return fail(errT(e)); }
+            }
+        }).then(async (x) => {
+            if (!x.isConfirmed || !x.value) return; const v = x.value, have = new Set((db.deliveryPlans || []).map((p) => str(p.id))); v.r.added.forEach((o) => { if (!have.has(str(o.id))) db.deliveryPlans.unshift(o); }); if (!v.r.added.length) await plansHere();
+            toast(L(`ใส่แผนแล้ว ${v.n} ใบ · ${fd(v.d)} ${v.t}`, `${v.n} invoice(s) planned · ${fd(v.d)} ${v.t}`)); if (done) done(v.d); draw();
+        });
+    }
+    const planNote = (r) => { if (r.planNote) toast(r.planNote, r.planBad); if (r.planNote && !r.planBad) plansHere(); };
+
+    function voidInv(id) {
+        const i = S.inv.find((x) => x.id === id); if (!i) return; let busy = false;
+        Swal.fire({
+            title: hd('🗑️', L('ยกเลิก ', 'Void ') + i.no + '?', i.customer + ' · ' + mny(i.total)), html: `<div class="ppx-b prc-f"><label>${esc(L('เหตุผล', 'Reason'))}<input id="iv-r" class="prc-in" maxlength="200" autocomplete="off"></label><div class="ms">${esc(L('ถ้าใบนี้อยู่ในแผนจัดส่งและรถยังไม่ออก รายการในแผนจะถูกยกเลิกด้วย ใบนี้ยังเก็บไว้ดูย้อนหลัง ถ้ายังอยู่ในเดือนเดียวกัน ระบบจะนำเลขนี้ไปใช้กับใบถัดไป ให้เก็บกระดาษใบเดิมคืนมาก่อน', 'If it is in the delivery plan and the truck has not left, those plan rows are cancelled too. The invoice is kept for reference. Within the same month its number is used for the next invoice, so collect the old paper copy first'))}</div></div>`, showCancelButton: true, confirmButtonText: esc(L('ยกเลิกใบนี้', 'Void it')), cancelButtonText: esc(L('ไม่ยกเลิก', 'Keep it')), buttonsStyling: false, customClass: Object.assign({}, bts, { popup: 'ppx-pop ppx-w ppx-red', confirmButton: 'ppx-bt ppx-d' }), allowOutsideClick: false, allowEscapeKey: () => !busy,
+            preConfirm: async () => { const r = document.getElementById('iv-r').value.trim(); if (r.length < 3) { Swal.showValidationMessage(esc(L('ใส่เหตุผลก่อน', 'Enter a reason'))); return false; } busy = true; Swal.getCancelButton().disabled = true; Swal.getConfirmButton().innerHTML = '<span class="spinner-border spinner-border-sm"></span>'; try { const x = await callAppsScript('ivVoid', Object.assign(auth(), { id: id, reason: r })); if (!x.invoice) throw new Error(L('คำตอบจากระบบไม่ครบ กรุณาลองใหม่', 'Incomplete reply, please try again')); S.inv = S.inv.map((y) => y.id === id ? x.invoice : y); return x; } catch (e) { busy = false; Swal.getCancelButton().disabled = false; Swal.getConfirmButton().textContent = L('ยกเลิกใบนี้', 'Void it'); Swal.showValidationMessage(esc(errT(e))); return false; } }
+        }).then((x) => { if (x.isConfirmed) { S.reqKey = ''; dirty(); toast(L('ยกเลิกแล้ว ', 'Voided ') + i.no); planNote(x.value); } draw(); });
+    }
+    function profEdit(id, copy) {
+        const src = S.prof.find((x) => x.id === id), nx = src ? Math.max(...S.prof.filter((x) => x.prefix === src.prefix).map((x) => Number(x.no))) + 1 : 1;
+        const p = src ? (copy ? Object.assign({}, src, { id: '', no: String(nx), code: '', shipName: src.name, ship1: '', ship2: '', shipTel: '', shipFax: '', parts: '' }) : src) : { id: '', no: '1', code: '', ship1: '', ship2: '', shipTel: '', shipFax: '', status: 'active', prefix: '', customer: '', name: '', addr1: '', addr2: '', tel: '', fax: '', taxNo: '', branch: 'Head Office', shipName: '', shipAddr: '', term: '30', dept: 'Plastic Injection', sales: 'Mr. Kraiwich C.', parts: '', mode: 'test', lastNo: '' }; let busy = false;
+        const F = [['prefix', L('ชื่อขึ้นต้นอินวอย', 'Prefix')], ['no', L('ที่อยู่ที่ (1, 2, 3 ...)', 'Address number (1, 2, 3 ...)')], ['customer', L('ลูกค้าในแผนจัดส่ง', 'Customer (as in the delivery plan)')], ['code', L('รหัสในชีต List (Cus.)', 'Code in the List sheet (Cus.)')], ['name', L('ชื่อบริษัท', 'Company'), 1], ['addr1', L('ที่อยู่บรรทัด 1', 'Address 1'), 1], ['addr2', L('ที่อยู่บรรทัด 2', 'Address 2'), 1], ['tel', L('โทร', 'Tel')], ['fax', L('แฟกซ์', 'Fax')], ['taxNo', L('เลขประจำตัวผู้เสียภาษี', 'Tax ID')], ['branch', L('สาขา', 'Branch')], ['shipName', L('ส่งที่: ชื่อ', 'Ship to: name'), 1], ['ship1', L('ส่งที่: ที่อยู่บรรทัด 1', 'Ship to: address 1'), 1], ['ship2', L('ส่งที่: ที่อยู่บรรทัด 2', 'Ship to: address 2'), 1], ['term', L('เครดิต (วัน)', 'Credit (days)')], ['sales', L('พนักงานขาย', 'Sales person')], ['dept', L('แผนก', 'Department')], ['lastNo', L('เลขล่าสุดจาก Excel (ถ้ามี)', 'Last number from Excel (optional)')], ['parts', L('ใช้ที่อยู่นี้อัตโนมัติกับพาร์ท (คั่นด้วย , · ว่างได้)', 'Use this address automatically for parts (comma separated, optional)'), 1]];
+        Swal.fire({
+            title: hd('🏢', p.id ? L('แก้ข้อมูลลูกค้า', 'Edit customer') : copy ? L('เพิ่มที่อยู่', 'Add an address') : L('เพิ่มลูกค้า', 'Add customer'), p.prefix ? p.prefix + ' ' + p.no : '-'), html: `<div class="ppx-b prc-f"><div class="g2" style="margin-top:0">${F.map((f) => `<label ${f[2] ? 'class="s1"' : ''}>${esc(f[1])}<input class="prc-in" data-f="${f[0]}" value="${esc(p[f[0]])}" autocomplete="off" ${perm(f[0] === 'lastNo' ? 'canSetInvoiceLive' : 'canManageInvoiceCust') ? '' : 'disabled'}></label>`).join('')}<label>${esc(L('สถานะ', 'Status'))}<select class="prc-in" data-f="status" ${perm('canManageInvoiceCust') ? '' : 'disabled'}><option value="active">${esc(L('ใช้งาน', 'In use'))}</option><option value="off">${esc(L('ไม่ใช้แล้ว', 'Not used'))}</option></select></label><label>${esc(L('โหมดเลข (ทุกที่อยู่ของชื่อขึ้นต้นนี้)', 'Number mode (all addresses of this prefix)'))}<select class="prc-in" data-f="mode" ${perm('canSetInvoiceLive') ? '' : 'disabled'}><option value="test" ${p.mode !== 'live' ? 'selected' : ''}>${esc(L('ทดลอง (ขึ้นต้น T- และพิมพ์ TEST)', 'Trial (T- number, prints TEST)'))}</option><option value="live" ${p.mode === 'live' ? 'selected' : ''}>${esc(L('เลขจริง', 'Live numbers'))}</option></select></label></div>${perm('canManageInvoiceCust') && perm('canSetInvoiceLive') ? '' : `<div class="ms">${esc(perm('canSetInvoiceLive') ? L('บัญชีนี้แก้ได้เฉพาะโหมดเลขและเลขล่าสุด', 'This account can change only the number mode and last number') : L('บัญชีนี้แก้ได้ทุกช่อง ยกเว้นโหมดเลขและเลขล่าสุด', 'This account can change everything except the number mode and last number'))}</div>`}<div class="ms r">${esc(L('ก่อนเปิดเลขจริง ต้องเลิกออกใบของชื่อขึ้นต้นนี้จาก Excel ไม่อย่างนั้นเลขจะซ้ำกัน', 'Before going live, stop issuing this prefix from Excel, or numbers will clash'))}</div></div>`,
+            showCancelButton: true, confirmButtonText: esc(L('บันทึก', 'Save')), cancelButtonText: esc(L('ปิด', 'Close')), buttonsStyling: false, customClass: Object.assign({}, bts, { popup: 'ppx-pop ppx-blue prc-wide' }), allowOutsideClick: false, allowEscapeKey: () => !busy,
+            preConfirm: async () => { const o = { id: p.id, shipTel: p.shipTel, shipFax: p.shipFax }; Swal.getPopup().querySelectorAll('[data-f]').forEach((e) => { o[e.dataset.f] = e.value.trim(); }); busy = true; Swal.getCancelButton().disabled = true; Swal.getConfirmButton().innerHTML = '<span class="spinner-border spinner-border-sm"></span>'; try { const r = await callAppsScript('ivProfileSave', Object.assign(auth(), { profile: o })); if (!Array.isArray(r.profiles)) throw new Error(L('คำตอบจากระบบไม่ครบ กรุณาลองใหม่', 'Incomplete reply, please try again')); S.prof = r.profiles; S.warn = r.warn || []; return true; } catch (e) { busy = false; Swal.getCancelButton().disabled = false; Swal.getConfirmButton().textContent = L('บันทึก', 'Save'); Swal.showValidationMessage(esc(errT(e))); return false; } }
+        }).then((x) => { if (x.isConfirmed) { toast(L('บันทึกแล้ว', 'Saved')); dirty(); autoAll(); } draw(); });
+    }
+    // ---------- แก้ไขใบที่ออกแล้ว: ผู้มีสิทธิ์ใส่รหัสปลดล็อกก่อน ----------
+    function unlock(id) {
+        const i = S.inv.find((x) => x.id === id); if (!i || i.status !== 'active') return; let busy = false;
+        Swal.fire({
+            title: hd('🔒', L('ปลดล็อกเพื่อแก้ไข', 'Unlock to edit'), i.no + ' · ' + i.customer), html: `<div class="ppx-b prc-f"><div class="ms" style="margin-top:0">${esc(L('ให้ผู้มีสิทธิ์ปลดล็อกใส่ชื่อผู้ใช้และรหัสผ่านของตัวเอง ใช้แก้ได้ครั้งเดียว ภายใน 10 นาที เฉพาะใบนี้', 'An authorised person enters their own username and password. It allows one edit of this invoice within 10 minutes'))}</div><div class="g2"><label>${esc(L('ชื่อผู้ใช้ของผู้ปลดล็อก', 'Authoriser username'))}<input id="iu-u" class="prc-in" autocomplete="off" name="iv-unlock-user"></label><label>${esc(L('รหัสผ่าน', 'Password'))}<input id="iu-p" type="password" class="prc-in" autocomplete="new-password" name="iv-unlock-pass"></label></div></div>`,
+            showCancelButton: true, confirmButtonText: '<i class="bi bi-unlock"></i> ' + esc(L('ปลดล็อก', 'Unlock')), cancelButtonText: esc(L('ปิด', 'Close')), buttonsStyling: false, focusConfirm: false, customClass: Object.assign({}, bts, { popup: 'ppx-pop ppx-blue ppx-w' }), allowOutsideClick: false, allowEscapeKey: () => !busy,
+            didOpen: () => document.getElementById('iu-u').focus(),
+            preConfirm: async () => {
+                const u = document.getElementById('iu-u').value.trim(), p = document.getElementById('iu-p').value; if (!u || !p) { Swal.showValidationMessage(esc(L('ใส่ชื่อผู้ใช้และรหัสผ่าน', 'Enter the username and password'))); return false; }
+                busy = true; Swal.getCancelButton().disabled = true; Swal.getConfirmButton().innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+                try { const r = await callAppsScript('ivUnlock', Object.assign(auth(), { id: id, au: u, ap: p })); if (!r.token || !r.invoice) throw new Error(L('คำตอบจากระบบไม่ครบ กรุณาลองใหม่', 'Incomplete reply, please try again')); return r; }
+                catch (e) { busy = false; const c = document.getElementById('iu-p'); c.value = ''; c.focus(); Swal.getCancelButton().disabled = false; Swal.getConfirmButton().innerHTML = '<i class="bi bi-unlock"></i> ' + esc(L('ปลดล็อก', 'Unlock')); Swal.showValidationMessage(esc(errT(e))); return false; }
+            }
+        }).then((x) => { if (x.isConfirmed && x.value) editInv(x.value); });
+    }
+    function editInv(k) {
+        const i = k.invoice, R = i.lines.map((l) => ({ pid: l.pid, name: l.name, q: String(l.q), up: String(l.up) })), P = ((typeof db !== 'undefined' && db.products) || []).filter((p) => str(p.id)), kk = (s) => str(s).replace(/^0+(?=.)/, '').toUpperCase(), byId = {}; P.forEach((p) => { byId[kk(p.id)] = p; });
+        const own = P.filter((p) => same(p.customer) === same(i.customer)), ord = own.concat(P.filter((p) => own.indexOf(p) < 0)), price = {}; Object.keys(k.prices || {}).forEach((x) => { price[kk(x)] = k.prices[x]; });
+        let pop, busy = false, last = '', req = ''; const q = (s) => pop.querySelector(s), r2 = (n) => Math.round((n + 1e-9) * 100) / 100;
+        const rows = () => { q('#ie-l').innerHTML = R.map((r, n) => `<div class="ie-r"><span class="ie-n">${n + 1}</span><label>${esc(L('พาร์ท', 'Part'))}<input class="prc-in" list="ie-dl" data-k="pid" data-n="${n}" value="${esc(r.pid)}" autocomplete="off"><small>${esc(r.name)}</small></label><label>${esc(L('จำนวน', 'Qty'))}<input class="prc-in" type="number" inputmode="numeric" min="1" step="1" data-k="q" data-n="${n}" value="${esc(r.q)}"></label><label>${esc(L('ราคา/หน่วย', 'Unit price'))}<input class="prc-in" type="number" inputmode="decimal" min="0" step="0.0001" data-k="up" data-n="${n}" value="${esc(r.up)}"></label><b class="ie-a" data-am="${n}"></b><button type="button" class="prc-bt" data-del="${n}" aria-label="${esc(L('ลบรายการที่ ', 'Remove line ') + (n + 1))}" ${R.length < 2 ? 'disabled' : ''}><i class="bi bi-trash"></i></button></div>`).join(''); sums(); };
+        const sums = () => { let s = 0; R.forEach((r, n) => { const a = r2(Number(r.q) * Number(r.up)) || 0; s = r2(s + a); const e = q(`[data-am="${n}"]`); if (e) e.textContent = mny(a); }); const v = r2(s * .07); q('#ie-t').innerHTML = `<span>${esc(L('ก่อน VAT ', 'Subtotal ') + mny(s))}</span><span>VAT ${mny(v)}</span><b>${esc(L('ยอดสุทธิ ', 'Total ') + mny(r2(s + v)))}</b>` + (Math.abs(r2(s + v) - i.total) > .001 ? `<span class="mt">${esc(L('เดิม ', 'was ') + mny(i.total))}</span>` : ''); };
+        Swal.fire({
+            title: hd('✏️', L('แก้ไข ', 'Edit ') + i.no, i.customer + ' · ' + L('ปลดล็อกโดย ', 'unlocked by ') + (k.unlockName || '-')), html: `<div class="ppx-b prc-f"><div class="g2" style="margin-top:0"><label>${esc(L('เลข PO', 'PO number'))}<input id="ie-po" class="prc-in" maxlength="60" value="${esc(i.po)}" autocomplete="off"></label><label>${esc(L('วันที่ในอินวอย (เดือนเดิม)', 'Invoice date (same month)'))}<input id="ie-d" type="date" class="prc-in" value="${esc(i.date)}"></label></div><datalist id="ie-dl">${ord.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</datalist><div id="ie-l" style="margin-top:12px"></div><button type="button" class="prc-bt" id="ie-add" style="margin-top:10px"><i class="bi bi-plus-lg"></i>${esc(L('เพิ่มพาร์ท', 'Add a part'))}</button><div class="ie-t" id="ie-t" aria-live="polite"></div><label style="margin-top:12px">${esc(L('เหตุผลที่แก้ไข', 'Reason for the change'))}<input id="ie-r" class="prc-in" maxlength="200" autocomplete="off"></label><div class="ms">${esc(L('ใช้เลขอินวอยเดิม ถ้ารถยังไม่ออก แผนจัดส่งจะเปลี่ยนตามให้ ถ้ารถออกแล้ว แผนและสต็อกไม่เปลี่ยน ต้องแก้เอง', 'The number stays the same. If the truck has not left, the delivery plan follows. If it has, the plan and stock stay as they are and need a manual fix'))}</div></div>`,
+            showCancelButton: true, confirmButtonText: esc(L('บันทึกการแก้ไข', 'Save changes')), cancelButtonText: esc(L('ไม่แก้แล้ว', 'Discard')), buttonsStyling: false, focusConfirm: false, customClass: Object.assign({}, bts, { popup: 'ppx-pop ppx-blue prc-wide' }), allowOutsideClick: false, allowEscapeKey: false,
+            didOpen: (p) => {
+                pop = p; rows();
+                p.addEventListener('input', (e) => { const d = e.target.dataset; Swal.resetValidationMessage(); if (d.k == null) return; const r = R[+d.n]; r[d.k] = e.target.value.trim(); if (d.k === 'pid') { const x = byId[kk(r.pid)]; r.name = x ? str(x.name) : ''; e.target.parentNode.querySelector('small').textContent = r.name || (r.pid ? L('ไม่มีพาร์ทนี้ในระบบ', 'Unknown part') : ''); if (x && price[kk(r.pid)] != null) { r.up = String(price[kk(r.pid)]); p.querySelector(`[data-k="up"][data-n="${d.n}"]`).value = r.up; } } sums(); });
+                p.addEventListener('click', (e) => { if (busy) return; const b = e.target.closest('[data-del],#ie-add'); if (!b) return; if (b.id === 'ie-add') { if (R.length >= 31) { Swal.showValidationMessage(esc(L('ไม่เกิน 31 รายการ', 'At most 31 lines'))); return; } R.push({ pid: '', name: '', q: '', up: '' }); rows(); p.querySelector(`[data-k="pid"][data-n="${R.length - 1}"]`).focus(); } else { R.splice(+b.dataset.del, 1); rows(); } });
+                p.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); e.stopPropagation(); } }, true);
+            },
+            preConfirm: async () => {
+                if (busy) return false; const fail = (m) => { Swal.showValidationMessage(esc(m)); return false; }, po = q('#ie-po').value.trim(), d = q('#ie-d').value, why = q('#ie-r').value.trim();
+                if (!po) return fail(L('ใส่เลข PO', 'Enter the PO number')); if (!d || d.slice(0, 7) !== i.date.slice(0, 7)) return fail(L('วันที่ต้องอยู่ในเดือนเดิม ถ้าผิดเดือนให้ยกเลิกแล้วออกใหม่', 'The date must stay in the same month. Otherwise void and issue again'));
+                for (let n = 0; n < R.length; n++) { const r = R[n], a = L('รายการที่ ', 'Line ') + (n + 1) + ': '; if (!byId[kk(r.pid)] && !i.lines.some((l) => kk(l.pid) === kk(r.pid))) return fail(a + L('เลือกพาร์ทที่มีในระบบ', 'choose a part that exists')); if (!(Number(r.q) > 0) || Number(r.q) % 1) return fail(a + L('ใส่จำนวนเต็มมากกว่า 0', 'enter a whole quantity above 0')); if (!(Number(r.up) >= .0001)) return fail(a + L('ใส่ราคามากกว่า 0', 'enter a price above 0')); }
+                if (why.length < 3) return fail(L('ใส่เหตุผลที่แก้ไข', 'Enter the reason')); const body = { id: i.id, rev: i.rev, token: k.token, date: d, po: po, reason: why, lines: R.map((r) => ({ pid: r.pid, q: Number(r.q), up: Number(r.up) })) };
+                if (d === i.date && po === i.po && JSON.stringify(body.lines) === JSON.stringify(i.lines.map((l) => ({ pid: l.pid, q: l.q, up: l.up })))) return fail(L('ยังไม่ได้แก้อะไร', 'Nothing changed'));
+                const j = JSON.stringify(body); if (j !== last) { last = j; req = 'iv-e' + Date.now() + '-' + Math.random().toString(36).substr(2, 8); }
+                const lock = (b) => { busy = b; pop.querySelectorAll('.prc-f input,.prc-f button').forEach((e) => { e.disabled = b; }); Swal.getCancelButton().disabled = b; Swal.getConfirmButton().innerHTML = b ? '<span class="spinner-border spinner-border-sm"></span> ' + esc(L('กำลังบันทึก...', 'Saving...')) : esc(L('บันทึกการแก้ไข', 'Save changes')); if (!b) rows(); }; lock(true);
+                try { const r = await callAppsScript('ivEdit', Object.assign(auth(), body, { reqId: req })); if (!r.invoice) throw new Error(L('คำตอบจากระบบไม่ครบ กรุณาลองใหม่', 'Incomplete reply, please try again')); return r; } catch (e) { lock(false); return fail(errT(e)); }
+            }
+        }).then(async (x) => {
+            if (!x.isConfirmed || !x.value) return; S.inv = S.inv.map((y) => y.id === i.id ? x.value.invoice : y); draw(); if (x.value.warn) toast(x.value.warn, true); else planNote(x.value);
+            const z = await Swal.fire({ title: hd('✅', L('แก้ไขแล้ว', 'Changes saved'), i.no + ' · ' + mny(x.value.invoice.total)), html: `<div class="ppx-b prc-f">${esc(L('ใบเดิมที่พิมพ์ไปแล้วใช้ไม่ได้ ให้พิมพ์ใบใหม่แทน', 'Any copy already printed is out of date. Print the new one'))}</div>`, showCancelButton: true, confirmButtonText: '<i class="bi bi-printer"></i> ' + esc(L('พิมพ์ใบใหม่', 'Print')), cancelButtonText: esc(L('ไว้พิมพ์ทีหลัง', 'Print later')), buttonsStyling: false, customClass: bts }); if (z.isConfirmed) printAll([x.value.invoice]);
+        });
+    }
+
+    async function rebuild(px) { toast(L('กำลังสร้างชีต INV_', 'Rebuilding INV_') + px); try { const r = await callAppsScript('ivRebuild', Object.assign(auth(), { prefix: px })); toast(L(`สร้างชีต INV_${px} แล้ว ${r.rows} แถว`, `INV_${px} rebuilt, ${r.rows} row(s)`)); } catch (e) { toast(errT(e), true); } }
+
+    root.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const a = b.dataset.a, v = b.dataset.v; if (S.busy && a !== 'view') return;
+        if (a === 'tab') { S.tab = v; draw(); } else if (a === 'reload') { dirty(); load(); } else if (a === 'check') preview(); else if (a === 'edit') unlock(v); else if (a === 'rebuild') rebuild(v); else if (a === 'issue') issue(); else if (a === 'view') view(v); else if (a === 'void') voidInv(v); else if (a === 'pedit') profEdit(v); else if (a === 'pnew') profEdit(''); else if (a === 'padd') profEdit(v, true);
+        else if (a === 'radd') { if (S.f.rows.length >= 200) return; S.f.rows.push(blank()); dirty(); draw(); const e2 = document.getElementById('nf-pid-' + (S.f.rows.length - 1)); if (e2) e2.focus(); } else if (a === 'rdel') { S.f.rows.splice(+v, 1); if (!S.f.rows.length) S.f.rows.push(blank()); dirty(); draw(); } else if (a === 'clear') { S.f = newF(S.f); dirty(); draw(); }
+        else if (a === 'fill') { const f = S.f.rows.map((r) => str(r.po)).find(Boolean); if (f) S.f.rows.forEach((r) => { if (str(r.pid) && !str(r.po)) { r.po = f; r.mp = true; } }); dirty(); draw(); }
+    });
+    root.addEventListener('change', (e) => { const t = e.target; if (t.id === 'nf-prof') { S.f.prof = t.value; S.f.rows.forEach((r) => { r.mu = false; r.mp = false; }); autoAll(); dirty(); draw(); } else if (t.id === 'nf-date') { S.f.date = t.value; autoAll(); dirty(); draw(); } else if (t.id === 'nf-time') { S.f.time = t.value; if (dirty()) draw(); } });
+    root.addEventListener('input', (e) => {
+        const t = e.target; if (t.id === 'ivc-q' && !e.isComposing) { S.q = t.value; draw(); return; } const k = t.dataset.k, n = +t.dataset.n, r = k && S.f.rows[n]; if (!r) return;
+        r[k] = t.value; const g = (x) => root.querySelector(`[data-k="${x}"][data-n="${n}"]`);
+        // ราคา / PO: ลบจนว่าง = กลับไปใช้ค่าอัตโนมัติ
+        if (k === 'up' || k === 'po') { const m = k === 'up' ? 'mu' : 'mp', au = k === 'up' ? rate('price', r.pid) : tripPo() ? '' : rate('po', r.pid); r[m] = str(t.value) !== '' && (k === 'up' ? Number(t.value) !== Number(au) || au === '' : str(t.value) !== au); t.classList.toggle('chg', r[m]); }
+        if (k === 'pid') { r.mu = false; r.mp = false; auto(r); const a = note(r), s = root.querySelector(`[data-nm="${n}"]`); s.textContent = a[1]; s.className = a[0]; ['up', 'po'].forEach((x) => { const i = g(x); i.value = r[x]; i.classList.remove('chg'); }); if (n === S.f.rows.length - 1 && prodOf(r.pid)) { S.f.rows.push(blank()); dirty(); draw(); return; } }
+        if (dirty()) { draw(); return; } const a = r2(Number(r.q) * Number(r.up)) || 0; root.querySelector(`[data-am="${n}"]`).textContent = a ? mny(a) : ''; root.querySelector('#nf-sum').innerHTML = sumHtml();
+    });
+    root.addEventListener('focusout', (e) => { const t = e.target, k = t.dataset && t.dataset.k, r = k && S.f.rows[+t.dataset.n]; if (r && k === 'pid') { const p = prodOf(r.pid); if (p && r.pid !== str(p.id)) { r.pid = str(p.id); t.value = r.pid; } } else if (r && (k === 'up' || k === 'po') && !str(t.value) && !S.busy) { auto(r); t.value = r[k]; root.querySelector('#nf-sum').innerHTML = sumHtml(); } });
+    // วางหลายแถวจาก Excel: พาร์ท · จำนวน · PO · ราคา
+    root.addEventListener('paste', (e) => {
+        const t = e.target; if (!t.dataset || t.dataset.k !== 'pid') return; const s = (e.clipboardData || window.clipboardData).getData('text') || ''; if (!/[\t\n]/.test(s.trim())) return; e.preventDefault();
+        const cP = perm('canEditInvoicePO'), cU = perm('canEditInvoicePrice'), at = +t.dataset.n, R = s.split(/\r?\n/).filter((x) => x.trim()).slice(0, 200).map((ln) => { const c = ln.split('\t').map((x) => x.trim()), r = blank(); r.pid = c[0] || ''; r.q = (c[1] || '').replace(/,/g, ''); auto(r); if (cP && c[2] && c[2] !== r.po) { r.po = c[2]; r.mp = true; } const u = (c[3] || '').replace(/,/g, ''); if (cU && u && Number(u) !== Number(r.up || 0)) { r.up = u; r.mu = true; } return r; }).filter((r, i) => !(i === 0 && !prodOf(r.pid) && !(Number(r.q) > 0)));
+        S.f.rows.splice(at, S.f.rows.slice(at).every((r) => !str(r.pid) && !str(r.q)) ? S.f.rows.length : 1, ...R, blank()); dirty(); draw(); const b = R.filter((r) => !prodOf(r.pid)).length; toast(L(`วาง ${R.length} แถว`, `Pasted ${R.length} row(s)`) + (b ? L(` · ไม่พบพาร์ท ${b} แถว`, ` · ${b} unknown part(s)`) : ''), b > 0);
+    });
+    root.addEventListener('keydown', (e) => { const d = e.target.dataset || {}; if (e.key !== 'Enter' || !d.k) return; e.preventDefault(); const n = +d.n; if (d.k === 'pid') { const x = document.getElementById('nf-q-' + n); if (x) x.focus(); } else { if (n === S.f.rows.length - 1) { S.f.rows.push(blank()); draw(); } const x = document.getElementById('nf-pid-' + (n + 1)); if (x) x.focus(); } });
+
+    const label = () => { const l = nav.querySelector('.icon-nav-label'), s = L('ออกอินวอย', 'Invoices'); if (l && l.textContent !== s) l.textContent = s; };
+    document.addEventListener('shown.bs.tab', (e) => { if (e.target === nav) { draw(); if (Date.now() - S.at > 60000 && !S.busy && !S.pv) load(); } });
+    let lg = isEn(); new MutationObserver(() => { if (isEn() === lg) return; lg = isEn(); label(); draw(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    setInterval(() => {
+        const u = me(), n = u ? str(u.username) : ''; if (n !== S.user) { Object.assign(S, { user: n, tab: 'issue', inv: [], prof: [], rates: [], at: 0, err: '', pv: null, pvErr: '', pvBusy: false, busy: false, q: '', reqKey: '', f: newF() }); S.n++; root.innerHTML = ''; draw(); }
+        const ok = can(u); if (nav.style.display !== (ok ? '' : 'none')) nav.style.display = ok ? '' : 'none'; label(); if (ok && active() && !S.at && !S.loading && !S.err) load();
+    }, 3000);
+    window.Invoice = { state: S, can: () => can(me()), load: load, page: data, print: printAll, pull: pull };
+})();
+// ===== จบ INVOICE =====
 (function () {
     if (window.__dpBcol) return; window.__dpBcol = true;
     const s = document.createElement('style'); s.id = 'dpB-col-css';
@@ -57545,6 +58132,41 @@ body.lgm2-pop #lgret-ov>div{border-radius:26px!important;overflow:hidden;box-sha
             rel: ['q', 'plan-release', 'stock']
         });
 
+    ch('invoice', 'plan', 'bi-receipt', '🧾', 'o a', 4, [`ออกอินวอย`, `Invoices`],
+        [`**สร้างอินวอยก่อน แล้วแผนจัดส่งมาดึงไปใช้** ระบบใส่ราคาและ PO ให้ แยกใบตาม PO รันเลข และพิมพ์ลงฟอร์มสำเร็จรูป`, `**Create the invoice first; the delivery plan then pulls it in.** The system fills in prices and POs, splits by PO, numbers them and prints on the form paper.`],
+        {
+            need: [`ออกอินวอย`, `Issue invoices`], menu: [`เมนู › ออกอินวอย`, `Menu › Invoices`],
+            steps: [
+                [`กรอกรายการ`, `Enter the items`, `ที่แท็บ **สร้างอินวอย** เลือกลูกค้า / ที่อยู่ เช่น FSIS 1 ใส่วันที่ แล้วใส่พาร์ทและจำนวน หรือวางหลายแถวจาก Excel ในช่องพาร์ท (พาร์ท · จำนวน · PO · ราคา) ถ้ามีหลาย PO ระบบแยกเป็นหลายใบให้`, `On **Create** choose the customer / address, e.g. FSIS 1, and the date, then enter parts and quantities, or paste several Excel rows into a part box (part, quantity, PO, price). Several POs become several invoices.`, null, null],
+                [`เติมที่ขาด`, `Fill what is missing`, `ราคาและ PO มาจากหน้า ราคาและ PO อัตโนมัติ ถ้าไม่มีหรือต้องแก้ตาม PO ลูกค้า คนที่มีสิทธิ์พิมพ์ทับในช่องได้เลย (ช่องเป็นสีส้ม) มีผลเฉพาะใบนี้ ลบจนว่างจะกลับไปใช้ค่าอัตโนมัติ`, `Prices and POs come from the Prices and POs page. If one is missing or the customer PO differs, a permitted user types over it (the box turns orange). It applies to this invoice only; clear the box to go back to automatic.`, null, null],
+                [`ออกและพิมพ์`, `Issue and print`, `กด **ตรวจใบและเลขที่** ดูยอดแล้วกด **ออกอินวอย** จากนั้นพิมพ์ลงฟอร์ม เลือกกระดาษ Letter ขนาด 100% ระยะขอบ ไม่มี ถ้าเหลื่อมให้ปรับ ชดเชยขวา / ลง ในหน้าดูใบ`, `Press **Check invoices and numbers**, review the totals, press **Issue**, then print on the form: Letter, 100%, no margins. If it is off, adjust the shift values in the invoice view.`, null, [`y`, `กด ยกเลิกใบ ต้องใส่เหตุผล ถ้ายังอยู่ในเดือนเดียวกัน เลขที่ยกเลิกจะถูกนำไปใช้กับใบถัดไป ให้เก็บกระดาษใบเดิมคืนมาก่อน`, `Voiding needs a reason. Within the same month the voided number is used for the next invoice, so collect the old paper copy first.`]],
+                [`แผนจัดส่งดึงจากอินวอย`, `The delivery plan pulls invoices`, `ในหน้า แผนการจัดส่ง กด **ดึงจากอินวอย** ติ๊กอินวอยที่ไปรถรอบเดียวกัน ใส่วันที่และเวลา ระบบใส่พาร์ท จำนวน และเลขอินวอยลงแผนให้ ใบที่อยู่ในแผนแล้วจะไม่ขึ้นให้เลือกซ้ำ`, `On Delivery Plan press **Pull from invoices**, tick the invoices on the same trip and set the date and time. Parts, quantities and invoice numbers go into the plan. Invoices already planned are not listed again.`, null, [`g`, `ยกเลิกรายการในแผนแล้ว อินวอยใบนั้นจะกลับมาให้ดึงใหม่ได้`, `If the plan rows are cancelled, that invoice can be pulled again.`]],
+                [`แก้ใบที่ออกแล้ว`, `Edit an issued invoice`, `กด **แก้ไข** แล้วให้ผู้มีสิทธิ์ ปลดล็อกแก้อินวอย ใส่ชื่อผู้ใช้และรหัสของตัวเอง จากนั้นแก้พาร์ท จำนวน ราคา PO หรือเพิ่มพาร์ทได้ ใส่เหตุผลแล้วบันทึก เลขเดิมไม่เปลี่ยน ของก่อนแก้เก็บไว้ในชีต InvoiceRevisions`, `Press **Edit** and have an authorised person enter their own username and password. Then change parts, quantities, prices or the PO, or add parts, enter a reason and save. The number stays; the earlier version is kept in InvoiceRevisions.`, null, [`y`, `ถ้ารถยังไม่ออก แผนจัดส่งเปลี่ยนตามให้ ถ้ารถออกแล้วหรือแบ่งรอบไว้ ต้องแก้แผนหรือสต็อกเอง`, `If the truck has not left, the delivery plan follows. If it has left or the trip was split, correct the plan or stock yourself.`]],
+                [`ลูกค้าที่มีหลายที่อยู่`, `Customers with several addresses`, `ชื่อเรียกคือชื่อขึ้นต้นตามด้วยเลขที่อยู่ เช่น **FSIS 1** **FSIS 2** เลือกได้ที่ช่อง **เลือกที่อยู่** บนใบ เลขอินวอยนับต่อกันทุกที่อยู่ ข้อมูลทั้งหมดอยู่ในชีต **ฐานข้อมูลลูกค้า** แก้ในชีตแล้วกดโหลดใหม่ หรือคนที่มีสิทธิ์ จัดการข้อมูลลูกค้า แก้ที่แท็บ ข้อมูลลูกค้า`, `Each address is the prefix plus a number, e.g. **FSIS 1** and **FSIS 2**. Choose it in **Address** on the invoice. Numbers run on across addresses. Everything is kept in the Google Sheet **ฐานข้อมูลลูกค้า**; edit it there and press Reload, or a user with the Manage invoice customers permission edits it on the Customers tab.`, null, null],
+                [`โหมดทดลองและเลขจริง`, `Trial and live`, `ทุกลูกค้าเริ่มที่โหมดทดลอง เลขขึ้นต้น T- และพิมพ์คำว่า TEST คนที่มีสิทธิ์ เปิดใช้เลขจริง เปลี่ยนได้ทีละลูกค้าที่แท็บ ข้อมูลลูกค้า`, `Every customer starts in trial mode (T- numbers, TEST printed). A user with the Switch to live permission changes each one on the Customers tab.`, null, [`y`, `ก่อนเปิดเลขจริง ต้องเลิกออกใบของลูกค้านั้นจาก Excel ไม่อย่างนั้นเลขจะซ้ำ`, `Stop issuing that customer from Excel before going live, or numbers will clash.`]]
+            ],
+            faq: [
+                [`เลขอินวอยนับอย่างไร`, `How are numbers made?`, `ชื่อขึ้นต้นลูกค้า + ปี ค.ศ. 2 หลัก + เดือน + ลำดับ 3 หลัก เช่น IE2612001 ยึดตามวันที่ในอินวอย ขึ้นเดือนใหม่เริ่ม 001 และต่อจากเลขที่มีอยู่ในแผนจัดส่ง`, `Customer prefix + 2-digit year + month + 3-digit sequence, e.g. IE2612001, by invoice date. It restarts at 001 each month and continues from numbers already in the delivery plan.`],
+                [`ดูอินวอยแยกตามลูกค้าได้ที่ไหน`, `Where is the list per customer?`, `ใน Google Sheet มีชีตแยกตามชื่อขึ้นต้น เช่น INV_HANON INV_FER ระบบเขียนให้เอง วางคอลัมน์เหมือนชีต List ใน Excel ช่องที่ว่าง เช่น Remark DO ERP กรอกมือได้ ระบบไม่ลบ แต่แก้ราคาหรือจำนวนในชีตนี้ไม่มีผลกับใบ`, `Google Sheets has one sheet per prefix, e.g. INV_HANON, laid out like the List sheet in Excel. Blank columns such as Remark or DO ERP can be filled by hand and are kept, but changing prices or quantities there does not change the invoice.`]
+            ],
+            rel: ['price-po', 'plan-add']
+        });
+    ch('price-po', 'plan', 'bi-file-earmark-text', '📄', 'o a', 3, [`ราคาและ PO`, `Prices and POs`],
+        [`กำหนดว่า **ราคานี้ PO นี้ ใช้ตั้งแต่วันที่เท่าไหร่ ถึงวันที่เท่าไหร่** ใส่ล่วงหน้าได้ และระบบเตือนก่อนหมด 7 วัน`, `Set **which dates each price and PO is valid for**. Enter them in advance; the system warns 7 days before they end.`],
+        {
+            need: [`จัดการราคาและ PO`, `Manage prices and POs`], menu: [`เมนู › ราคาและ PO`, `Menu › Prices and POs`],
+            steps: [
+                [`เลือกลูกค้า`, `Choose the customer`, `เลือกลูกค้า แล้วเลือก **ราคา** หรือ **PO** แต่ละแถวคือพาร์ท แถบสีคือช่วงวันที่: ฟ้า ใช้อยู่ · เขียว รอเริ่ม · เหลือง ใกล้หมด · เทา หมดแล้ว`, `Pick the customer, then **Price** or **PO**. Each row is a part and each bar a date range: blue in use, green upcoming, yellow ending soon, grey ended.`, null, null],
+                [`เพิ่มทีละหลายพาร์ท`, `Add several parts at once`, `กด **เพิ่มราคา** หรือ **เพิ่ม PO** ติ๊กพาร์ทที่ใช้ค่าเดียวกัน ใส่ค่าและช่วงวันที่ เว้นวันสิ้นสุดว่างได้ถ้ายังไม่รู้`, `Press **Add price** or **Add PO**, tick the parts that share the value, then enter the value and dates. Leave the end date blank if unknown.`, null, [`g`, `ถ้าช่วงใหม่ชนกับช่วงเดิม ระบบปิดช่วงเดิมเป็นวันก่อนหน้าให้ (ปิดตัวเลือกนี้ได้)`, `If the new range overlaps, the earlier one is ended the day before (you can switch this off).`]],
+                [`วางจาก Excel`, `Paste from Excel`, `กด **วางจาก Excel** เรียงคอลัมน์ พาร์ท · ราคาหรือ PO · เริ่ม · ถึง · ลูกค้า (ไม่ใส่ลูกค้าก็ได้) ระบบแยกให้ดูว่าแถวไหนผ่านหรือไม่ผ่าน แล้วบันทึกเฉพาะแถวที่ผ่าน`, `Press **Paste from Excel** with the columns part, price or PO, from, to, customer (optional). The system shows which rows are ready and saves only those.`, null, null],
+                [`แก้ไขหรือลบ`, `Edit or delete`, `กดที่แถบของช่วงนั้น ของเดิมไม่ถูกเขียนทับ ยังดูย้อนหลังได้ในชีต PricePO`, `Press the bar. The old entry is never overwritten and stays in the PricePO sheet.`, null, [`y`, `ลูกค้าที่ PO เปลี่ยนทุกใบ กด "ลูกค้านี้ PO เปลี่ยนทุกใบ" ที่แท็บ PO จะไม่ต้องตั้งช่วงวันที่`, `For customers with a new PO every invoice, press that button on the PO tab; no dates are needed.`]]
+            ],
+            faq: [
+                [`พาร์ทเดียวขายหลายลูกค้า คนละราคา ทำอย่างไร`, `One part, several customers, different prices?`, `กด เพิ่มราคา เลือกหรือพิมพ์ชื่อลูกค้า ติ๊ก แสดงพาร์ทของทุกลูกค้า แล้วเลือกพาร์ท ราคาและ PO ของแต่ละลูกค้าแยกกัน`, `Press Add price, choose or type the customer, tick Show parts of every customer and pick the part. Each customer keeps its own price and PO.`],
+                [`แก้ราคาตรงนี้แล้ว มูลค่าในแดชบอร์ดเปลี่ยนไหม`, `Does this change the dashboard values?`, `ยังไม่เปลี่ยน แดชบอร์ดใช้ราคาในหน้า จัดการสินค้า ตารางนี้ทำไว้สำหรับออกอินวอย`, `Not yet. The dashboard uses the price in Manage Products. This table is for invoicing.`]
+            ],
+            rel: ['products', 'plan-add']
+        });
     ch('forecast', 'plan', 'bi-graph-up', '📈', 'o a', 2, [`อัปโหลด Forecast`, `Upload forecast`],
         [`ใส่ **ยอดความต้องการล่วงหน้า** ระบบคำนวณว่าสต็อกแต่ละรายการพอใช้กี่วัน และขึ้นเตือนที่หน้าสต็อกคงเหลือ`, `Enter **advance demand**. The system works out how many days each item's stock will last and shows a warning on Stock Balance.`],
         {
@@ -57692,6 +58314,13 @@ body.lgm2-pop #lgret-ov>div{border-radius:26px!important;overflow:hidden;box-sha
                 [`อัปโหลด Forecast`, `Upload forecast`, `เมนู อัปโหลด Forecast`, `Upload Forecast menu`, 'forecast'],
                 [`ตรวจสอบ/ปลดล็อกล็อตค้าง (Q)`, `Review / release held lots (Q)`, `เมนู รายการรอตรวจสอบ (Q) พร้อมปุ่มปลดล็อกและแก้ยอดจริง`, `Pending Review (Q) menu with the release and fix-quantity buttons`, 'q'],
                 [`ดูรายการแจ้งปัญหาการใช้งาน`, `View problem reports`, `เมนู แชทกับผู้ใช้งาน สำหรับตอบผู้ใช้`, `Chat with users menu, for replying to users`, 'chat'],
+                [`ออกอินวอย`, `Issue invoices`, `เมนู ออกอินวอย`, `Invoices menu`, 'invoice'],
+                [`แก้ราคาในอินวอย`, `Change prices on invoices`, `ช่องราคาในหน้า ออกอินวอย`, `Price boxes on the Invoices page`, 'invoice'],
+                [`ใส่ / แก้ PO ในอินวอย`, `Enter / change POs on invoices`, `ช่อง PO ในหน้า ออกอินวอย`, `PO boxes on the Invoices page`, 'invoice'],
+                [`จัดการข้อมูลลูกค้า`, `Manage invoice customers`, `แท็บ ข้อมูลลูกค้า ในหน้า ออกอินวอย`, `Customers tab on the Invoices page`, 'invoice'],
+                [`เปิดใช้เลขจริง`, `Switch to live invoice numbers`, `ช่อง โหมดเลข ในแท็บ ข้อมูลลูกค้า`, `Number mode on the Customers tab`, 'invoice'],
+                [`ปลดล็อกแก้อินวอย`, `Unlock invoice editing`, `ใส่รหัสตอนกด แก้ไข ใบที่ออกแล้ว`, `Password when pressing Edit on an issued invoice`, 'invoice'],
+                [`จัดการราคาและ PO`, `Manage prices and POs`, `เมนู ราคาและ PO`, `Prices and POs menu`, 'price-po'],
                 [`แบ่งรอบจัดส่ง`, `Split delivery trips`, `ย้ายบางพาร์ทไปรอบใหม่ ในหน้า แผนการจัดส่ง (ไม่ต้องมีสิทธิ์จัดการแผน)`, `Move some parts to a new trip on Delivery Plan (plan management not required)`, 'plan-manage'],
                 [`อนุมัติรับเข้าส่วนที่ขาด`, `Approve missing-stock receipts`, `ยืนยันรับสินค้าที่ขาดเข้าสต็อกตอนปล่อยรถ ในหน้า แผนการจัดส่ง`, `Confirm receiving missing items into stock when releasing a truck`, 'plan-release'],
                 [`จัดการคำขอจองรถ`, `Manage vehicle requests`, `ปุ่มอนุมัติ / ปฏิเสธ / แก้ไขเวลา / ยกเลิก ในหน้า คำขอจองรถ`, `Approve / reject / edit time / cancel buttons in Vehicle requests`, 'vehicle-book'],
@@ -58818,6 +59447,41 @@ html.mnl-lock,html.mnl-lock body{overflow:visible!important;height:auto!importan
             rel: ['q', 'plan-release', 'stock']
         });
 
+    ch('invoice', 'plan', 'bi-receipt', '🧾', 'o a', 4, [`ออกอินวอย`, `Invoices`],
+        [`**สร้างอินวอยก่อน แล้วแผนจัดส่งมาดึงไปใช้** ระบบใส่ราคาและ PO ให้ แยกใบตาม PO รันเลข และพิมพ์ลงฟอร์มสำเร็จรูป`, `**Create the invoice first; the delivery plan then pulls it in.** The system fills in prices and POs, splits by PO, numbers them and prints on the form paper.`],
+        {
+            need: [`ออกอินวอย`, `Issue invoices`], menu: [`เมนู › ออกอินวอย`, `Menu › Invoices`],
+            steps: [
+                [`กรอกรายการ`, `Enter the items`, `ที่แท็บ **สร้างอินวอย** เลือกลูกค้า / ที่อยู่ เช่น FSIS 1 ใส่วันที่ แล้วใส่พาร์ทและจำนวน หรือวางหลายแถวจาก Excel ในช่องพาร์ท (พาร์ท · จำนวน · PO · ราคา) ถ้ามีหลาย PO ระบบแยกเป็นหลายใบให้`, `On **Create** choose the customer / address, e.g. FSIS 1, and the date, then enter parts and quantities, or paste several Excel rows into a part box (part, quantity, PO, price). Several POs become several invoices.`, null, null],
+                [`เติมที่ขาด`, `Fill what is missing`, `ราคาและ PO มาจากหน้า ราคาและ PO อัตโนมัติ ถ้าไม่มีหรือต้องแก้ตาม PO ลูกค้า คนที่มีสิทธิ์พิมพ์ทับในช่องได้เลย (ช่องเป็นสีส้ม) มีผลเฉพาะใบนี้ ลบจนว่างจะกลับไปใช้ค่าอัตโนมัติ`, `Prices and POs come from the Prices and POs page. If one is missing or the customer PO differs, a permitted user types over it (the box turns orange). It applies to this invoice only; clear the box to go back to automatic.`, null, null],
+                [`ออกและพิมพ์`, `Issue and print`, `กด **ตรวจใบและเลขที่** ดูยอดแล้วกด **ออกอินวอย** จากนั้นพิมพ์ลงฟอร์ม เลือกกระดาษ Letter ขนาด 100% ระยะขอบ ไม่มี ถ้าเหลื่อมให้ปรับ ชดเชยขวา / ลง ในหน้าดูใบ`, `Press **Check invoices and numbers**, review the totals, press **Issue**, then print on the form: Letter, 100%, no margins. If it is off, adjust the shift values in the invoice view.`, null, [`y`, `กด ยกเลิกใบ ต้องใส่เหตุผล ถ้ายังอยู่ในเดือนเดียวกัน เลขที่ยกเลิกจะถูกนำไปใช้กับใบถัดไป ให้เก็บกระดาษใบเดิมคืนมาก่อน`, `Voiding needs a reason. Within the same month the voided number is used for the next invoice, so collect the old paper copy first.`]],
+                [`แผนจัดส่งดึงจากอินวอย`, `The delivery plan pulls invoices`, `ในหน้า แผนการจัดส่ง กด **ดึงจากอินวอย** ติ๊กอินวอยที่ไปรถรอบเดียวกัน ใส่วันที่และเวลา ระบบใส่พาร์ท จำนวน และเลขอินวอยลงแผนให้ ใบที่อยู่ในแผนแล้วจะไม่ขึ้นให้เลือกซ้ำ`, `On Delivery Plan press **Pull from invoices**, tick the invoices on the same trip and set the date and time. Parts, quantities and invoice numbers go into the plan. Invoices already planned are not listed again.`, null, [`g`, `ยกเลิกรายการในแผนแล้ว อินวอยใบนั้นจะกลับมาให้ดึงใหม่ได้`, `If the plan rows are cancelled, that invoice can be pulled again.`]],
+                [`แก้ใบที่ออกแล้ว`, `Edit an issued invoice`, `กด **แก้ไข** แล้วให้ผู้มีสิทธิ์ ปลดล็อกแก้อินวอย ใส่ชื่อผู้ใช้และรหัสของตัวเอง จากนั้นแก้พาร์ท จำนวน ราคา PO หรือเพิ่มพาร์ทได้ ใส่เหตุผลแล้วบันทึก เลขเดิมไม่เปลี่ยน ของก่อนแก้เก็บไว้ในชีต InvoiceRevisions`, `Press **Edit** and have an authorised person enter their own username and password. Then change parts, quantities, prices or the PO, or add parts, enter a reason and save. The number stays; the earlier version is kept in InvoiceRevisions.`, null, [`y`, `ถ้ารถยังไม่ออก แผนจัดส่งเปลี่ยนตามให้ ถ้ารถออกแล้วหรือแบ่งรอบไว้ ต้องแก้แผนหรือสต็อกเอง`, `If the truck has not left, the delivery plan follows. If it has left or the trip was split, correct the plan or stock yourself.`]],
+                [`ลูกค้าที่มีหลายที่อยู่`, `Customers with several addresses`, `ชื่อเรียกคือชื่อขึ้นต้นตามด้วยเลขที่อยู่ เช่น **FSIS 1** **FSIS 2** เลือกได้ที่ช่อง **เลือกที่อยู่** บนใบ เลขอินวอยนับต่อกันทุกที่อยู่ ข้อมูลทั้งหมดอยู่ในชีต **ฐานข้อมูลลูกค้า** แก้ในชีตแล้วกดโหลดใหม่ หรือคนที่มีสิทธิ์ จัดการข้อมูลลูกค้า แก้ที่แท็บ ข้อมูลลูกค้า`, `Each address is the prefix plus a number, e.g. **FSIS 1** and **FSIS 2**. Choose it in **Address** on the invoice. Numbers run on across addresses. Everything is kept in the Google Sheet **ฐานข้อมูลลูกค้า**; edit it there and press Reload, or a user with the Manage invoice customers permission edits it on the Customers tab.`, null, null],
+                [`โหมดทดลองและเลขจริง`, `Trial and live`, `ทุกลูกค้าเริ่มที่โหมดทดลอง เลขขึ้นต้น T- และพิมพ์คำว่า TEST คนที่มีสิทธิ์ เปิดใช้เลขจริง เปลี่ยนได้ทีละลูกค้าที่แท็บ ข้อมูลลูกค้า`, `Every customer starts in trial mode (T- numbers, TEST printed). A user with the Switch to live permission changes each one on the Customers tab.`, null, [`y`, `ก่อนเปิดเลขจริง ต้องเลิกออกใบของลูกค้านั้นจาก Excel ไม่อย่างนั้นเลขจะซ้ำ`, `Stop issuing that customer from Excel before going live, or numbers will clash.`]]
+            ],
+            faq: [
+                [`เลขอินวอยนับอย่างไร`, `How are numbers made?`, `ชื่อขึ้นต้นลูกค้า + ปี ค.ศ. 2 หลัก + เดือน + ลำดับ 3 หลัก เช่น IE2612001 ยึดตามวันที่ในอินวอย ขึ้นเดือนใหม่เริ่ม 001 และต่อจากเลขที่มีอยู่ในแผนจัดส่ง`, `Customer prefix + 2-digit year + month + 3-digit sequence, e.g. IE2612001, by invoice date. It restarts at 001 each month and continues from numbers already in the delivery plan.`],
+                [`ดูอินวอยแยกตามลูกค้าได้ที่ไหน`, `Where is the list per customer?`, `ใน Google Sheet มีชีตแยกตามชื่อขึ้นต้น เช่น INV_HANON INV_FER ระบบเขียนให้เอง วางคอลัมน์เหมือนชีต List ใน Excel ช่องที่ว่าง เช่น Remark DO ERP กรอกมือได้ ระบบไม่ลบ แต่แก้ราคาหรือจำนวนในชีตนี้ไม่มีผลกับใบ`, `Google Sheets has one sheet per prefix, e.g. INV_HANON, laid out like the List sheet in Excel. Blank columns such as Remark or DO ERP can be filled by hand and are kept, but changing prices or quantities there does not change the invoice.`]
+            ],
+            rel: ['price-po', 'plan-add']
+        });
+    ch('price-po', 'plan', 'bi-file-earmark-text', '📄', 'o a', 3, [`ราคาและ PO`, `Prices and POs`],
+        [`กำหนดว่า **ราคานี้ PO นี้ ใช้ตั้งแต่วันที่เท่าไหร่ ถึงวันที่เท่าไหร่** ใส่ล่วงหน้าได้ และระบบเตือนก่อนหมด 7 วัน`, `Set **which dates each price and PO is valid for**. Enter them in advance; the system warns 7 days before they end.`],
+        {
+            need: [`จัดการราคาและ PO`, `Manage prices and POs`], menu: [`เมนู › ราคาและ PO`, `Menu › Prices and POs`],
+            steps: [
+                [`เลือกลูกค้า`, `Choose the customer`, `เลือกลูกค้า แล้วเลือก **ราคา** หรือ **PO** แต่ละแถวคือพาร์ท แถบสีคือช่วงวันที่: ฟ้า ใช้อยู่ · เขียว รอเริ่ม · เหลือง ใกล้หมด · เทา หมดแล้ว`, `Pick the customer, then **Price** or **PO**. Each row is a part and each bar a date range: blue in use, green upcoming, yellow ending soon, grey ended.`, null, null],
+                [`เพิ่มทีละหลายพาร์ท`, `Add several parts at once`, `กด **เพิ่มราคา** หรือ **เพิ่ม PO** ติ๊กพาร์ทที่ใช้ค่าเดียวกัน ใส่ค่าและช่วงวันที่ เว้นวันสิ้นสุดว่างได้ถ้ายังไม่รู้`, `Press **Add price** or **Add PO**, tick the parts that share the value, then enter the value and dates. Leave the end date blank if unknown.`, null, [`g`, `ถ้าช่วงใหม่ชนกับช่วงเดิม ระบบปิดช่วงเดิมเป็นวันก่อนหน้าให้ (ปิดตัวเลือกนี้ได้)`, `If the new range overlaps, the earlier one is ended the day before (you can switch this off).`]],
+                [`วางจาก Excel`, `Paste from Excel`, `กด **วางจาก Excel** เรียงคอลัมน์ พาร์ท · ราคาหรือ PO · เริ่ม · ถึง · ลูกค้า (ไม่ใส่ลูกค้าก็ได้) ระบบแยกให้ดูว่าแถวไหนผ่านหรือไม่ผ่าน แล้วบันทึกเฉพาะแถวที่ผ่าน`, `Press **Paste from Excel** with the columns part, price or PO, from, to, customer (optional). The system shows which rows are ready and saves only those.`, null, null],
+                [`แก้ไขหรือลบ`, `Edit or delete`, `กดที่แถบของช่วงนั้น ของเดิมไม่ถูกเขียนทับ ยังดูย้อนหลังได้ในชีต PricePO`, `Press the bar. The old entry is never overwritten and stays in the PricePO sheet.`, null, [`y`, `ลูกค้าที่ PO เปลี่ยนทุกใบ กด "ลูกค้านี้ PO เปลี่ยนทุกใบ" ที่แท็บ PO จะไม่ต้องตั้งช่วงวันที่`, `For customers with a new PO every invoice, press that button on the PO tab; no dates are needed.`]]
+            ],
+            faq: [
+                [`พาร์ทเดียวขายหลายลูกค้า คนละราคา ทำอย่างไร`, `One part, several customers, different prices?`, `กด เพิ่มราคา เลือกหรือพิมพ์ชื่อลูกค้า ติ๊ก แสดงพาร์ทของทุกลูกค้า แล้วเลือกพาร์ท ราคาและ PO ของแต่ละลูกค้าแยกกัน`, `Press Add price, choose or type the customer, tick Show parts of every customer and pick the part. Each customer keeps its own price and PO.`],
+                [`แก้ราคาตรงนี้แล้ว มูลค่าในแดชบอร์ดเปลี่ยนไหม`, `Does this change the dashboard values?`, `ยังไม่เปลี่ยน แดชบอร์ดใช้ราคาในหน้า จัดการสินค้า ตารางนี้ทำไว้สำหรับออกอินวอย`, `Not yet. The dashboard uses the price in Manage Products. This table is for invoicing.`]
+            ],
+            rel: ['products', 'plan-add']
+        });
     ch('forecast', 'plan', 'bi-graph-up', '📈', 'o a', 2, [`อัปโหลด Forecast`, `Upload forecast`],
         [`ใส่ **ยอดความต้องการล่วงหน้า** ระบบคำนวณว่าสต็อกแต่ละรายการพอใช้กี่วัน และขึ้นเตือนที่หน้าสต็อกคงเหลือ`, `Enter **advance demand**. The system works out how many days each item's stock will last and shows a warning on Stock Balance.`],
         {
@@ -58965,6 +59629,13 @@ html.mnl-lock,html.mnl-lock body{overflow:visible!important;height:auto!importan
                 [`อัปโหลด Forecast`, `Upload forecast`, `เมนู อัปโหลด Forecast`, `Upload Forecast menu`, 'forecast'],
                 [`ตรวจสอบ/ปลดล็อกล็อตค้าง (Q)`, `Review / release held lots (Q)`, `เมนู รายการรอตรวจสอบ (Q) พร้อมปุ่มปลดล็อกและแก้ยอดจริง`, `Pending Review (Q) menu with the release and fix-quantity buttons`, 'q'],
                 [`ดูรายการแจ้งปัญหาการใช้งาน`, `View problem reports`, `เมนู แชทกับผู้ใช้งาน สำหรับตอบผู้ใช้`, `Chat with users menu, for replying to users`, 'chat'],
+                [`ออกอินวอย`, `Issue invoices`, `เมนู ออกอินวอย`, `Invoices menu`, 'invoice'],
+                [`แก้ราคาในอินวอย`, `Change prices on invoices`, `ช่องราคาในหน้า ออกอินวอย`, `Price boxes on the Invoices page`, 'invoice'],
+                [`ใส่ / แก้ PO ในอินวอย`, `Enter / change POs on invoices`, `ช่อง PO ในหน้า ออกอินวอย`, `PO boxes on the Invoices page`, 'invoice'],
+                [`จัดการข้อมูลลูกค้า`, `Manage invoice customers`, `แท็บ ข้อมูลลูกค้า ในหน้า ออกอินวอย`, `Customers tab on the Invoices page`, 'invoice'],
+                [`เปิดใช้เลขจริง`, `Switch to live invoice numbers`, `ช่อง โหมดเลข ในแท็บ ข้อมูลลูกค้า`, `Number mode on the Customers tab`, 'invoice'],
+                [`ปลดล็อกแก้อินวอย`, `Unlock invoice editing`, `ใส่รหัสตอนกด แก้ไข ใบที่ออกแล้ว`, `Password when pressing Edit on an issued invoice`, 'invoice'],
+                [`จัดการราคาและ PO`, `Manage prices and POs`, `เมนู ราคาและ PO`, `Prices and POs menu`, 'price-po'],
                 [`แบ่งรอบจัดส่ง`, `Split delivery trips`, `ย้ายบางพาร์ทไปรอบใหม่ ในหน้า แผนการจัดส่ง (ไม่ต้องมีสิทธิ์จัดการแผน)`, `Move some parts to a new trip on Delivery Plan (plan management not required)`, 'plan-manage'],
                 [`อนุมัติรับเข้าส่วนที่ขาด`, `Approve missing-stock receipts`, `ยืนยันรับสินค้าที่ขาดเข้าสต็อกตอนปล่อยรถ ในหน้า แผนการจัดส่ง`, `Confirm receiving missing items into stock when releasing a truck`, 'plan-release'],
                 [`จัดการคำขอจองรถ`, `Manage vehicle requests`, `ปุ่มอนุมัติ / ปฏิเสธ / แก้ไขเวลา / ยกเลิก ในหน้า คำขอจองรถ`, `Approve / reject / edit time / cancel buttons in Vehicle requests`, 'vehicle-book'],
@@ -61297,6 +61968,8 @@ window.pkFilter = window.pkFilter || 'all';
     LABEL.canLogLineStop = 'บันทึกจอดไลน์';   // LINESTOP-PERM
     LABEL.canApproveShortRecv = 'อนุมัติรับเข้าส่วนที่ขาด';   // SHORT-RECV
     LABEL.canSplitDelivery = 'แบ่งรอบจัดส่ง';   // SPLIT-TRIP
+    LABEL.canManagePricePO = 'จัดการราคาและ PO';   // PRICE-PO
+    LABEL.canIssueInvoice = 'ออกอินวอย'; LABEL.canEditInvoicePrice = 'แก้ราคาในอินวอย'; LABEL.canEditInvoicePO = 'ใส่ / แก้ PO ในอินวอย'; LABEL.canUnlockInvoice = 'ปลดล็อกแก้อินวอย'; LABEL.canManageInvoiceCust = 'จัดการข้อมูลลูกค้า'; LABEL.canSetInvoiceLive = 'เปิดใช้เลขจริง';   // INVOICE
     const BASE_KEYS = ['canImport', 'canExport', 'canViewHistory', 'canCountStock', 'canManageProducts', 'canManageUsers', 'canManageAnnouncements', 'canManageDeliveryPlan', 'canConvertPart', 'canManageRack', 'canForecast', 'canManageLotHold', 'canManageSupport', 'canCheckLGTags'];
     let dlg = null, busy = false;
  
