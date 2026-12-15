@@ -54426,7 +54426,9 @@ ${fifo}</div>`;
         return { errors: errors, closes: closes };
     }
 
-    const take = (res) => { if (!res || !Array.isArray(res.rows)) throw new Error(L('คำตอบจากระบบไม่ครบ กรุณาลองใหม่', 'Incomplete reply, please try again')); S.rows = res.rows; S.modes = res.modes || {}; S.at = Date.now(); S.err = ''; reIdx(); badge(); };
+    const take = (res) => { if (!res || !Array.isArray(res.rows)) throw new Error(L('คำตอบจากระบบไม่ครบ กรุณาลองใหม่', 'Incomplete reply, please try again')); S.rows = res.rows; S.modes = res.modes || {}; S.at = Date.now(); S.err = ''; reIdx(); badge();
+        if (Array.isArray(res.products) && res.products.length && typeof db !== 'undefined' && db && Array.isArray(db.products)) res.products.forEach((u) => { const p = db.products.find((x) => str(x.id) === str(u.id)); if (p) p.unitPrice = u.unitPrice; });   // PRICE-SYNC: ราคาในหน้าจัดการสินค้าเปลี่ยนตาม
+    };
     async function load() {
         const u = me(); if (!can(u) || S.loading) return; const who = str(u.username);
         S.loading = true; draw();
@@ -54513,7 +54515,7 @@ ${shown.map((p) => `<div class="tr"><div class="pt"><b>${esc(p.id)}</b><small ti
             preConfirm: async () => { if (busy) return false; const b = o.body(); if (typeof b === 'string') { Swal.showValidationMessage(esc(b)); return false; } lock(true); try { const r = await o.send(b); if (r.errors && r.errors.length) { lock(false); Swal.showValidationMessage(esc(L('มีช่วงวันที่ชนกัน ยังไม่บันทึก ', 'Dates overlap, nothing saved. ') + clash(r.errors[0], b.rows[r.errors[0].i]))); return false; } return { n: b.rows.length, r: r, b: b }; } catch (e) { lock(false); Swal.showValidationMessage(esc(errT(e))); return false; } }
         });
     }
-    const doneT = (x) => { draw(); if (x && x.isConfirmed && x.value) toast(L(`บันทึกแล้ว ${x.value.n} รายการ`, `Saved ${x.value.n} item(s)`) + (x.value.r.closed ? L(` ปิดช่วงเดิม ${x.value.r.closed} รายการ`, `, closed ${x.value.r.closed} earlier period(s)`) : '')); };
+    const doneT = (x) => { draw(); if (x && x.isConfirmed && x.value) toast(L(`บันทึกแล้ว ${x.value.n} รายการ`, `Saved ${x.value.n} item(s)`) + (x.value.r.closed ? L(` ปิดช่วงเดิม ${x.value.r.closed} รายการ`, `, closed ${x.value.r.closed} earlier period(s)`) : '') + (x.value.r.products && x.value.r.products.length ? L(` · อัปเดตราคาในจัดการสินค้า ${x.value.r.products.length} พาร์ท`, ` · updated ${x.value.r.products.length} product price(s)`) : '')); };
 
     function openAdd(pre, start) {
         const k = S.kind, ALL = prods().sort((a, b) => str(a.id).localeCompare(str(b.id))), sel = new Set(pre || []), send = sender(); let p;
