@@ -48303,6 +48303,37 @@ ${R}.cd .b.ic,${R}.cd .b.g,${R}.cd .b.x{background:#f1edff!important;box-shadow:
             });
         } catch (e) { console.warn('DASH-3D-DP2: เชื่อม html2canvas ไม่ได้', e); }
     })();
+    // IMG-THINBAR: ตัวสร้างภาพล้ม (createPattern ... width or height of 0) เมื่อมีกล่องสีไล่เฉดที่กว้าง/สูงไม่ถึง 1 พิกเซล เช่น หลอด 1% → เอาสีไล่เฉดออกเฉพาะกล่องนั้นในสำเนาที่ใช้ถ่าย (สีพื้นยังอยู่)
+    (function () {
+        function sweep(root) {
+            if (!root || !root.querySelectorAll) return;
+            const win = (root.ownerDocument || document).defaultView || window;
+            [root].concat(Array.prototype.slice.call(root.querySelectorAll('*'))).forEach((el) => {
+                try {
+                    if (!el.style || win.getComputedStyle(el).backgroundImage.indexOf('gradient') < 0) return;
+                    const b = el.getBoundingClientRect(), cs = win.getComputedStyle(el), pw = (parseFloat(cs.borderLeftWidth) || 0) + (parseFloat(cs.borderRightWidth) || 0), ph = (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
+                    if (b.width - pw < 1.01 || b.height - ph < 1.01) el.style.setProperty('background-image', 'none', 'important');
+                } catch (e) { }
+            });
+        }
+        function withSweep(o) {
+            o = Object.assign({}, o || {}); const prev = o.onclone; if (prev && prev.__thin) return o;
+            o.onclone = function (doc, el) { let r; if (typeof prev === 'function') r = prev.apply(this, arguments); const go = () => { try { sweep(el || (doc && doc.body)); } catch (e) { } }; if (r && typeof r.then === 'function') return r.then(go); go(); return r; };
+            o.onclone.__thin = true; return o;
+        }
+        let real = window.html2canvas;
+        const wrap = function (el, o) { return real.call(this, el, withSweep(o)); };
+        try {
+            Object.defineProperty(window, 'html2canvas', { configurable: true, enumerable: true, get: function () { return typeof real === 'function' ? wrap : real; }, set: function (v) { real = v; } });
+        } catch (e) { console.warn('IMG-THINBAR', e); }
+        // PDF มีตัวสร้างภาพในตัว → ใส่ผ่านตัวเลือก html2canvas
+        function hookPdf() {
+            const H = window.html2pdf, W = H && H.Worker; if (!W || !W.prototype || typeof W.prototype.set !== 'function' || W.prototype.set.__thin) return !!(W && W.prototype);
+            const os = W.prototype.set, ns = function (opt) { if (opt && opt.html2canvas) opt = Object.assign({}, opt, { html2canvas: withSweep(opt.html2canvas) }); return os.call(this, opt); };
+            ns.__thin = true; W.prototype.set = ns; return true;
+        }
+        if (!hookPdf()) { let n = 0; const iv = setInterval(() => { if (hookPdf() || ++n > 60) clearInterval(iv); }, 1000); }
+    })();
  
     function defuseOld() {                                    // ถ้าเคยวางแพตช์ DASH-3D-DP รุ่นแรกไว้ → ปิดตัวเก่า ไม่ให้ซ้อนกัน
         try { localStorage.setItem('atech_dash3d_dp', 'n'); } catch (e) { }
@@ -49330,8 +49361,8 @@ ${R}.cd .b.ic,${R}.cd .b.g,${R}.cd .b.x{background:#f1edff!important;box-shadow:
         + G + '.lgn-truck:hover{filter:brightness(1.06)}'
         + G + '.lgn-truck:focus-visible{outline:3px solid #fff;outline-offset:6px;border-radius:14px}'
         + G + '.lgn-truck svg{display:block;width:100%;height:auto}'
-        + G + '.lgn-w{transform-box:fill-box;transform-origin:center}'
-        + G + '.lgn-go .lgn-w{animation:lgnSpin .4s linear infinite}'
+        + G + '.lgn-w{position:absolute;top:69.6%;width:9.375%;aspect-ratio:1;pointer-events:none}'
+        + '#login-page.lgn.lgn-go .lgn-w{animation:lgnSpin .4s linear infinite}#login-page.lgn.lgn-go .lgn-stage{will-change:transform}#login-page.lgn.lgn-go .lgc-fac *{animation-play-state:paused!important}'
         + '@keyframes lgnSpin{to{transform:rotate(360deg)}}'
         + G + '.lgn-lb{position:absolute;left:6.25%;top:15%;width:56.25%;height:64%;color:#0f1b33;font-family:Prompt,Mitr,sans-serif;pointer-events:none;line-height:1}'
         + G + '.lgn-lb b{position:absolute;left:0;right:0;top:12%;text-align:center;font-weight:700;font-size:8.6cqw;white-space:nowrap}'
@@ -49352,7 +49383,7 @@ ${R}.cd .b.ic,${R}.cd .b.g,${R}.cd .b.x{background:#f1edff!important;box-shadow:
         + '<g class="lgn-sl" stroke="#ff8a98" stroke-width="5" stroke-linecap="round"><line x1="-4" y1="90" x2="26" y2="90"/><line x1="-22" y1="122" x2="22" y2="122"/><line x1="0" y1="154" x2="28" y2="154"/></g>'
         + '<rect x="40" y="40" width="360" height="150" rx="14" fill="#fff"/><rect x="40" y="136" width="360" height="22" fill="#c8102e"/><rect x="40" y="158" width="360" height="6" fill="#7f1426"/>'
         + '<path d="M410 78h110l54 52v60H410z" fill="#dc2626"/><path d="M430 92h84l38 38H430z" fill="#fecaca"/><rect x="40" y="184" width="534" height="14" rx="4" fill="#334155"/><rect x="560" y="150" width="20" height="14" rx="4" fill="#fbbf24"/>'
-        + [110, 200, 500].map(function (x) { return '<g class="lgn-w"><circle cx="' + x + '" cy="204" r="30" fill="#0b1220"/><circle cx="' + x + '" cy="204" r="14" fill="#cbd5e1"/><circle cx="' + x + '" cy="195" r="3.2" fill="#475569"/><circle cx="' + (x + 8) + '" cy="208" r="3.2" fill="#475569"/><circle cx="' + (x - 8) + '" cy="208" r="3.2" fill="#475569"/></g>'; }).join('')
+        + ''
         + '</svg>';
  
     let login = null, stage = null, st = 'idle', raf = 0, timers = [], anims = [], hidden = false;
@@ -49366,7 +49397,7 @@ ${R}.cd .b.ic,${R}.cd .b.g,${R}.cd .b.x{background:#f1edff!important;box-shadow:
         const host = login.querySelector('.atx-login'); if (!host) return false;
         if (!login.querySelector('.lgn-stage')) {
             host.insertAdjacentHTML('beforeend', '<div class="lgn-stage"><div class="lgn-hint"><i class="bi bi-hand-index-thumb"></i><span class="th">แตะที่รถเพื่อเข้าสู่ระบบ</span><span class="en">Tap the truck to sign in</span></div>'
-                + '<button type="button" class="lgn-truck" aria-label="เข้าสู่ระบบ / Sign in">' + TRUCK + '<span class="lgn-lb"><b class="th">เข้าสู่ระบบ</b><b class="en">SIGN IN</b><small>ATECH FG STOCK</small></span></button></div>');
+                + '<button type="button" class="lgn-truck" aria-label="เข้าสู่ระบบ / Sign in">' + TRUCK + [110, 200, 500].map(function (x) { return '<span class="lgn-w" style="left:' + ((x - 30) / 6.4).toFixed(3) + '%"><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="30" fill="#0b1220"/><circle cx="30" cy="30" r="14" fill="#cbd5e1"/><circle cx="30" cy="21" r="3.2" fill="#475569"/><circle cx="38" cy="34" r="3.2" fill="#475569"/><circle cx="22" cy="34" r="3.2" fill="#475569"/></svg></span>'; }).join('') + '<span class="lgn-lb"><b class="th">เข้าสู่ระบบ</b><b class="en">SIGN IN</b><small>ATECH FG STOCK</small></span></button></div>');
             login.querySelector('.lgn-truck').addEventListener('click', drive);
         }
         stage = login.querySelector('.lgn-stage');
@@ -49393,11 +49424,14 @@ ${R}.cd .b.ic,${R}.cd .b.g,${R}.cd .b.x{background:#f1edff!important;box-shadow:
         const sr = stage.getBoundingClientRect(), tw = sr.width, card = login.querySelector('.atx-card'), cr = card.getBoundingClientRect();
         const cx = cr.left + cr.width / 2, cy = cr.top + cr.height / 2, roadY = login.querySelector('.atx-c-road').getBoundingClientRect().top;
         const rear0 = sr.left + tw * 40 / 640, dropD = Math.max(120, cx + 20 - rear0), exitD = window.innerWidth - sr.left + 80;
-        const dropT = Math.min(1700, Math.max(800, dropD * 1.15)), exitT = 900, total = dropT + exitT, off = dropT / total;
-        A(stage, [{ transform: 'translateX(0)', offset: 0, easing: 'cubic-bezier(.3,0,.7,1)' }, { transform: 'translateX(' + dropD + 'px)', offset: off, easing: 'cubic-bezier(.5,0,.9,.5)' }, { transform: 'translateX(' + exitD + 'px)', offset: 1 }], { duration: total, fill: 'forwards' });
+        // LOGIN-SMOOTH: ออกตัวเร่งขึ้นแล้ววิ่งความเร็วคงที่ต่อเนื่องจนพ้นจอ (เดิมชะลอจนหยุดนิ่งตรงจุดปล่อยกล่องแล้วค่อยออกตัวใหม่ ดูเหมือนค้าง)
+        const total = Math.min(2300, Math.max(1500, exitD * 1.25)), ta = 450, V = exitD / (total - ta / 2), dA = V * ta / 2;   // ระยะช่วงเร่ง = V*ta/2 → ความเร็วต่อกันพอดี
+        const dropT = dropD > dA ? ta + (dropD - dA) / V : ta * Math.sqrt(dropD / dA);
+        A(stage, [{ transform: 'translateX(0)', offset: 0, easing: 'cubic-bezier(.3333,0,.6667,.3333)' }, { transform: 'translateX(' + dA + 'px)', offset: ta / total, easing: 'linear' }, { transform: 'translateX(' + exitD + 'px)', offset: 1 }], { duration: total, fill: 'forwards' });
         // ไฟฟังก์ชันสว่างตามที่รถวิ่งผ่าน
-        const chips = Array.prototype.slice.call(login.querySelectorAll('.atx-chip,.atx-wide')), front = tw * 0.9;
-        (function tick() { const x = stage.getBoundingClientRect().left + front; chips.forEach(function (c) { const b = c.getBoundingClientRect(); if (b.width && x >= b.left + b.width / 2) c.classList.add('lgn-lit'); }); if (st === 'drive') raf = requestAnimationFrame(tick); })();
+        const front = tw * 0.9;   // คำนวณครั้งเดียวตอนออกตัว ไม่วัดตำแหน่งซ้ำทุกเฟรม (เดิมบังคับจัดหน้าใหม่ทุกเฟรม ทั้งที่ชิปถูกซ่อนไปแล้ว)
+        login.querySelectorAll('.atx-chip,.atx-wide').forEach(function (c) { const b = c.getBoundingClientRect(); if (!b.width) return; const d = Math.max(0, b.left + b.width / 2 - sr.left - front); later(function () { c.classList.add('lgn-lit'); }, d > dA ? ta + (d - dA) / V : ta * Math.sqrt(d / dA)); });
+        
         // กล่องหล่นกลางทาง
         const cs = Math.round(Math.max(72, Math.min(92, tw * .2))), crX = cx, crTop = roadY - cs;
         const crate = document.createElement('div'); crate.className = 'lgn-crate'; crate.style.cssText = 'left:' + (crX - cs / 2) + 'px;top:' + crTop + 'px;width:' + cs + 'px;height:' + cs + 'px;opacity:0';
@@ -49461,9 +49495,10 @@ ${R}.cd .b.ic,${R}.cd .b.g,${R}.cd .b.x{background:#f1edff!important;box-shadow:
         + P + '.lgc-cl{position:absolute;height:26px;border-radius:26px;background:#fff;opacity:.92;animation:lgcCloud linear infinite}'
         + P + '.lgc-cl:before,' + P + '.lgc-cl:after{content:"";position:absolute;background:#fff;border-radius:50%}'
         + P + '.lgc-cl:before{width:44%;aspect-ratio:1;left:14%;bottom:30%}' + P + '.lgc-cl:after{width:30%;aspect-ratio:1;left:50%;bottom:38%}'
-        + '@keyframes lgcCloud{from{left:-170px}to{left:100%}}'
+        + '@keyframes lgcCloud{to{translate:calc(min(100vw - 600px,52vw) + 170px)}}'
         + P + '.lgc-fl{position:absolute;width:80px;height:36px;animation:lgcFly 24s linear infinite}'
-        + '@keyframes lgcFly{0%{left:-90px;transform:translateY(0)}50%{transform:translateY(-16px)}100%{left:100%;transform:translateY(0)}}'
+        + '@keyframes lgcFly{50%{translate:calc((min(100vw - 600px,52vw) + 90px)/2) -16px}100%{translate:calc(min(100vw - 600px,52vw) + 90px) 0}}'
+        + '@media (prefers-reduced-motion:no-preference){' + P + '.lgc-cl{left:-170px!important}' + P + '.lgc-fl{left:-90px!important}}'   // LOGIN-SMOOTH: เลื่อนด้วย translate แทน left
         + P + '.lgc-bd{position:absolute;width:22px;height:10px;transform-origin:50% 70%;animation:lgcFlap .45s ease-in-out infinite alternate}'
         + P + '.lgc-bd svg{display:block;width:100%;height:100%}'
         + '@keyframes lgcFlap{to{transform:scaleY(.3)}}'
@@ -49494,8 +49529,8 @@ ${R}.cd .b.ic,${R}.cd .b.g,${R}.cd .b.x{background:#f1edff!important;box-shadow:
         + '@keyframes lgcSmoke{0%{opacity:0;transform:translate(0,0) scale(.4)}12%{opacity:.75}100%{opacity:0;transform:translate(40px,-115px) scale(2.6)}}'
         // รถบรรทุกเล็กวิ่งเลนบนของถนน (ระยะไกล)
         + P + '.lgc-trk{position:absolute;bottom:96px;left:-70px;width:56px;height:24px;opacity:.75;animation:lgcDrive 16s linear infinite}'
-        + P + '.lgc-trk.r2{animation-delay:-8s;opacity:.55;transform:scale(.8)}'
-        + '@keyframes lgcDrive{from{left:-70px}to{left:calc(100% + 70px)}}'
+        + P + '.lgc-trk.r2{animation-delay:-8s;opacity:.55;scale:.8}'
+        + '@keyframes lgcDrive{to{translate:calc(100vw + 140px)}}'
         + '@media (prefers-reduced-motion:reduce){' + P + '.lgc *{animation:none!important}}';
     document.head.appendChild(css);
 
