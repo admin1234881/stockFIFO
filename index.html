@@ -23735,6 +23735,37 @@ window.renderLGMatchTable = function() {
         return short ? T('เกณฑ์ขั้นต่ำ ', 'Minimum ') + f1(m.minH) + T(' ชม.', ' h') + (ln ? ' · ' + T('ต่ำสุดไลน์ ', 'lowest line ') + a.line : '')
             : (ak === 'ok' ? '✔ ' + T('เกินเกณฑ์ ', 'above the ') : '⚠ ' + T('ต่ำกว่าเกณฑ์ ', 'below the ')) + f1(m.minH) + T(' ชม.', ' h minimum') + ln;
     }
+    // ASSY-TWO: ตัวเลขที่ 1 = ของที่ถึง LG แล้ว (สูตรและเงื่อนไขเดียวกับช่อง UPH ใน LG Delivery Status) · ตัวเลขที่ 2 = รวมของที่ประกอบแล้ว (simLine เดิม)
+    function atLg(line, d) {
+        var A = window.__lguApi, st = null; if (!A) return null;
+        try { st = A.lineState(line, d); } catch (e) { st = null; }
+        if (!st || !st.rows.length) return null;
+        var u = A.uhtOf(line), o = { line: line, h: 0, rem: st.rem, cls: 'ok', kind: 'h' };
+        if (st.complete) o.kind = 'done';
+        else if (A.fullSent(st)) o.kind = 'sent';
+        else if (!u) { o.kind = 'nouph'; o.cls = 'none'; }
+        else { o.h = (st.rem + st.extGap) / u; o.cls = (st.sent > 0 || st.hasProg) ? A.status(o.h) : 'none'; }
+        return o;
+    }
+    function atBig(o) { return !o ? '—' : o.kind === 'done' ? T('ผลิตครบ', 'All made') : o.kind === 'sent' ? T('ส่งครบ', 'All sent') : o.kind === 'nouph' ? '—' : f1(o.h) + T(' ชม.', ' h'); }
+    function atNote(m, o) {
+        if (!o) return m.hasApi ? T('ไม่มีแพลนของวันนี้', 'No plan for this day') : T('ยังไม่มีข้อมูล UPH', 'No UPH data');
+        var ln = m.sel.length > 1 ? T('ไลน์ ', 'line ') + o.line + ' · ' : '';
+        if (o.kind === 'done') return ln + T('LG ผลิตครบทุก WO', 'LG finished every WO');
+        if (o.kind === 'sent') return ln + T('ส่งครบแพลน 100%', 'plan 100% sent');
+        if (o.kind === 'nouph') return ln + T('ยังไม่ตั้ง UPH', 'UPH not set');
+        return (m.sel.length > 1 ? T('ต่ำสุด ', 'lowest ') : '') + ln + (o.cls === 'bad' || o.cls === 'warn' ? '⚠ ' + T('ต่ำกว่าขั้นต่ำ ', 'below min ') + f1(m.minH) + T(' ชม.', ' h') : T('ตรงกับช่อง UPH', 'same as the UPH box'));
+    }
+    function asNote(m, a) {
+        if (!m.showRisk) return T('ดูได้เฉพาะ "วันนี้" / "ทุกวัน"', 'Only for "today" / "all dates"');
+        if (!a) return m.hasApi ? T('ยังไม่ตั้ง UPH ของไลน์', 'No line UPH set') : T('ยังไม่มีข้อมูล UPH', 'No UPH data');
+        if (a.state === 'risk') return (m.sel.length > 1 ? T('ต่ำสุด ไลน์ ', 'lowest line ') + a.line + ' · ' : '') + T('ขาดที่ ', 'short at ') + a.seg.WO;
+        return aheadNote(m, a, 'ok', true);
+    }
+    // ประกอบ (ที่คีย์) ครอบคลุมน้อยกว่าของที่ถึง LG แล้ว = คีย์ไม่ครบ หรือมี WO กลางคิวที่ของไม่พอ
+    function odd(o, a) { return !!(o && o.kind === 'h' && a && (a.state === 'risk' || a.state === 'next' || a.state === 'end') && a.h + 0.05 < o.h); }
+    var ODD = function () { return T('Assy คีย์ไม่ครบ หรือมี WO ก่อนหน้าที่ของไม่พอ', 'Assy keyed too little, or an earlier WO is short'); };
+    var ACOL = { ok: '#16a34a', warn: '#d97706', bad: '#dc2626', none: '#64748b' };
     function level(seg) {
         var lack = Math.max(0, seg.ord - seg.asm);
         if (lack > 0) return seg.asm / (seg.ord || 1) < 0.5 ? 'bad' : 'warn';
@@ -23840,11 +23871,14 @@ window.renderLGMatchTable = function() {
         });
         // สต็อกล่วงหน้า: ต่อคิวข้ามวันเสมอ (ของที่ประกอบ/ส่งล่วงหน้าไว้ให้วันถัดไปก็นับ) — ไม่ผูกกับวันที่เลือก
         //   risk = ของขาดจริงในแพลนวันนี้ (เทียบเกณฑ์) | next = งานวันนี้ครบ แต่งานของวันถัดไปยังประกอบไม่พอ | end = ไม่ขาดเลย แพลนที่มีจบแล้ว
+        var byLine = {};
         live.forEach(function (s) {
             var a1 = null;
-            if (!s.segs.length || s.noProg) return;
+            if (s.noProg) { byLine[s.line] = { h: 0, line: s.line, state: 'wait' }; return; }
+            if (!s.segs.length) { byLine[s.line] = { h: 0, line: s.line, state: 'idle' }; return; }
             if (!s.short) a1 = { h: s.totalH, line: s.line, state: 'end' };
             else a1 = { h: s.short.atH, line: s.line, state: s.short.seg.date > td ? 'next' : 'risk', seg: s.short.seg };
+            byLine[s.line] = a1;
             var rk1 = (a1.state === 'risk' ? 0 : 1e6) + a1.h, rk0 = ahead ? (ahead.state === 'risk' ? 0 : 1e6) + ahead.h : 0;
             if (ahead === null || rk1 < rk0) ahead = a1;
         });
@@ -23852,6 +23886,8 @@ window.renderLGMatchTable = function() {
         items.sort(function (a, b) { return a.seg.startH - b.seg.startH; });
         // LG ตอนนี้เดินถึงล็อตไหน + ตารางรายการ WO ของวัน
         var lgD = day ? S.date : td, LC = {};
+        var at = {}, at1 = null, atRank = function (o) { return o.kind === 'h' ? (o.cls === 'none' ? 1e5 : 0) + o.h : o.kind === 'nouph' ? 2e5 : o.kind === 'sent' ? 3e5 : 4e5; };
+        sel.forEach(function (l) { var o = atLg(l, lgD); at[l] = o; if (o && (!at1 || atRank(o) < atRank(at1))) at1 = o; });   // การ์ดรวม = ไลน์ที่ของใกล้หมดที่สุด
         function lc(l, d) { var k = l + '|' + d; return LC[k] || (LC[k] = lotsOf(l, d, st, RV)); }
         var lgNow = A ? sel.map(function (l) { return lgNowOf(l, lgD, st, RV); }).filter(Boolean) : [];
         var sg = (day ? inSel.filter(function (g) { return g.date === S.date; }) : gs.filter(function (g) { return !(g.date < td && g.done); }));
@@ -23876,7 +23912,7 @@ window.renderLGMatchTable = function() {
         });
         parts.forEach(function (q) { q.short = Math.max(0, q.plan - q.asm); q.over = Math.max(0, q.asm - q.plan); q.pct = q.plan > 0 ? Math.min(100, Math.round(q.asm / q.plan * 100)) : 0; });
         parts.sort(function (a, b) { return (b.short > 0) - (a.short > 0) || b.short - a.short || (a.partNo < b.partNo ? -1 : 1); });
-        return { parts: parts, lines: lines, sel: sel, rows: rows, tp: tp, ta: ta, to: to, tr: tr, items: items, later: later, laterBad: laterBad, waitMore: waitMore, noUph: noUph, ahead: ahead, noProg: live.some(function (s) { return s.noProg; }), minH: A ? A.minH() : 2, st: A ? A.status : null, hasApi: !!A, day: day, showRisk: showRisk, dateCounts: dateCounts, lgNow: lgNow, lgDate: lgD, list: sg };
+        return { parts: parts, lines: lines, sel: sel, rows: rows, tp: tp, ta: ta, to: to, tr: tr, items: items, later: later, laterBad: laterBad, waitMore: waitMore, noUph: noUph, ahead: ahead, byLine: byLine, at: at, at1: at1, noProg: live.some(function (s) { return s.noProg; }), minH: A ? A.minH() : 2, st: A ? A.status : null, hasApi: !!A, day: day, showRisk: showRisk, dateCounts: dateCounts, lgNow: lgNow, lgDate: lgD, list: sg };
     }
  
     async function load() {
@@ -23918,7 +23954,7 @@ window.renderLGMatchTable = function() {
         var lgN = (d.lg || []).length, rowsN = Math.min((d.rows || []).length, d.maxRows || 22), more = (d.rows || []).length - rowsN;
         var RH = function (r) { return r && r.note ? 74 : 46; }, rowsH = 0; (d.rows || []).slice(0, rowsN).forEach(function (r) { rowsH += RH(r); });
         var pN = (d.parts || []).length, pMore = d.partsMore || 0, pH = pN ? 50 + pN * 58 + (pMore > 0 ? 34 : 0) : 0;
-        var H = (pN ? 40 + pH + 24 : 0) + 128 + 20 + 128 + 20 + (lgN ? 44 + lgN * 112 + 6 : 0) + 20 + 50 + rowsH + (more > 0 ? 34 : 0) + 20 + 44 + P;
+        var H = (pN ? 40 + pH + 24 : 0) + 128 + 20 + 128 + 20 + (lgN ? 44 + lgN * 136 + 6 : 0) + 20 + 50 + rowsH + (more > 0 ? 34 : 0) + 20 + 44 + P;
         cv.width = W * S; cv.height = H * S; x.scale(S, S);
         x.fillStyle = TH.bg; x.fillRect(0, 0, W, H);
         // ---- หัว ----
@@ -23933,11 +23969,18 @@ window.renderLGMatchTable = function() {
         txt(d.stampDate, W - P, 88, 16, 600, TH.hsub, 'right');
         y = 128 + 20;
         // ---- KPI ----
-        var kw = (W - 2 * P - 3 * 16) / 4;
+        var kw = 238, kw2 = W - 2 * P - 3 * 16 - 3 * kw;
         d.kpi.forEach(function (k, i) {
-            var kx = P + i * (kw + 16); card(kx, y, kw, 128, TH.card, 18);
+            var kx = P + i * (kw + 16); card(kx, y, k.two ? kw2 : kw, 128, TH.card, 18);
             x.save(); rr(kx, y, 7, 128, 3); x.clip(); x.fillStyle = k.col; x.fillRect(kx, y, 7, 128); x.restore();
             txt(k.label, kx + 24, y + 24, 15, 700, TH.mu, 'left', kw - 40);
+            if (k.two) {
+                k.two.forEach(function (q, qi) {
+                    var qw = (kw2 - 44) / 2, qx = kx + 24 + qi * (qw + 10); if (qi) { x.fillStyle = TH.line; x.fillRect(qx - 10, y + 44, 1.5, 70); }
+                    txt(q.big, qx, y + 58, 31, 800, q.col, 'left', qw - 8); txt(q.l, qx, y + 86, 14.5, 800, TH.tx, 'left', qw - 8); txt(q.n, qx, y + 108, 12, 600, TH.mu, 'left', qw - 8);
+                });
+                return;
+            }
             txt(k.big || (k.pct + '%'), kx + 24, y + 62, 40, 800, k.col);
             txt(k.sub, kx + kw - 20, y + 62, 15, 700, TH.mu, 'right');
             bar(kx + 24, y + 92, kw - 48, 10, k.pct, k.col);
@@ -23948,7 +23991,7 @@ window.renderLGMatchTable = function() {
         if (lgN) {
             txt('🏭 ' + d.lgTitle, P, y + 16, 21, 800, TH.tx); txt(d.lgNote || '', W - P, y + 16, 13.5, 600, TH.mu, 'right'); y += 44;
             d.lg.forEach(function (L) {
-                card(P, y, W - 2 * P, 100, TH.card, 18);
+                card(P, y, W - 2 * P, 124, TH.card, 18);
                 var st = L.state, col = st === 'run' ? C.blue : st === 'done' ? C.ok : st === 'wait' ? C.warn : C.gray;
                 rr(P + 16, y + 16, 74, 68, 16); x.fillStyle = col; x.fill();
                 txt(L.line, P + 53, y + 44, 26, 800, '#fff', 'center'); txt(L.badge, P + 53, y + 68, 11.5, 700, 'rgba(255,255,255,.9)', 'center');
@@ -23967,7 +24010,12 @@ window.renderLGMatchTable = function() {
                     cx += w + 8;
                     if (i < L.lots.length - 1 && !l.more) { }
                 });
-                y += 112;
+                if (L.two) {
+                    var hy = y + 104, hx = P + 108, put = function (s, w, c) { txt(s, hx, hy, 14.5, w, c); hx += tw(s, 14.5, w); };
+                    put(T('ถึง LG แล้ว ', 'At LG '), 600, TH.mu); put(L.two[0], 800, L.two[1]); hx += 26; put(T('รวมที่ประกอบแล้ว ', 'Incl. assembled '), 600, TH.mu); put(L.two[2], 800, '#3b82f6');
+                    if (L.two[3]) { hx += 26; put(L.two[3], 700, C.warn); }
+                }
+                y += 136;
             });
             y += 6;
         }
@@ -24036,7 +24084,7 @@ window.renderLGMatchTable = function() {
         var list = m.list, nDone = 0, nOut = 0, nRecv = 0, pShort = 0; m.parts.forEach(function (q) { pShort += q.short; });
         list.forEach(function (g) { if (g.full) nDone++; if (g.plan > 0 && g.out >= g.plan) nOut++; if (g.plan > 0 && g.recv >= g.plan) nRecv++; });
         var pA = m.tp > 0 ? Math.round(m.ta / m.tp * 100) : 0, pO = m.tp > 0 ? Math.round(m.to / m.tp * 100) : 0, pR = m.tp > 0 ? Math.round(m.tr / m.tp * 100) : 0;
-        var ak = aheadKey(m, m.ahead), akc = { ok: '#16a34a', warn: '#d97706', bad: '#e11d48', none: '#64748b' }[ak];
+        var AH2 = m.showRisk ? m.ahead : null, akc = { ok: '#16a34a', warn: '#d97706', bad: '#e11d48', none: '#64748b' }[m.at1 ? m.at1.cls : 'none'];
         var lines = m.sel.length === 1 ? T('ไลน์ ', 'Line ') + m.sel[0] : T('ทุกไลน์', 'All lines');
         var d = {
             title: T('สถานะ Assy × LG', 'Assy × LG status'),
@@ -24047,12 +24095,11 @@ window.renderLGMatchTable = function() {
                 { label: T('ประกอบแล้ว', 'Assembled'), pct: pA, sub: num(m.ta) + ' / ' + num(m.tp), col: '#16a34a', note: T(nDone + ' จาก ' + list.length + ' WO ประกอบครบ', nDone + ' of ' + list.length + ' WOs fully assembled') },
                 { label: T('ยิงแท็กออกแล้ว', 'Tags scanned out'), pct: pO, sub: num(m.to) + ' / ' + num(m.tp), col: '#2563eb', note: T(nOut + ' WO ยิงออกครบ', nOut + ' WO(s) fully scanned out') },
                 { label: T('LG รับแล้ว', 'Received by LG'), pct: pR, sub: num(m.tr) + ' / ' + num(m.tp), col: '#7c3aed', note: T(nRecv + ' WO LG รับครบ', nRecv + ' WO(s) fully received') },
-                m.showRisk && m.ahead ? { label: T('สต็อกล่วงหน้า (LG ใช้อีก)', 'Stock ahead (LG will use)'), big: aheadBig(m.ahead), pct: m.ahead.state === 'risk' ? Math.min(100, Math.round(m.ahead.h / ((m.minH || 2) * 2) * 100)) : (m.ahead.state === 'idle' || m.ahead.state === 'wait' ? 0 : 100), sub: '', col: akc, note: aheadNote(m, m.ahead, ak, true) }
-                    : { label: T('สต็อกล่วงหน้า (LG ใช้อีก)', 'Stock ahead (LG will use)'), big: '—', pct: 0, sub: '', col: '#64748b', note: T('ดูได้เฉพาะ "วันนี้" / "ทุกวัน"', 'Only for "today" / "all dates"') }
+                { label: T('LG มีของใช้ได้อีก', 'LG can keep running'), pct: 0, sub: '', col: akc, two: [{ big: atBig(m.at1), l: T('ของที่ถึง LG แล้ว', 'Already at LG'), n: atNote(m, m.at1), col: akc }, { big: AH2 ? aheadBig(AH2) : '—', l: T('รวมของที่ประกอบแล้ว', 'Incl. all assembled'), n: asNote(m, AH2), col: '#3b82f6' }] }
             ],
             lgTitle: T('LG ตอนนี้เดินถึงล็อตไหน', 'Where LG is now in the lots'),
             lgNote: m.lgDate === td ? T('อ้างอิงความคืบหน้าล่าสุดที่ LG อัปเดต', 'Based on the latest progress LG reported') : T('ดูความคืบหน้าสดได้เฉพาะวันนี้', 'Live progress is available for today only'),
-            lg: m.lgNow.map(function (X) { return { line: X.line, badge: lgBadge(X.state), state: X.state, head: lgHead(X), cur: X.state === 'run' ? { pct: X.pct } : null, lots: chipsOf(X, 7) }; }),
+            lg: m.lgNow.map(function (X) { return { line: X.line, badge: lgBadge(X.state), state: X.state, head: lgHead(X), cur: X.state === 'run' ? { pct: X.pct } : null, lots: chipsOf(X, 7), two: [atBig(m.at[X.line]), { ok: '#16a34a', warn: '#d97706', bad: '#e11d48', none: '#64748b' }[m.at[X.line] ? m.at[X.line].cls : 'none'], m.showRisk && m.byLine[X.line] ? aheadBig(m.byLine[X.line]) : '—', m.showRisk && odd(m.at[X.line], m.byLine[X.line]) ? '⚠ ' + ODD() : ''] }; }),
             tblTitle: T('รายการ WO (เรียงตามคิวที่ LG ผลิต)', 'WO list (in LG production order)'),
             cols: [T('WO · พาร์ท', 'WO · part'), T('ไลน์', 'Line'), T('แผน', 'Plan'), T('ประกอบ', 'Assembled'), T('ยิงออก', 'Scanned'), T('LG รับ', 'LG recv'), T('% ประกอบ', '% assembled'), T('คิว LG', 'LG queue')],
             rows: list.map(function (g) { return { wo: g.WO + (g.parr.length > 1 ? ' ⇄ ' + T('รันคู่', 'co-run') : ''), part: g.parr.map(function (p) { return p.partNo; }).join(' / ') + (m.day ? '' : ' · ' + dm(g.date)), line: g.line || '-', plan: num(g.plan), asm: num(g.asm), out: num(g.scanned), recv: num(g.recv), pct: g.pct, col: pcol(g), lg: g.lgs === 'run' ? 'run' : g.lgs === 'done' ? 'done' : 'next', lgT: lgText(g), cur: g.lgs === 'run', note: (function () { var n = window.__assyNote ? window.__assyNote.get(g.date, g.WO, g.line) : null; return n ? { t: n.note, by: n.by || '', at: String(n.at || '').slice(11, 16) } : null; })() }; }),
@@ -24107,8 +24154,8 @@ window.renderLGMatchTable = function() {
     function css() {
         if (document.getElementById('assys-css')) return;
         var s = document.createElement('style'); s.id = 'assys-css';
-        s.textContent = '#' + PANE + ' .sx-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap}#' + PANE + ' .sx-chip{border:1.5px solid #cbd5e1;border-radius:20px;padding:5px 16px;font-weight:800;font-size:14px;background:#fff;color:#334155;cursor:pointer;white-space:nowrap}#' + PANE + ' .sx-chip.on{background:#1d4ed8;border-color:#1d4ed8;color:#fff}'
-            + '#' + PANE + ' .sx-kp{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:12px}#' + PANE + ' .sx-k{border-radius:16px;color:#fff;padding:14px 18px}#' + PANE + ' .sx-k small{display:block;font-weight:700;opacity:.95}#' + PANE + ' .sx-k b{display:block;font-size:34px;line-height:1.15;font-weight:900}#' + PANE + ' .sx-k span{font-size:14px;font-weight:700}'
+        s.textContent = '#' + PANE + ' .sx-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap}#' + PANE + ' .sx-sel{display:flex;align-items:center;gap:8px;margin:0;font-weight:800;color:#475569}#' + PANE + ' .sx-sel select{min-width:150px;border:1.5px solid #cbd5e1;border-radius:12px;padding:7px 12px;font-weight:800;font-size:15px;background:#fff;color:#1d4ed8;cursor:pointer}#' + PANE + ' .sx-sel select:focus{outline:0;border-color:#1d4ed8;box-shadow:0 0 0 3px rgba(29,78,216,.18)}#' + PANE + ' .sx-chip{border:1.5px solid #cbd5e1;border-radius:20px;padding:5px 16px;font-weight:800;font-size:14px;background:#fff;color:#334155;cursor:pointer;white-space:nowrap}#' + PANE + ' .sx-chip.on{background:#1d4ed8;border-color:#1d4ed8;color:#fff}'
+            + '#' + PANE + ' .sx-kp{display:grid;grid-template-columns:repeat(3,1fr) 1.7fr;gap:12px;margin-top:12px}#' + PANE + ' .sx-k{border-radius:16px;color:#fff;padding:14px 18px}#' + PANE + ' .sx-k small{display:block;font-weight:700;opacity:.95}#' + PANE + ' .sx-k b{display:block;font-size:34px;line-height:1.15;font-weight:900}#' + PANE + ' .sx-k span{font-size:14px;font-weight:700}#' + PANE + ' .sx-two .tw{display:grid;grid-template-columns:1fr 1fr;gap:14px}#' + PANE + ' .sx-two .tw>div+div{border-left:1.5px solid rgba(255,255,255,.35);padding-left:14px}#' + PANE + ' .sx-two b{font-size:28px;white-space:nowrap}#' + PANE + ' .sx-two em{display:block;font-style:normal;font-weight:800;font-size:14px}#' + PANE + ' .sx-two span{font-size:12px;opacity:.95;overflow-wrap:anywhere}#' + PANE + ' .sx-hv{display:flex;gap:6px 16px;flex-wrap:wrap;margin-top:7px;font-size:13.5px;font-weight:700;color:#475569}#' + PANE + ' .sx-hv b{font-weight:900;font-size:15px}#' + PANE + ' .sx-hv i{font-style:normal;color:#b45309}'
             + '#' + PANE + ' .sx-card{background:#fff;border-radius:16px;box-shadow:0 2px 10px #0f172a14;padding:14px 18px;margin-top:12px}#' + PANE + ' .sx-card h6{font-weight:900;color:#475569;margin:0 0 10px}'
             + '#' + PANE + ' .sx-it{display:flex;gap:12px;align-items:center;flex-wrap:wrap;border-radius:12px;padding:10px 16px;margin-top:8px}#' + PANE + ' .sx-it.bad{background:#fee2e2}#' + PANE + ' .sx-it.warn{background:#fef3c7}#' + PANE + ' .sx-it.ok{background:#dcfce7}'
             + '#' + PANE + ' .sx-wo{font-weight:900;font-size:17px}#' + PANE + ' .sx-r{margin-left:auto;font-weight:900}#' + PANE + ' .sx-it.bad .sx-b{color:#b91c1c}#' + PANE + ' .sx-it.warn .sx-b{color:#b45309}#' + PANE + ' .sx-it.ok .sx-b{color:#15803d}#' + PANE + ' .sx-b{font-weight:900}'
@@ -24123,7 +24170,7 @@ window.renderLGMatchTable = function() {
             + '#' + PANE + ' .sx-ln .m{flex:1;min-width:0}#' + PANE + ' .sx-ln .hh{font-weight:900;font-size:16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}#' + PANE + ' .sx-ln .pc{margin-left:auto;display:flex;align-items:center;gap:8px;font-weight:900;color:#2563eb;font-size:18px}#' + PANE + ' .sx-tr{width:180px;height:10px;border-radius:9px;background:#e2e8f0;overflow:hidden}#' + PANE + ' .sx-tr i{display:block;height:100%;background:#2563eb;border-radius:9px}'
             + '#' + PANE + ' .sx-chs{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}#' + PANE + ' .sx-c{padding:4px 12px;border-radius:16px;font-weight:700;font-size:13px;background:#f1f5f9;border:1px solid #e2e8f0}#' + PANE + ' .sx-c.dn{background:#dcfce7;color:#166534;border-color:#dcfce7}#' + PANE + ' .sx-c.cu{background:#2563eb;color:#fff;border-color:#2563eb;font-weight:900}'
             + '#' + PANE + ' .sx-pill{display:inline-block;border-radius:14px;padding:2px 12px;font-size:13px;font-weight:800;background:#e2e8f0;color:#475569}#' + PANE + ' .sx-pill.run{background:#2563eb;color:#fff}#' + PANE + ' .sx-pill.done{background:#dcfce7;color:#166534}#' + PANE + ' tr.sx-cur td{background:#dbeafe}'
-            + '@media(max-width:900px){#' + PANE + ' .sx-kp{grid-template-columns:repeat(2,1fr)}#' + PANE + ' .sx-tr{width:110px}}';
+            + '@media(max-width:900px){#' + PANE + ' .sx-kp{grid-template-columns:repeat(2,1fr)}#' + PANE + ' .sx-two{grid-column:1/-1}#' + PANE + ' .sx-tr{width:110px}}';
         document.head.appendChild(s);
     }
     function build() {
@@ -24155,12 +24202,17 @@ window.renderLGMatchTable = function() {
         if (d === addDays(td, 1)) return dm(d) + ' (' + T('พรุ่งนี้', 'tomorrow') + ')';
         return dm(d) + ' (' + (d > td ? T('ล่วงหน้า', 'ahead') : dow(d)) + ')';
     }
+    function lineTwo(m, l) {
+        var o = m.at[l], a = m.showRisk ? m.byLine[l] : null;
+        return '<div class="sx-hv" data-two="' + esc(l) + '"><span>📍 ' + T('ถึง LG แล้ว ', 'At LG ') + '<b style="color:' + ACOL[o ? o.cls : 'none'] + '">' + atBig(o) + '</b>' + (o && o.kind === 'h' ? ' <small>(' + num(Math.round(o.rem)) + T(' ชิ้น', ' pcs') + ')</small>' : '') + '</span><span>🔧 ' + T('รวมที่ประกอบแล้ว ', 'Incl. assembled ') + '<b style="color:#1d4ed8">' + (a ? aheadBig(a) : '—') + '</b></span>' + (a && a.state === 'wait' ? '<i>' + T('รอ LG อัปเดตว่าเริ่มผลิต', 'waiting for LG progress') + '</i>' : '') + (odd(o, a) ? '<i>⚠ ' + ODD() + '</i>' : '') + '</div>';
+    }
     function render(force) {
         var root = document.getElementById('assys-root'); if (!root) return;
         if (!canView()) { root.innerHTML = '<div class="alert alert-warning">' + T('ไม่มีสิทธิ์ดูหน้านี้', 'No permission to view this page') + '</div>'; return; }
+        if (S.dd && Date.now() - S.dd < 12000 && document.activeElement && document.activeElement.id === 'assys-line') return;   // กำลังเปิดเลือกไลน์อยู่ อย่าเพิ่งวาดใหม่ (รายการจะปิดเอง)
         var m = model(), td = today();
         if (window.__assyNote) window.__assyNote.ensure(m.list.map(function (g) { return g.date; }).concat([S.date]));
-        var sig = JSON.stringify([window.__assyNote ? window.__assyNote.ver() : 0, S.line, S.hz, S.err, S.mode, S.date, en(), m.rows, m.waitMore, m.items.map(function (x) { return [x.wait, x.seg.WO, x.seg.partNo, x.seg.asm, x.seg.sent, Math.round(x.seg.startH * 10), x.lv]; }), m.ahead && [Math.round(m.ahead.h * 10), m.ahead.state, m.ahead.seg && m.ahead.seg.WO], m.noUph, m.later, m.dateCounts, m.lgNow.map(function (X) { return [X.line, X.state, X.pct, X.lots.map(function (L) { return L.WO + L.s + L.made; })]; }), m.list.map(function (g) { return [g.WO, g.date, g.asm, g.scanned, g.recv, g.lgs]; })]);
+        var sig = JSON.stringify([window.__assyNote ? window.__assyNote.ver() : 0, S.line, S.hz, S.err, S.mode, S.date, en(), m.rows, m.waitMore, m.items.map(function (x) { return [x.wait, x.seg.WO, x.seg.partNo, x.seg.asm, x.seg.sent, Math.round(x.seg.startH * 10), x.lv]; }), m.ahead && [Math.round(m.ahead.h * 10), m.ahead.state, m.ahead.seg && m.ahead.seg.WO], m.noUph, m.sel.map(function (l) { var o = m.at[l], a = m.byLine[l]; return [o && [o.kind, o.cls, Math.round(o.h * 10), o.rem], a && [a.state, Math.round(a.h * 10)]]; }), m.later, m.dateCounts, m.lgNow.map(function (X) { return [X.line, X.state, X.pct, X.lots.map(function (L) { return L.WO + L.s + L.made; })]; }), m.list.map(function (g) { return [g.WO, g.date, g.asm, g.scanned, g.recv, g.lgs]; })]);
         if (!force && sig === S.sig) return;
         S.sig = sig;
         var pA = m.tp > 0 ? Math.round(m.ta / m.tp * 100) : 0, pO = m.tp > 0 ? Math.round(m.to / m.tp * 100) : 0, pR = m.tp > 0 ? Math.round(m.tr / m.tp * 100) : 0;
@@ -24173,23 +24225,22 @@ window.renderLGMatchTable = function() {
         }
         dy += '<div class="sx-day" style="min-width:150px;cursor:default"><small>' + T('เลือกวันอื่น', 'Other date') + '</small><input type="date" id="assys-date" class="form-control form-control-sm fw-bold mt-1" value="' + esc(m.day ? S.date : '') + '"></div></div>';
         h += '<div class="card border-0 shadow-sm" style="border-radius:16px"><div class="card-body"><div>' + dy + '</div><div class="sx-top" style="margin-top:6px">';
-        m.lines.forEach(function (l) { h += '<span class="sx-chip ' + (S.line === l ? 'on' : '') + '" data-l="' + esc(l) + '">' + T('ไลน์ ', 'Line ') + esc(l) + '</span>'; });
-        if (m.lines.length > 1) h += '<span class="sx-chip ' + (S.line === '*' || S.line === '' ? 'on' : '') + '" data-l="*">' + T('ทุกไลน์', 'All lines') + '</span>';
-        if (m.showRisk) { h += '<span class="ms-2 text-muted small">' + T('ดูล่วงหน้า', 'Look ahead') + '</span>'; [3, 4, 6].forEach(function (z) { h += '<span class="sx-chip ' + (S.hz === z ? 'on' : '') + '" data-z="' + z + '">' + z + T(' ชม.', ' h') + '</span>'; }); }
+        h += '<label class="sx-sel"><span>' + T('ไลน์', 'Line') + '</span><select id="assys-line">' + (m.lines.length !== 1 ? '<option value="*">' + T('ทุกไลน์', 'All lines') + '</option>' : '') + m.lines.concat(S.line && S.line !== '*' && m.lines.indexOf(S.line) < 0 ? [S.line] : []).map(function (l) { return '<option value="' + esc(l) + '"' + (S.line === l ? ' selected' : '') + '>' + T('ไลน์ ', 'Line ') + esc(l) + '</option>'; }).join('') + '</select></label>';   // เลือกไลน์แบบดรอปดาวน์
+if (m.showRisk) { h += '<span class="ms-2 text-muted small">' + T('ดูล่วงหน้า', 'Look ahead') + '</span>'; [3, 4, 6].forEach(function (z) { h += '<span class="sx-chip ' + (S.hz === z ? 'on' : '') + '" data-z="' + z + '">' + z + T(' ชม.', ' h') + '</span>'; }); }
         h += '<button type="button" class="btn btn-sm btn-outline-secondary" id="assys-ref"><i class="bi bi-arrow-clockwise"></i> ' + T('รีเฟรช', 'Refresh') + '</button><button type="button" class="sx-cam" id="assys-cam">📷 ' + T('บันทึกรูป', 'Save picture') + '</button></div></div></div>';
         if (S.err) h += '<div class="alert alert-danger mt-2 mb-0 py-2">' + T('ดึงยอดประกอบไม่สำเร็จ: ', 'Could not load assembly data: ') + esc(S.err) + '</div>';
         // การ์ดตัวเลขรวม
-        var AH = m.showRisk ? m.ahead : null, ak = aheadKey(m, AH), akc = { ok: '#16a34a', warn: '#d97706', bad: '#dc2626', none: '#64748b' }[ak];
+        var AH = m.showRisk ? m.ahead : null, akc = ACOL[m.at1 ? m.at1.cls : 'none'];
         h += '<div class="sx-kp"><div class="sx-k" style="background:#16a34a"><small>' + (m.day ? T('ประกอบแล้ว (' + dm(S.date) + ')', 'Assembled (' + dm(S.date) + ')') : T('ประกอบแล้ว (ทุกวัน)', 'Assembled (all dates)')) + '</small><b>' + pA + '%</b><span>' + num(m.ta) + ' / ' + num(m.tp) + '</span></div>'
             + '<div class="sx-k" style="background:#2563eb"><small>' + T('ยิงแท็กออกแล้ว', 'Tags scanned out') + '</small><b>' + pO + '%</b><span>' + num(m.to) + ' / ' + num(m.tp) + '</span></div>'
             + '<div class="sx-k" style="background:#7c3aed"><small>' + T('LG รับแล้ว', 'Received by LG') + '</small><b>' + pR + '%</b><span>' + num(m.tr) + ' / ' + num(m.tp) + '</span></div>'
-            + '<div class="sx-k" style="background:' + akc + '"><small>' + T('สต็อกล่วงหน้า (LG ใช้อีก)', 'Stock ahead (LG will use)') + '</small><b>' + (AH ? aheadBig(AH) : '—') + '</b><span>' + (AH ? aheadNote(m, AH, ak, false) : (!m.showRisk ? T('ดูได้เฉพาะ "วันนี้" / "ทุกวัน"', 'Only for "today" / "all dates"') : m.hasApi ? T('ยังไม่ตั้ง UPH ของไลน์', 'No line UPH set') : T('ยังไม่มีข้อมูล UPH', 'No UPH data'))) + '</span></div></div>';
+            + '<div class="sx-k sx-two" style="background:' + akc + '"><small>' + T('LG มีของใช้ได้อีก', 'LG can keep running') + (m.day && S.date !== td ? ' (' + dm(S.date) + ')' : '') + '</small><div class="tw"><div><b>' + atBig(m.at1) + '</b><em>📍 ' + T('ของที่ถึง LG แล้ว', 'Already at LG') + '</em><span>' + esc(atNote(m, m.at1)) + '</span></div><div><b>' + (AH ? aheadBig(AH) : '—') + '</b><em>🔧 ' + T('รวมของที่ประกอบแล้ว', 'Incl. all assembled') + '</em><span>' + esc(asNote(m, AH)) + '</span></div></div></div></div>';
         if (m.lgNow.length) {
             h += '<div class="sx-lgh">🏭 ' + T('LG ตอนนี้เดินถึงล็อตไหน', 'Where LG is now in the lots') + '<small>' + (m.lgDate === td ? T('อ้างอิงความคืบหน้าล่าสุดที่ LG อัปเดต', 'Based on the latest progress LG reported') : T('ดูความคืบหน้าสดได้เฉพาะวันนี้', 'Live progress is available for today only')) + (m.day ? '' : ' · ' + T('ของวันนี้', 'for today')) + '</small></div>';
             m.lgNow.forEach(function (X) {
                 var col = X.state === 'run' ? '#2563eb' : X.state === 'done' ? '#16a34a' : X.state === 'wait' ? '#d97706' : '#64748b';
                 h += '<div class="sx-ln"><div class="sx-bd" style="background:' + col + '">' + esc(X.line) + '<small>' + esc(lgBadge(X.state)) + '</small></div><div class="m"><div class="hh">' + esc(lgHead(X)) + (X.cur && X.cur.parts.length > 1 ? ' <span class="sx-pill">⇄ ' + T('รันคู่', 'co-run') + '</span>' : '') + (X.state === 'run' ? '<div class="pc"><div class="sx-tr"><i style="width:' + X.pct + '%"></i></div>' + X.pct + '%</div>' : '') + '</div><div class="sx-chs">'
-                    + chipsOf(X, 7).map(function (c) { return '<span class="sx-c ' + (c.s === 'done' ? 'dn' : c.s === 'cur' ? 'cu' : '') + '">' + (c.s === 'done' ? '✓ ' : c.s === 'cur' ? '▶ ' : '') + esc(c.t) + '</span>'; }).join('') + '</div></div></div>';
+                    + chipsOf(X, 7).map(function (c) { return '<span class="sx-c ' + (c.s === 'done' ? 'dn' : c.s === 'cur' ? 'cu' : '') + '">' + (c.s === 'done' ? '✓ ' : c.s === 'cur' ? '▶ ' : '') + esc(c.t) + '</span>'; }).join('') + '</div>' + lineTwo(m, X.line) + '</div></div>';
             });
         }
         // ยอดรวมตามพาร์ท
@@ -24224,7 +24275,7 @@ window.renderLGMatchTable = function() {
         if (m.waitMore) h += '<div class="sx-note">' + T('อีก ' + m.waitMore + ' รายการรอคิวอยู่ — ยังไม่นับเวลาจนกว่า LG จะอัปเดต', m.waitMore + ' more item(s) are queued — no timing until LG reports progress') + '</div>';
         if (m.later) h += '<div class="sx-note">' + T('งานถัดไปที่ LG จะเริ่มหลังจาก ' + S.hz + ' ชม.: ' + m.later + ' งาน' + (m.laterBad ? ' (มีของไม่พอ ' + m.laterBad + ' งาน — ขยายช่วง "ดูล่วงหน้า" เพื่อดู)' : ''), m.later + ' more job(s) start after ' + S.hz + ' h' + (m.laterBad ? ' (' + m.laterBad + ' with a shortage — widen "Look ahead" to see them)' : '')) + '</div>';
         h += '</div>';
-        } else h += '<div class="sx-note" style="margin-top:10px">' + T('"ความเสี่ยงที่ LG จะเจอ" และ "สต็อกล่วงหน้า" เป็นการคาดการณ์จากเวลาตอนนี้ จึงแสดงเฉพาะเมื่อดู "วันนี้" หรือ "ทุกวัน"', '"Risks LG may face" and "Stock ahead" are forecasts from the current time, so they only show for "today" or "all dates"') + '</div>';
+        } else h += '<div class="sx-note" style="margin-top:10px">' + T('"ความเสี่ยงที่ LG จะเจอ" และ "รวมของที่ประกอบแล้ว" เป็นการคาดการณ์จากเวลาตอนนี้ จึงแสดงเฉพาะเมื่อดู "วันนี้" หรือ "ทุกวัน"', '"Risks LG may face" and "Incl. all assembled" are forecasts from the current time, so they only show for "today" or "all dates"') + '</div>';
         if (m.day) {
             h += '<div class="sx-card"><h6>' + T('รายการ WO ของแพลนวันที่ ', 'WO list of plan date ') + esc(dayLabel(S.date)) + '</h6><div class="sx-scroll" style="max-height:400px;overflow-x:auto"><table class="sx"><thead><tr><th>#</th><th class="l">' + T('WO · พาร์ท', 'WO · part') + '</th><th class="l">' + T('ไลน์', 'Line') + '</th><th>' + T('แผน', 'Plan') + '</th><th>' + T('ประกอบ', 'Assembled') + '</th><th>' + T('ยิงออก', 'Scanned') + '</th><th>' + T('LG รับ', 'LG recv') + '</th><th class="l">' + T('% ประกอบ', '% assembled') + '</th><th class="l">' + T('คิว LG', 'LG queue') + '</th></tr></thead><tbody>';
             if (!m.list.length) h += '<tr><td colspan="9" class="text-center text-muted">' + T('ไม่มีแพลน LG ของวันนี้ในไลน์ที่เลือก', 'No LG plan for this day on the selected line') + '</td></tr>';
@@ -24244,10 +24295,13 @@ window.renderLGMatchTable = function() {
             else stt = r.asm > 0 ? '<span style="color:#1d4ed8">' + T('ประกอบล่วงหน้า', 'Assembled ahead') + '</span>' : '<span class="text-muted">' + T('ยังไม่เริ่ม', 'Not started') + '</span>';
             h += '<tr><td>' + esc(dayLabel(r.date)) + '</td><td>' + num(r.plan) + '</td><td>' + num(r.asm) + '</td><td>' + num(r.out) + '</td><td>' + num(r.recv) + '</td><td class="l">' + pctBar(r.pct, col) + '</td><td class="l">' + stt + '</td></tr>';
         });
-        h += '</tbody></table></div><div class="sx-note">' + T('เกณฑ์สต็อกล่วงหน้า = ค่า "ขั้นต่ำ" ที่ตั้งไว้ในหน้า LG Delivery Status (ตอนนี้ ' + f1(m.minH) + ' ชม.) • เวลาที่ LG จะเริ่ม คิดจาก UPH ของไลน์ และความคืบหน้าล่าสุดที่ LG อัปเดต • ขาด = แผน − ยอดที่ Assy คีย์ • สต็อกล่วงหน้า = LG ผลิตต่อเนื่องได้อีกกี่ชั่วโมงด้วยของที่ประกอบแล้ว (นับต่อข้ามวัน รวมของที่ประกอบไว้ล่วงหน้า)', 'Stock-ahead threshold = the "minimum" set in LG Delivery Status (now ' + f1(m.minH) + ' h) • LG start time is based on the line UPH and the latest progress LG reported • Short = plan − quantity keyed by Assy • Stock ahead = hours LG can keep running on what is already assembled (counted across days, including goods assembled in advance)') + '</div></div>';
+        h += '</tbody></table></div><div class="sx-note">' + T('เกณฑ์ขั้นต่ำ = ค่า "ขั้นต่ำ" ที่ตั้งไว้ในหน้า LG Delivery Status (ตอนนี้ ' + f1(m.minH) + ' ชม.) • เวลาที่ LG จะเริ่ม คิดจาก UPH ของไลน์ และความคืบหน้าล่าสุดที่ LG อัปเดต • ขาด = แผน − ยอดที่ Assy คีย์ • ถึง LG แล้ว = สูตรเดียวกับช่อง UPH (LG รับแล้ว − ผลิตแล้ว) ของแพลนวันนี้ • รวมของที่ประกอบแล้ว = LG ผลิตต่อเนื่องได้อีกกี่ชั่วโมงด้วยของที่ประกอบแล้ว (นับต่อข้ามวัน รวมของที่ประกอบไว้ล่วงหน้า)', 'Minimum = the "minimum" set in LG Delivery Status (now ' + f1(m.minH) + ' h) • LG start time is based on the line UPH and the latest progress LG reported • Short = plan − quantity keyed by Assy • Already at LG = same formula as the UPH box (received − made) for today\'s plan • Incl. all assembled = hours LG can keep running on what is already assembled (counted across days, including goods assembled in advance)') + '</div></div>';
         }
         root.innerHTML = h;
-        Array.prototype.forEach.call(root.querySelectorAll('.sx-chip[data-l]'), function (c) { c.addEventListener('click', function () { S.line = c.getAttribute('data-l'); try { localStorage.setItem('assy_line_' + uname(), S.line); } catch (e) { } render(true); }); });
+        var ls = document.getElementById('assys-line'); if (ls) {
+            ls.addEventListener('mousedown', function () { S.dd = Date.now(); }); ls.addEventListener('keydown', function () { S.dd = Date.now(); }); ls.addEventListener('blur', function () { S.dd = 0; });
+            ls.addEventListener('change', function () { S.dd = 0; S.line = ls.value; try { localStorage.setItem('assy_line_' + uname(), S.line); } catch (e) { } render(true); });
+        }
         Array.prototype.forEach.call(root.querySelectorAll('.sx-chip[data-z]'), function (c) { c.addEventListener('click', function () { S.hz = +c.getAttribute('data-z'); saveHz(); render(true); }); });
         Array.prototype.forEach.call(root.querySelectorAll('.sx-day[data-d]'), function (c) { c.addEventListener('click', function () { S.mode = 'day'; S.date = c.getAttribute('data-d'); S.auto = S.date === today(); render(true); }); });
         var al = root.querySelector('.sx-day[data-all]'); if (al) al.addEventListener('click', function () { S.mode = 'all'; render(true); });
@@ -59203,7 +59257,7 @@ html.mnl-lock,html.mnl-lock body{overflow:visible!important;height:auto!importan
             flow: [[`เลือกวัน / ไลน์`, `Pick day / line`, '#64748b'], [`ดูการ์ดสรุป`, `Read the cards`, '#2563eb'], [`ดูความเสี่ยง 3-6 ชม.`, `Check the 3-6 h risk`, '#f59e0b'], [`บันทึกรูป`, `Save image`, '#10b981']],
             steps: [
                 [`เลือกวันและไลน์`, `Pick the day and line`, `แถบวันที่ด้านบนเหมือนหน้า Assy: เลือก **วันใดวันหนึ่ง** ระบบนับ **เฉพาะ WO ของวันนั้น** หรือเลือก **ทุกวัน** ที่รวมทุกวันต่อเนื่องกัน (คิวของ LG ต่อข้ามวันได้) แล้วเลือกไลน์ได้ ตัวเลขทุกการ์ดเปลี่ยนตามที่เลือก`, `The date bar works like on the Assy page: pick **one day** to count **only that day's WOs**, or **All days** to run them together (LG's queue continues across days). Then pick a line. Every card follows your choice.`, null, null],
-                [`การ์ดตัวเลข 4 ใบ`, `The 4 number cards`, `**% ประกอบแล้ว · % ยิงแท็กออก · % LG รับแล้ว · สต็อกล่วงหน้า** (LG ใช้ของที่มีอยู่ได้อีกกี่ชั่วโมง) เกณฑ์ "สต็อกล่วงหน้าขั้นต่ำ" ใช้ค่าเดียวกับหน้า LG Delivery Status ไม่ต้องตั้งใหม่ ไลน์ที่ยังไม่ได้ตั้ง UPH จะมีข้อความบอกว่าคำนวณเวลาไม่ได้`, `**% assembled · % scanned out · % received by LG · stock ahead** (how many hours LG can run on what it already has). The "minimum stock ahead" threshold is the same value as the LG Delivery Status page, nothing new to set. A line with no UPH set shows a note that the time cannot be calculated.`, null, null],
+                [`การ์ดตัวเลข 4 ใบ`, `The 4 number cards`, `**% ประกอบแล้ว · % ยิงแท็กออก · % LG รับแล้ว · LG มีของใช้ได้อีก** การ์ดสุดท้ายมี 2 ตัวเลข **ของที่ถึง LG แล้ว** (สูตรเดียวกับช่อง UPH ในหน้า LG Delivery Status) และ **รวมของที่ประกอบแล้ว** (รวมของที่ยังไม่ส่ง ต่อคิวข้ามวันได้) ถ้าดูหลายไลน์ การ์ดโชว์ไลน์ที่ต่ำสุด ส่วนตัวเลขแต่ละไลน์อยู่ในหัวข้อ "LG ตอนนี้เดินถึงล็อตไหน" เกณฑ์ขั้นต่ำใช้ค่าเดียวกับหน้า LG Delivery Status ไม่ต้องตั้งใหม่ ไลน์ที่ยังไม่ได้ตั้ง UPH จะมีข้อความบอกว่าคำนวณเวลาไม่ได้`, `**% assembled · % scanned out · % received by LG · LG can keep running**. The last card has two numbers: **Already at LG** (same formula as the UPH box on LG Delivery Status) and **Incl. all assembled** (also goods not sent yet, queued across days). With several lines the card shows the lowest line; each line has its own numbers under "Where LG is now in the lots". The minimum threshold is the same value as the LG Delivery Status page, nothing new to set. A line with no UPH set shows a note that the time cannot be calculated.`, null, null],
                 [`LG ตอนนี้เดินถึงล็อตไหน`, `Where LG is running now`, `ระบบอ่านความคืบหน้าที่ LG อัปเดตล่าสุด (จากปุ่ม "ติ๊ก WO ที่ LG ผลิตแล้ว") ว่าตอนนี้ผลิตถึง WO ไหน แล้วใช้เป็นจุดเริ่มคำนวณคิวต่อไป`, `The system reads the latest progress LG reported (from the "Tick WOs LG has produced" button) to see which WO is running now, and starts the queue calculation from there.`, null, null],
                 [`📦 ยอดรวมตามพาร์ท`, `📦 Totals by part`, `การ์ดนี้รวมยอดของ **พาร์ทเดียวกันจากทุก WO** แม้อยู่คนละลำดับ แสดง **เบอร์พาร์ท · ชื่อพาร์ท · แพลนรวม · ประกอบแล้ว · ขาดอีก · % ประกอบ** ใต้ชื่อบอกว่ามาจาก WO ไหนบ้าง (เช่น WO-A 200/500 · WO-B 0/300) พาร์ทที่ขาดมากสุดอยู่บนสุด พาร์ทที่ครบอยู่ล่างสุด ไม่นับ WO ที่ปิดงานแล้ว ชื่อพาร์ทมาจากแพลน LG (ถ้าไม่มีชื่อจะโชว์แต่เบอร์)`, `This card adds up **the same part across all WOs**, even in different positions. It shows **part no. · part name · total plan · assembled · still short · % assembled**, and under the name which WOs it comes from (e.g. WO-A 200/500 · WO-B 0/300). The part with the biggest shortfall is on top and finished parts at the bottom. Closed WOs are not counted. Part names come from the LG plan (without a name only the number is shown).`, null, null],
                 [`ความเสี่ยงที่ LG จะเจอใน 3 / 4 / 6 ชม.`, `Risk LG will meet in 3 / 4 / 6 hours`, `เลือกช่วง **3 · 4 · 6 ชั่วโมง** ระบบคำนวณจาก UPH ของไลน์ และความคืบหน้าล่าสุดของ LG ว่า LG จะ **เริ่มแต่ละ WO ประมาณกี่โมง** ต้องใช้กี่ชิ้น Assy ประกอบไว้เท่าไร และขาดเท่าไร สี **แดง** = ขาดเกินครึ่ง · **เหลือง** = ขาดบางส่วน หรือประกอบพอแต่ยิงแท็กส่งไม่ครบ · **เขียว** = พอ คิวต่อข้ามวันได้ และนับเวลาที่ LG ไปผลิตของเจ้าอื่นคั่นด้วย`, `Choose **3 · 4 · 6 hours**. From the line's UPH and LG's latest progress the system estimates **when LG will start each WO**, how many pieces it needs, how many Assy has built, and the shortfall. **Red** = short by more than half · **Yellow** = partly short, or enough built but not all scanned out · **Green** = enough. The queue continues across days and counts time LG spends on other suppliers' jobs.`, null, null],
@@ -59211,7 +59265,7 @@ html.mnl-lock,html.mnl-lock body{overflow:visible!important;height:auto!importan
                 [`บันทึกเป็นรูปส่งไลน์`, `Save as an image for LINE`, `กดปุ่ม **บันทึกรูป** จะได้รูปสรุปธีมมืด (การ์ดตัวเลข ยอดรวมตามพาร์ท ความเสี่ยง) เลือก **ดาวน์โหลดรูป · คัดลอกรูป** (แล้ววางในไลน์ด้วย Ctrl+V) หรือ **แชร์ (ไลน์ ฯลฯ)** ปุ่มคัดลอก/แชร์จะขึ้นเฉพาะเครื่องที่รองรับ ยอดรวมตามพาร์ทในรูปแสดงสูงสุด 14 พาร์ทที่ขาดมากสุด ที่เหลือสรุปเป็นบรรทัดเดียว`, `Press **Save image** to get a dark-theme summary picture (number cards, totals by part, risk). Choose **Download · Copy image** (then paste into LINE with Ctrl+V) or **Share (LINE etc.)**. Copy/Share only appear on devices that support them. The part totals in the picture show at most the 14 parts with the biggest shortfall, the rest is summed in one line.`, null, null]
             ],
             faq: [
-                [`สต็อกล่วงหน้าไม่ขึ้นตัวเลข`, `Stock ahead shows no number`, `ไลน์นั้นยังไม่ได้ตั้ง UPH หรือ LG ยังไม่ได้อัปเดตว่าผลิตถึง WO ไหน ให้ตั้ง UPH และให้ LG กดติ๊ก WO ที่ผลิตแล้ว`, `That line has no UPH set, or LG has not reported which WO it is running. Set the UPH and ask LG to press the tick-WO button.`],
+                [`ชั่วโมงใน "LG มีของใช้ได้อีก" ไม่ขึ้นตัวเลข`, `"LG can keep running" shows no number`, `ไลน์นั้นยังไม่ได้ตั้ง UPH หรือ LG ยังไม่ได้อัปเดตว่าผลิตถึง WO ไหน ให้ตั้ง UPH และให้ LG กดติ๊ก WO ที่ผลิตแล้ว`, `That line has no UPH set, or LG has not reported which WO it is running. Set the UPH and ask LG to press the tick-WO button.`],
                 [`เลือกวันหนึ่งแล้วทำไมไม่เห็นงานวันอื่นปน`, `I picked one day, why are other days not shown?`, `ตั้งใจให้นับเฉพาะวันที่เลือก ถ้าต้องการดูต่อเนื่องหลายวันให้เลือก "ทุกวัน"`, `By design only the selected day is counted. Choose "All days" to see several days run together.`]
             ],
             rel: ['assy-key', 'lg-dash', 'lg', 'perms']
