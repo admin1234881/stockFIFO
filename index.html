@@ -4700,6 +4700,12 @@
                         resetInactivityTimer();
                         return;
                     }
+                    // 🔓 หน้า "สถานะ Assy × LG": เปิดค้างไว้ดูบนจอใหญ่ ให้ต่ออายุอัตโนมัติเหมือนแดชบอร์ด
+                    const assyStatusPane = document.getElementById('pills-assy-status');
+                    if (assyStatusPane && assyStatusPane.classList.contains('active')) {
+                        resetInactivityTimer();
+                        return;
+                    }
                     const dashboardTab = document.getElementById('pills-dashboard');
                     const dashboardBtn = document.getElementById('pills-dashboard-tab');
                     
@@ -4746,8 +4752,10 @@
 
                     if (passwordInput.value === currentUser.password) {
                         overlay.style.display = 'none';
+                        const goOn = idlePending; idleFresh();
                         resetInactivityTimer();
                         startDataSync();
+                        if (goOn && goOn.isConnected) setTimeout(() => goOn.click(), 60);   // พาไปฟังก์ชันที่กดไว้ก่อนล็อก
                         const Toast = Swal.mixin({ toast: true, position: 'top-end', showConfirmButton: false, timer: 2000 });
                         Toast.fire({ icon: 'success', title: 'ปลดล็อกสำเร็จ ยินดีต้อนรับกลับครับ' });
                     } else {
@@ -4772,6 +4780,29 @@
                 })();
 
 
+                // 🔒 IDLE-GATE: หน้าที่เปิดค้างได้ (แดชบอร์ด / สถานะ Assy / Assy / รับแท็ก LG) ดูต่อได้ไม่ล็อก แต่ถ้าไม่มีใครใช้งานเกินเวลาแล้วจะไปฟังก์ชันอื่น ต้องใส่รหัสก่อน ปลดล็อกแล้วพาไปหน้าที่กดไว้
+                const IDLE_LIMIT = 15 * 60 * 1000;
+                let idleLastUse = Date.now(), idleStale = false, idlePending = null;
+                function idleTouch() { const n = Date.now(); if (n - idleLastUse >= IDLE_LIMIT) idleStale = true; idleLastUse = n; }   // ขยับเมาส์หลังทิ้งไว้นาน = ยังถือว่าเกินเวลา จนกว่าจะใส่รหัส
+                function idleFresh() { idleStale = false; idlePending = null; idleLastUse = Date.now(); }
+                function idleExpired() { return !!currentUser && (idleStale || Date.now() - idleLastUse >= IDLE_LIMIT); }
+                function idleGate(btn) {
+                    const ov = document.getElementById('lock-screen-overlay'), open = ov && ov.style.display !== 'none';
+                    if (!idleExpired()) return false;
+                    idlePending = btn; if (!open) { stopDataSync(); showLockScreen(); }
+                    return true;
+                }
+                // เปลี่ยนหน้า (เมนู แถบแท็บ ปุ่มลัด) ทุกทางผ่าน event นี้
+                document.addEventListener('show.bs.tab', (e) => {
+                    const b = e.target; if (!b || !b.closest || !b.closest('#pills-tab') || b.classList.contains('active')) return;
+                    if (idleGate(b)) e.preventDefault();
+                }, true);
+                // เมนูที่เปิดเป็นหน้าต่าง ไม่ได้เปลี่ยนหน้า (เช่น Convert / ออกแท็กลูกค้า) และแชท
+                window.addEventListener('click', (e) => {
+                    const b = e.target && e.target.closest ? e.target.closest('#pills-tab .icon-nav-btn:not([data-bs-toggle]), #support-fab-btn') : null;
+                    if (b && idleGate(b)) { e.preventDefault(); e.stopImmediatePropagation(); }
+                }, true);
+
                 let idleLastX = null, idleLastY = null;
                 function idleOnMove(e) {
                     if (!e.isTrusted) return;
@@ -4779,10 +4810,11 @@
                     if (idleLastX === null) { idleLastX = x; idleLastY = y; return; }
                     if (Math.abs(x - idleLastX) + Math.abs(y - idleLastY) < 3) return;
                     idleLastX = x; idleLastY = y;
-                    resetInactivityTimer();
+                    idleTouch(); resetInactivityTimer();
                 }
-                function idleOnInput(e) { if (e.isTrusted) resetInactivityTimer(); }
+                function idleOnInput(e) { if (e.isTrusted) { idleTouch(); resetInactivityTimer(); } }
                 function setupActivityListeners() {
+                    idleFresh();
                     window.addEventListener('mousemove', idleOnMove, true);
                     ['mousedown', 'keydown', 'wheel', 'touchstart'].forEach(ev => window.addEventListener(ev, idleOnInput, true));
                 }
@@ -6372,7 +6404,7 @@ async function handleImport(e) {
                     stopDataSync();
                     clearTimeout(inactivityTimer);
                     clearActivityListeners();
-                    currentUser = null;
+                    idleFresh(); currentUser = null;
                     sessionStorage.removeItem('currentUser');
                     // 🟢 ปิดการ์ดแจ้งเตือนมุมขวาล่าง (รถ / เตือนความจำ) ไม่ให้ค้างที่หน้าล็อกอิน
                     try { if (window.__alToastClear) window.__alToastClear(); } catch (e) { console.warn('ปิดการ์ดแจ้งเตือนรถ', e); }
@@ -58090,11 +58122,11 @@ body.lgm2-pop #lgret-ov>div{border-radius:26px!important;overflow:hidden;box-sha
         {
             need: [`ทุกคน`, `Everyone`], menu: [`ขึ้นเองเมื่อไม่ได้ใช้งาน`, `Appears by itself when idle`],
             steps: [
-                [`หน้าไหนล็อก หน้าไหนไม่ล็อก`, `Which pages lock`, `หน้า **แดชบอร์ด** ไม่ล็อก เพราะใช้เปิดทิ้งไว้ดูบนจอใหญ่ ส่วนหน้าอื่น (รับเข้า ส่งออก แผนจัดส่ง ฯลฯ) ระบบล็อก`, `The **Dashboard** never locks because it is meant to stay open on a big screen. Other pages (import, export, delivery plan …) do lock.`, null, null],
+                [`หน้าไหนล็อก หน้าไหนไม่ล็อก`, `Which pages lock`, `หน้า **แดชบอร์ด · สถานะ Assy · Assy · รับแท็กเข้า LG** เปิดทิ้งไว้ได้ไม่ล็อก แต่ถ้าไม่ได้ใช้งานเกิน 15 นาทีแล้วจะไป **ฟังก์ชันอื่น** ต้องใส่รหัสก่อน ปลดล็อกแล้วระบบพาไปหน้าที่กดไว้ ส่วนหน้าอื่น (รับเข้า ส่งออก แผนจัดส่ง ฯลฯ) ระบบล็อก`, `The **Dashboard, Assy status, Assy and LG receive** pages can stay open without locking, but after 15 idle minutes opening **another function** asks for the password first, then takes you there. Other pages (import, export, delivery plan …) do lock.`, null, null],
                 [`ปลดล็อก`, `Unlock`, `พิมพ์ **รหัสผ่านของตัวเอง** แล้วกด [[b|ปลดล็อก]] หรือกด Enter`, `Type **your own password** and press [[b|Unlock]] or Enter.`, null, null],
                 [`เปลี่ยนคนใช้`, `Change user`, `กด **ไม่ใช่ฉัน? สลับผู้ใช้งาน** ระบบจะออกจากระบบแล้วกลับหน้าเข้าสู่ระบบ`, `Press **Not you? Switch user**. The system logs out and returns to the login page.`, null, null]
             ],
-            faq: [[`จอล็อกบ่อยเกินไป`, `It locks too often`, `ถ้าต้องเปิดดูทิ้งไว้ ให้เปิดที่หน้าแดชบอร์ด ซึ่งไม่ล็อก`, `If you need to leave a page open, use the Dashboard, which does not lock.`]],
+            faq: [[`จอล็อกบ่อยเกินไป`, `It locks too often`, `ถ้าต้องเปิดดูทิ้งไว้ ให้เปิดที่หน้าแดชบอร์ด หรือสถานะ Assy ซึ่งไม่ล็อก`, `If you need to leave a page open, use the Dashboard or Assy status, which do not lock.`]],
             rel: ['login', 'dashboard']
         });
 
@@ -59125,11 +59157,11 @@ html.mnl-lock,html.mnl-lock body{overflow:visible!important;height:auto!importan
         {
             need: [`ทุกคน`, `Everyone`], menu: [`ขึ้นเองเมื่อไม่ได้ใช้งาน`, `Appears by itself when idle`],
             steps: [
-                [`หน้าไหนล็อก หน้าไหนไม่ล็อก`, `Which pages lock`, `หน้า **แดชบอร์ด** ไม่ล็อก เพราะใช้เปิดทิ้งไว้ดูบนจอใหญ่ ส่วนหน้าอื่น (รับเข้า ส่งออก แผนจัดส่ง ฯลฯ) ระบบล็อก`, `The **Dashboard** never locks because it is meant to stay open on a big screen. Other pages (import, export, delivery plan …) do lock.`, null, null],
+                [`หน้าไหนล็อก หน้าไหนไม่ล็อก`, `Which pages lock`, `หน้า **แดชบอร์ด · สถานะ Assy · Assy · รับแท็กเข้า LG** เปิดทิ้งไว้ได้ไม่ล็อก แต่ถ้าไม่ได้ใช้งานเกิน 15 นาทีแล้วจะไป **ฟังก์ชันอื่น** ต้องใส่รหัสก่อน ปลดล็อกแล้วระบบพาไปหน้าที่กดไว้ ส่วนหน้าอื่น (รับเข้า ส่งออก แผนจัดส่ง ฯลฯ) ระบบล็อก`, `The **Dashboard, Assy status, Assy and LG receive** pages can stay open without locking, but after 15 idle minutes opening **another function** asks for the password first, then takes you there. Other pages (import, export, delivery plan …) do lock.`, null, null],
                 [`ปลดล็อก`, `Unlock`, `พิมพ์ **รหัสผ่านของตัวเอง** แล้วกด [[b|ปลดล็อก]] หรือกด Enter`, `Type **your own password** and press [[b|Unlock]] or Enter.`, null, null],
                 [`เปลี่ยนคนใช้`, `Change user`, `กด **ไม่ใช่ฉัน? สลับผู้ใช้งาน** ระบบจะออกจากระบบแล้วกลับหน้าเข้าสู่ระบบ`, `Press **Not you? Switch user**. The system logs out and returns to the login page.`, null, null]
             ],
-            faq: [[`จอล็อกบ่อยเกินไป`, `It locks too often`, `ถ้าต้องเปิดดูทิ้งไว้ ให้เปิดที่หน้าแดชบอร์ด ซึ่งไม่ล็อก`, `If you need to leave a page open, use the Dashboard, which does not lock.`]],
+            faq: [[`จอล็อกบ่อยเกินไป`, `It locks too often`, `ถ้าต้องเปิดดูทิ้งไว้ ให้เปิดที่หน้าแดชบอร์ด หรือสถานะ Assy ซึ่งไม่ล็อก`, `If you need to leave a page open, use the Dashboard or Assy status, which do not lock.`]],
             rel: ['login', 'dashboard']
         });
 
