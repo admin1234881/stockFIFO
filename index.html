@@ -2623,7 +2623,7 @@
                 <div class="d-flex align-items-center gap-2 shadow-sm px-3 py-1 bg-light" style="border-radius: 8px; border: 1px solid #dee2e6;">
                     
                     <!-- 🟢 เพิ่มปุ่มโหลด PDF ตรงนี้ครับ -->
-                    <button class="btn btn-danger btn-sm fw-bold me-2 shadow-sm" onclick="window.downloadDeliveryPlanPDF()" title="โหลด PDF A3"><i class="bi bi-file-earmark-pdf-fill"></i> พิมพ์แผน</button>
+                    <button class="btn btn-danger btn-sm fw-bold me-2 shadow-sm" onclick="window.downloadDeliveryPlanPDF()" title="ดาวน์โหลดแผน (PDF A3)"><i class="bi bi-download"></i> ดาวน์โหลดแผน</button>
                     
                     <label for="view-plan-date" class="form-label mb-0 small-text fw-bold text-primary" style="white-space: nowrap;"><i class="bi bi-calendar-event me-1"></i>ดูแผนงานวันที่:</label>
                     <input type="date" id="view-plan-date" class="form-control form-control-sm border-0 fw-bold text-dark bg-light" style="outline: none; box-shadow: none;">
@@ -16386,7 +16386,7 @@ window.renderLGMatchTable = function() {
             ? `<span class="badge bg-success">✅ ครบแล้ว</span>`
             : `<span class="badge bg-warning text-dark">เหลืออีก ${r.remaining}</span>`;
         return `<tr>
-            <td class="fw-bold">${r.WO}</td>
+            <td class="fw-bold">${r.WO}${window.lgLotBadge ? window.lgLotBadge(r) : ''}</td>
             <td>${r.partNo}</td>
             <td><span class="badge bg-light text-dark border">${r.line || '-'}</span></td>
             <td>${r.model || '-'}</td>
@@ -16434,9 +16434,10 @@ window.renderLGMatchTable = function() {
         rowsNow().forEach(function (tr) {
             var mv = tr.querySelector('button[onclick*="moveLGPlan"]');
             if (!tr.querySelector('.lgdd-grip')) {
-                var g = document.createElement('span'); g.className = 'lgdd-grip'; g.title = 'ลากเพื่อเรียงลำดับ'; g.innerHTML = GRIP;
+                var g = document.createElement('span'); g.className = 'lgdd-grip'; g.innerHTML = GRIP;
                 mv.parentNode.insertBefore(g, mv.parentNode.firstChild);
             }
+            tr.querySelector('.lgdd-grip').title = sessionStorage.getItem('currentLanguage') === 'en' ? 'Drag to reorder' : 'ลากเพื่อเรียงลำดับ';
             tr.classList.add('lgdd-row');
             if (flashId !== null && idOf(tr) === flashId) { tr.classList.add('lgdd-flash'); }
         });
@@ -18349,6 +18350,72 @@ window.renderLGMatchTable = function() {
         } else if (tries > 60) clearInterval(iv);
     }, 500);
 })();
+// ===== LG-LOT: ตัวช่วยของ "แบ่งล็อตการผลิต" (WO เดียวแยกเป็นหลายแถวในวันเดียวกัน) =====
+// แถวเดิม = splitNo ว่าง, ล็อตที่แยกออกไป = splitNo 2, 3, ... — แถวที่ไม่เคยแบ่งล็อตได้ผลเหมือนเดิมทุกอย่าง
+(function () {
+    if (window.__lgLot) return; window.__lgLot = true;
+    const up = (s) => String(s == null ? '' : s).trim().toUpperCase();
+    const isEn = () => { try { return sessionStorage.getItem('currentLanguage') === 'en'; } catch (e) { return false; } };
+    const noOf = (p) => { const n = parseInt(p && p.splitNo, 10); return n >= 2 ? n : 1; };
+    const gk = (p) => lgPlanDateOf(p) + '|' + up(p.line) + '|' + up(p.WO) + '|' + up(p.partNo);
+    const same = (a, b) => a === b || (a && b && a.id != null && String(a.id) === String(b.id));
+    let C = null;
+    // กลุ่มแถวที่แบ่งล็อตไว้ (เรียงตามลำดับในแพลน) — ปกติว่าง จึงไม่กินเวลา
+    function groups() {
+        const P = db.lgPlan || [], l = P.length ? P[P.length - 1] : null, now = Date.now();
+        if (C && C.P === P && C.n === P.length && C.l === l && now - C.t < 700) return C.m;
+        const m = new Map(), want = new Set();
+        P.forEach(p => { if (p && !p.planCancelledAt && noOf(p) >= 2) want.add(gk(p)); });
+        if (want.size) {
+            P.forEach(p => { if (!p || p.planCancelledAt) return; const k = gk(p); if (!want.has(k)) return; let a = m.get(k); if (!a) m.set(k, a = []); a.push(p); });
+            m.forEach((a, k) => { if (a.length < 2) m.delete(k); else m.set(k, lgSortPlans(a)); });
+        }
+        C = { P, n: P.length, l, t: now, m }; return m;
+    }
+    // ต่อท้ายกุญแจ WO|พาร์ท ให้ล็อตที่แยกออกไปไม่ชนกับล็อตแรก
+    window.lgSp = (p) => { const n = noOf(p); return n >= 2 ? '#' + n : ''; };
+    // { n: ล็อตที่, m: จากทั้งหมด, rows } หรือ null ถ้าไม่ได้แบ่งล็อต
+    window.lgLotInfo = function (p) {
+        try {
+            if (!p) return null;
+            const a = groups(); if (!a.size) return null;
+            const g = a.get(gk(p)); if (!g) return null;
+            const s = g.slice().sort((x, y) => noOf(x) - noOf(y)), i = s.findIndex(x => same(x, p));
+            return i < 0 ? null : { n: i + 1, m: s.length, rows: s };
+        } catch (e) { return null; }
+    };
+    window.lgLotTxt = (p) => { const i = window.lgLotInfo(p); return i ? (isEn() ? ' (lot ' : ' (ล็อต ') + i.n + '/' + i.m + ')' : ''; };
+    window.lgLotBadge = (p) => { const i = window.lgLotInfo(p); return i ? `<span class="lgsp-b" style="display:inline-block;margin-left:6px;background:${i.n > 1 ? '#0369a1' : '#e0f2fe'};color:${i.n > 1 ? '#fff' : '#0369a1'};border-radius:20px;padding:0 8px;font-size:10.5px;font-weight:800;line-height:1.6;vertical-align:middle;white-space:nowrap;">✂ ${isEn() ? 'Lot' : 'ล็อต'} ${i.n}/${i.m}</span>` : ''; };
+    window.lgLotNote = (p) => { const i = window.lgLotInfo(p); return i ? (isEn() ? 'Split ' : 'แบ่งผลิต ') + i.rows.map(x => (parseFloat(x.orderQty) || 0).toLocaleString('en-US')).join(' + ') : ''; };
+    // ยอดประกอบของวัน (คีย์รวมต่อ WO) → แบ่งให้แต่ละล็อตตามลำดับคิว ล็อตสุดท้ายรับส่วนเกิน
+    window.lgSplitDay = function (p, total) {
+        try {
+            const a = groups(); if (!a.size) return total;
+            const g = a.get(gk(p)); if (!g) return total;
+            let pool = Math.max(0, parseFloat(total) || 0);
+            for (let i = 0; i < g.length; i++) { const t = i === g.length - 1 ? pool : Math.min(parseFloat(g[i].orderQty) || 0, pool); if (same(g[i], p)) return t; pool -= t; }
+        } catch (e) { }
+        return total;
+    };
+    // ยอดที่ LG รับ ต่อ WO|พาร์ท → แยกส่วนของล็อตที่ 2 ขึ้นไปเป็นกุญแจ WO|พาร์ท#n
+    window.lgSplitRV = function (m) {
+        try {
+            const T = {};
+            (db.lgPlan || []).forEach(p => {
+                if (!p || p.planCancelledAt || noOf(p) < 2) return;
+                const b = up(p.WO) + '|' + up(p.partNo); if (T[b] == null) T[b] = m[b] || 0;
+                if (!(T[b] > 0)) return;
+                const s = Math.max(0, (window.lgSplitRecv || window.lgSplitShare)(p, T[b]) || 0);
+                m[b + '#' + noOf(p)] = s; m[b] = Math.max(0, m[b] - s);
+            });
+        } catch (e) { }
+        return m;
+    };
+    // หลังสแกน: ถ้า WO แบ่งล็อตไว้ ให้โชว์ล็อตแรกที่ยังไม่ครบ (ไม่ได้แบ่ง = แถวแรกเหมือนเดิม)
+    window.lgPickLot = (rows) => rows.some(r => noOf(r) >= 2) ? (rows.find(r => !r.isComplete) || rows[rows.length - 1]) : rows[0];
+})();
+// ===== จบ LG-LOT (ตัวช่วย) =====
+
 (function () {
     if (window.__lgSplitV1) return; window.__lgSplitV1 = true;
     const kOf = (p) => String(p.WO).trim().toUpperCase() + '|' + String(p.partNo == null ? '' : p.partNo).trim().toUpperCase();
@@ -18397,12 +18464,12 @@ window.renderLGMatchTable = function() {
         return Object.assign({}, e, { out, inn, transit: tr, tDocs: tr > 0 ? e.tDocs : [] });
     };
     // ใช้ในรูป/PDF ที่บันทึก (ได้แค่ WO กับพาร์ทจากตาราง → หาแถวแพลนของวันที่เลือก)
-    window.lgSplitRow = function (wo, part, e) {
+    window.lgSplitRow = function (wo, part, e, pid) {
         try {
             const dt = document.getElementById('lgd-date');
             const d = (dt && dt.value) || lgTodayStr();
             const k = String(wo).trim().toUpperCase() + '|' + String(part == null ? '' : part).trim().toUpperCase();
-            const row = (db.lgPlan || []).find(p => p && !p.planCancelledAt && lgPlanDateOf(p) === d && kOf(p) === k);
+            const row = (pid && (db.lgPlan || []).find(p => p && String(p.id) === String(pid))) || (db.lgPlan || []).find(p => p && !p.planCancelledAt && lgPlanDateOf(p) === d && kOf(p) === k);
             return row ? window.lgSplitE(row, e) : e;
         } catch (err) { return e; }
     };
@@ -18683,7 +18750,7 @@ window.renderLGMatchTable = function() {
               noQty: 'Made qty not reported', upd: 'Updated', by: 'by', stale: 'a while ago', noRep: 'No update on where LG is running', and: (n) => `and ${n} more WO`, none2: 'No plan for the selected lines', hint: (d) => `No line has an update for ${d} yet — on the LG plan page press "Tick WOs LG finished" and type the made qty on the WO that is running now (leave the tick box empty)` }
     };
     const L = () => TX[isEn() ? 'en' : 'th'];
-    const rk = (r) => String(r.WO).trim() + '|' + String(r.partNo == null ? '' : r.partNo).trim();
+    const rk = (r) => String(r.WO).trim() + '|' + String(r.partNo == null ? '' : r.partNo).trim() + lgSp(r);
     const pad = (n) => String(n).padStart(2, '0');
     const dateSel = () => { const d = document.getElementById('lgd-date'); return (d && d.value) || (typeof lgTodayStr === 'function' ? lgTodayStr() : ''); };
     const selLines = () => Array.from(document.querySelectorAll('#lgd-linemenu input:checked')).map(i => String(i.value).trim());
@@ -18707,7 +18774,7 @@ window.renderLGMatchTable = function() {
             if (st.nv) {
                 String(st.pg.doneWOs == null ? '' : st.pg.doneWOs).split(',').map(x => x.trim()).filter(Boolean).forEach(k => done.add(k));
                 run = st.partRows.map(x => ({ r: x.r, q: x.q }));
-                { const seen = new Set(run.map(x => rk(x.r))), ex = []; run.forEach(x => { st.rows.forEach(s => { if (String(s.WO).trim() === String(x.r.WO).trim() && !seen.has(rk(s))) { seen.add(rk(s)); const o2 = parseFloat(s.orderQty) || 0; ex.push({ r: s, q: done.has(rk(s)) ? o2 : 0 }); } }); }); run = run.concat(ex); const ord = []; run.forEach(x => { const w = String(x.r.WO).trim(); if (ord.indexOf(w) < 0) ord.push(w); }); run = [].concat.apply([], ord.map(w => run.filter(x => String(x.r.WO).trim() === w))); }   /* LG-CORUN-V3 */
+                { const seen = new Set(run.map(x => rk(x.r))), ex = []; run.forEach(x => { st.rows.forEach(s => { if ((String(s.WO).trim() + lgSp(s)) === (String(x.r.WO).trim() + lgSp(x.r)) && !seen.has(rk(s))) { seen.add(rk(s)); const o2 = parseFloat(s.orderQty) || 0; ex.push({ r: s, q: done.has(rk(s)) ? o2 : 0 }); } }); }); run = run.concat(ex); const ord = []; run.forEach(x => { const w = String(x.r.WO).trim() + lgSp(x.r); if (ord.indexOf(w) < 0) ord.push(w); }); run = [].concat.apply([], ord.map(w => run.filter(x => String(x.r.WO).trim() + lgSp(x.r) === w))); }   /* LG-CORUN-V3 */
             } else if (st.idx >= 0) {
                 st.rows.forEach((r, i) => { if (i < st.idx) done.add(rk(r)); });
                 const o = parseFloat(st.cur.orderQty) || 0, q = Math.min(o, parseFloat(st.pg.producedQty) || 0);
@@ -18715,7 +18782,7 @@ window.renderLGMatchTable = function() {
             }
         }
         const runKeys = new Set(run.map(x => rk(x.r)));
-        const runW = []; run.forEach(x => { const w = String(x.r.WO).trim(); if (runW.indexOf(w) < 0) runW.push(w); });   // LG-CORUN-V3
+        const runW = []; run.forEach(x => { const w = String(x.r.WO).trim() + lgSp(x.r); if (runW.indexOf(w) < 0) runW.push(w); });   // LG-CORUN-V3
         const queue = st.rows.filter(r => !done.has(rk(r)) && !runKeys.has(rk(r)));
         let kind;
         if (!st.hasProg) kind = 'none';
@@ -18723,7 +18790,7 @@ window.renderLGMatchTable = function() {
         else if (!queue.length) kind = 'all';
         else if (done.size) kind = 'next';
         else kind = 'idle';
-        return { line, st, run: run.filter(x => runW.slice(0, 2).indexOf(String(x.r.WO).trim()) >= 0), runMore: Math.max(0, runW.length - 2), queue, doneN: done.size, total: st.rows.length, kind, ts: stamp(st.pg), by: (st.pg && st.pg.updatedBy) || '' };
+        return { line, st, run: run.filter(x => runW.slice(0, 2).indexOf(String(x.r.WO).trim() + lgSp(x.r)) >= 0), runMore: Math.max(0, runW.length - 2), queue, doneN: done.size, total: st.rows.length, kind, ts: stamp(st.pg), by: (st.pg && st.pg.updatedBy) || '' };
     }
     function allInfo(date) {
         const A = window.__lguApi; if (!A) return [];
@@ -18735,12 +18802,12 @@ window.renderLGMatchTable = function() {
  
     // ---------- วาดการ์ดของแต่ละไลน์ (ใช้ style ในตัว → ใช้ได้ทั้งแดชบอร์ดและรูปที่บันทึก) ----------
     function cardHtml(it, T) {
-        const cw = {}; it.run.forEach(x => { const k = String(x.r.WO).trim(); cw[k] = (cw[k] || 0) + 1; });   // LG-CORUN-V3
+        const cw = {}; it.run.forEach(x => { const k = String(x.r.WO).trim() + lgSp(x.r); cw[k] = (cw[k] || 0) + 1; });   // LG-CORUN-V3
         const rows = it.run.map(x => {
             const r = x.r, q = x.q, o = parseFloat(r.orderQty) || 0, p = o > 0 ? Math.round(q / o * 100) : 0;
             return `<div style="margin-top:6px;">
                 <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;">
-                    <span style="font-size:18px;font-weight:800;color:#0b1b33;">${esc(r.WO)}</span>${cw[String(r.WO).trim()] > 1 ? `<span style="border:1px solid #fb923c;background:#fff7ed;color:#c2410c;border-radius:20px;padding:0 8px;font-size:10.5px;font-weight:800;white-space:nowrap;">⇄ ${isEn() ? 'Paired' : 'รันคู่'}</span>` : ''}
+                    <span style="font-size:18px;font-weight:800;color:#0b1b33;">${esc(r.WO)}</span>${lgLotBadge(r)}${cw[String(r.WO).trim() + lgSp(r)] > 1 ? `<span style="border:1px solid #fb923c;background:#fff7ed;color:#c2410c;border-radius:20px;padding:0 8px;font-size:10.5px;font-weight:800;white-space:nowrap;">⇄ ${isEn() ? 'Paired' : 'รันคู่'}</span>` : ''}
                     <span style="font-size:11.5px;color:#64748b;">${esc(r.partNo || '')}${r.model ? ' · ' + esc(r.model) : ''}</span>
                     <span style="margin-left:auto;font-size:14px;font-weight:800;color:#1d4ed8;white-space:nowrap;">${num(q)} <span style="color:#64748b;font-weight:600;">/ ${num(o)} ${esc(T.pcs)}</span></span>
                 </div>
@@ -18836,7 +18903,7 @@ window.renderLGMatchTable = function() {
     function recvMap() {
         const m = {};
         (db.lgReceiveLog || []).forEach(x => { const k = up(x.WO) + '|' + up(x.partNo); m[k] = (m[k] || 0) + (parseFloat(x.qty) || 0); });
-        return m;
+        return lgSplitRV(m);
     }
     function build(rep) {
         const A = window.__lguApi; if (!A) return;
@@ -18848,9 +18915,9 @@ window.renderLGMatchTable = function() {
             if (!st.rows.length) return;
             const o = byLine[l] = { plan: 0, recv: 0 };
             st.rows.forEach(r => {
-                const ord = parseFloat(r.orderQty) || 0, k = up(r.WO) + '|' + up(r.partNo), a = Math.min(ord, RV[k] || 0);
+                const ord = parseFloat(r.orderQty) || 0, k = up(r.WO) + '|' + up(r.partNo) + lgSp(r), a = Math.min(ord, RV[k] || 0);
                 o.plan += ord; o.recv += a;
-                byRow[k] = { ord, recv: RV[k] || 0, sent: parseFloat(r.scanned) || 0 };
+                byRow[k] = { ord, recv: RV[k] || 0, sent: parseFloat(r.scanned) || 0 }; byRow['id:' + r.id] = byRow[k];
             });
         });
  
@@ -18892,7 +18959,7 @@ window.renderLGMatchTable = function() {
         table.querySelectorAll('tbody tr').forEach(tr => {
             const c = tr.children; if (c.length <= Math.max(iWo, iPart, iRecv)) return;
             const wo = c[iWo].textContent.trim(), part = c[iPart].textContent.trim().split(/\s+/)[0];
-            const o = byRow[up(wo) + '|' + up(part)]; if (!o || c[iRecv].getAttribute('data-lgpct')) return;
+            let o = byRow[up(wo) + '|' + up(part)]; if (o && tr.getAttribute('data-pid') && byRow['id:' + tr.getAttribute('data-pid')]) o = byRow['id:' + tr.getAttribute('data-pid')]; if (!o || c[iRecv].getAttribute('data-lgpct')) return;
             c[iRecv].setAttribute('data-lgpct', '1');
             const p = pctOf(o.recv, o.ord), col = p >= 100 ? '#15803d' : (p > 0 ? '#b45309' : '#b91c1c');
             const waiting = o.sent >= o.ord && o.ord > 0 && p < 100;
@@ -18942,7 +19009,7 @@ window.renderLGMatchTable = function() {
     const L = () => TX[isEn() ? 'en' : 'th'];
     const lineOf = (p) => (String(p.line == null ? '' : p.line).trim() || '-');
     const isExt = (p) => (typeof window.lgIsExtPlan === 'function' ? window.lgIsExtPlan(p) : false);
-    const rk = (r) => up(r.WO) + '|' + up(r.partNo);
+    const rk = (r) => up(r.WO) + '|' + up(r.partNo) + lgSp(r);
     const dateSel = () => { const d = document.getElementById('lgd-date'); return (d && d.value) || (typeof lgTodayStr === 'function' ? lgTodayStr() : ''); };
     const selLines = () => Array.from(document.querySelectorAll('#lgd-linemenu input:checked')).map(i => String(i.value).trim());
     const COL = { ok: ['#16a34a', '#dcfce7', '#15803d'], warn: ['#f59e0b', '#fef3c7', '#92580a'], bad: ['#dc2626', '#fee2e2', '#b91c1c'] };
@@ -18953,7 +19020,7 @@ window.renderLGMatchTable = function() {
     };
     const f1 = (h) => (Math.round(h * 10) / 10).toFixed(1);
  
-    function recvMap() { const m = {}; (db.lgReceiveLog || []).forEach(x => { const k = up(x.WO) + '|' + up(x.partNo); m[k] = (m[k] || 0) + (parseFloat(x.qty) || 0); }); return m; }
+    function recvMap() { const m = {}; (db.lgReceiveLog || []).forEach(x => { const k = up(x.WO) + '|' + up(x.partNo); m[k] = (m[k] || 0) + (parseFloat(x.qty) || 0); }); return lgSplitRV(m); }
  
     // ---------- คำนวณคิวของไลน์ ----------
     function lane(line, date, RV, stIn) {
@@ -18991,9 +19058,9 @@ window.renderLGMatchTable = function() {
             trailRun = 0; trailQty = 0;
             const k = rk(p), made = Math.min(ord, part[k] || 0), rem = Math.max(0, ord - made);
             const cov = Math.min(rem, Math.max(0, (RV[k] || 0) - made));
-            const nco = all.filter(q => !isExt(q) && up(q.WO) === up(p.WO)).length, kdiv = nco >= 2 ? nco : 1, run = rem / u / kdiv, covH = cov / u / kdiv;   /* LG-CORUN-V1 */
-            segs.push({ kind: 'mine', WO: p.WO, partNo: p.partNo, qty: ord, made, rem, cov, runH: run, covH, endH: h + run, arrived: Math.min(ord, RV[k] || 0) });
-            if (!short && cov < rem) short = { WO: p.WO, atH: h + covH, need: rem - cov };
+            const nco = all.filter(q => !isExt(q) && up(q.WO) + lgSp(q) === up(p.WO) + lgSp(p)).length, kdiv = nco >= 2 ? nco : 1, run = rem / u / kdiv, covH = cov / u / kdiv;   /* LG-CORUN-V1 */
+            segs.push({ kind: 'mine', WO: String(p.WO).trim() + lgLotTxt(p), partNo: p.partNo, qty: ord, made, rem, cov, runH: run, covH, endH: h + run, arrived: Math.min(ord, RV[k] || 0) });
+            if (!short && cov < rem) short = { WO: String(p.WO).trim() + lgLotTxt(p), atH: h + covH, need: rem - cov };
             h += run;
         }
         if (!short) { extBefore -= trailRun; extQty -= trailQty; }
@@ -22245,12 +22312,12 @@ window.renderLGMatchTable = function() {
     function dm(s) { var a = String(s).split('-'); return a.length === 3 ? a[2] + '/' + a[1] : s; }
     function f1(n) { return (Math.round(n * 10) / 10).toFixed(1); }
     function num(n) { return (Math.round(n) || 0).toLocaleString('en-US'); }
-    function rk(p) { return up(p.WO) + '|' + up(p.partNo); }
+    function rk(p) { return up(p.WO) + '|' + up(p.partNo) + lgSp(p); }
     function lineOf(p) { return String(p && p.line != null ? p.line : '').trim() || '-'; }
     function isExt(p) { try { return typeof window.lgIsExtPlan === 'function' ? !!window.lgIsExtPlan(p) : false; } catch (e) { return false; } }
     function $(s, r) { return (r || document).querySelector(s); }
     function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
-    function recvMap() { var m = {}; try { (db.lgReceiveLog || []).forEach(function (x) { var k = up(x.WO) + '|' + up(x.partNo); m[k] = (m[k] || 0) + (parseFloat(x.qty) || 0); }); } catch (e) { } return m; }
+    function recvMap() { var m = {}; try { (db.lgReceiveLog || []).forEach(function (x) { var k = up(x.WO) + '|' + up(x.partNo); m[k] = (m[k] || 0) + (parseFloat(x.qty) || 0); }); } catch (e) { } return lgSplitRV(m); }
  
     // ไล่คิวของไลน์ตามลำดับที่ LG ผลิตจริง จากความคืบหน้าล่าสุด — หาจุดแรกที่ "ของที่ LG รับแล้ว" ไม่พอผลิตให้จบ WO นั้น
     function sim(line, d0) {
@@ -22281,9 +22348,9 @@ window.renderLGMatchTable = function() {
                 if (isExt(p)) { h += ord / u; continue; }
                 if (done[rk(p)]) continue;
                 var made = Math.min(ord, part[rk(p)] || 0), rem = Math.max(0, ord - made);
-                var nco = all.filter(function (q) { return !isExt(q) && up(q.WO) === up(p.WO); }).length, kdiv = nco >= 2 ? nco : 1;
+                var nco = all.filter(function (q) { return !isExt(q) && up(q.WO) + lgSp(q) === up(p.WO) + lgSp(p); }).length, kdiv = nco >= 2 ? nco : 1;
                 var avail = Math.max(0, Math.min(ord, RV[rk(p)] || 0) - made);   // ของที่ LG รับแล้วแต่ยังไม่ได้ผลิต
-                var seg = { date: d, WO: String(p.WO).trim(), partNo: String(p.partNo).trim(), ord: ord, rem: rem, avail: avail };
+                var seg = { date: d, WO: String(p.WO).trim() + lgLotTxt(p), partNo: String(p.partNo).trim(), ord: ord, rem: rem, avail: avail };
                 if (!blocked) { if (avail < rem) blocked = { seg: seg, atH: h + avail / u / kdiv, miss: rem - avail }; }
                 else behind += avail;
                 h += rem / u / kdiv;
@@ -22479,12 +22546,12 @@ window.renderLGMatchTable = function() {
     function dm(s) { var a = String(s).split('-'); return a.length === 3 ? a[2] + '/' + a[1] : s; }
     function f1(n) { return (Math.round(n * 10) / 10).toFixed(1); }
     function num(n) { return (Math.round(n) || 0).toLocaleString('en-US'); }
-    function rk(p) { return up(p.WO) + '|' + up(p.partNo); }
+    function rk(p) { return up(p.WO) + '|' + up(p.partNo) + lgSp(p); }
     function lineOf(p) { return String(p && p.line != null ? p.line : '').trim() || '-'; }
     function isExt(p) { try { return typeof window.lgIsExtPlan === 'function' ? !!window.lgIsExtPlan(p) : false; } catch (e) { return false; } }
     function $(s, r) { return (r || document).querySelector(s); }
     function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
-    function recvMap() { var m = {}; try { (db.lgReceiveLog || []).forEach(function (x) { var k = up(x.WO) + '|' + up(x.partNo); m[k] = (m[k] || 0) + (parseFloat(x.qty) || 0); }); } catch (e) { } return m; }
+    function recvMap() { var m = {}; try { (db.lgReceiveLog || []).forEach(function (x) { var k = up(x.WO) + '|' + up(x.partNo); m[k] = (m[k] || 0) + (parseFloat(x.qty) || 0); }); } catch (e) { } return lgSplitRV(m); }
  
     // แบ่งยอดที่ LG รับแล้วให้แต่ละแถวแพลน (WO+พาร์ทเดียวกันที่อยู่หลายวัน): แถววันก่อนได้ก่อน ที่เหลือค่อยตกถึงวันถัดไป — กันนับของ WO เดียวกันซ้ำ 2 วัน
     function pid(p) { return p.id != null ? String(p.id) : [lgPlanDateOf(p), lineOf(p), rk(p)].join('~'); }
@@ -22526,9 +22593,9 @@ window.renderLGMatchTable = function() {
                 if (isExt(p)) { h += ord / u; continue; }
                 if (done[rk(p)]) continue;
                 var made = Math.min(ord, part[rk(p)] || 0), rem = Math.max(0, ord - made);
-                var nco = all.filter(function (q) { return !isExt(q) && up(q.WO) === up(p.WO); }).length, kdiv = nco >= 2 ? nco : 1;
+                var nco = all.filter(function (q) { return !isExt(q) && up(q.WO) + lgSp(q) === up(p.WO) + lgSp(p); }).length, kdiv = nco >= 2 ? nco : 1;
                 var avail = Math.max(0, Math.min(ord, RV[pid(p)] || 0) - made);   // ของที่ LG รับแล้วแต่ยังไม่ได้ผลิต
-                var seg = { date: d, WO: String(p.WO).trim(), partNo: String(p.partNo).trim(), ord: ord, rem: rem, avail: avail };
+                var seg = { date: d, WO: String(p.WO).trim() + lgLotTxt(p), partNo: String(p.partNo).trim(), ord: ord, rem: rem, avail: avail };
                 if (!blocked) { if (i === 0 && avail < rem) blocked =   /* เตือนเฉพาะ WO ของวันที่เลือก — ของแพลนวันถัดไปยังไม่ถึงเวลาส่ง */ { seg: seg, atH: h + avail / u / kdiv, miss: rem - avail }; }
                 else behind += avail;
                 h += rem / u / kdiv;
@@ -23117,15 +23184,15 @@ window.renderLGMatchTable = function() {
         if (!st || !st.rows || !st.rows.length) return null;
         var order = [], map = {};
         st.rows.forEach(function (r) {
-            var w = String(r.WO).trim(), k = up(w), o = map[k];
-            if (!o) { o = map[k] = { WO: w, plan: 0, asm: 0, parts: {}, i: order.length }; order.push(o); }
-            var pk = up(r.partNo); if (!o.parts[pk]) { o.parts[pk] = 1; o.asm += asmOf(ix, w, r.partNo, l); }
+            var w = String(r.WO).trim(), k = up(w) + lgSp(r), o = map[k];
+            if (!o) { o = map[k] = { raw: w, k: k, WO: w + lgLotTxt(r), plan: 0, asm: 0, parts: {}, i: order.length }; order.push(o); }
+            var pk = up(r.partNo); if (!o.parts[pk]) { o.parts[pk] = 1; o.asm += lgSplitDay(r, asmOf(ix, w, r.partNo, l)); }
             o.plan += parseFloat(r.orderQty) || 0;
         });
-        var lots = order.filter(function (o) { return !(o.asm < o.plan && D.closed[d + '|' + up(o.WO) + '|' + up(l)]); });
+        var lots = order.filter(function (o) { return !(o.asm < o.plan && D.closed[d + '|' + up(o.raw) + '|' + up(l)]); });
         lots.forEach(function (o, i) { o.i = i; });
         if (!lots.length) return null;
-        var byWo = {}; lots.forEach(function (o) { byWo[up(o.WO)] = o; });
+        var byWo = {}; lots.forEach(function (o) { var q = byWo[up(o.raw)]; if (!q || (q.asm >= q.plan && o.asm > 0)) byWo[up(o.raw)] = o; });   // WO ที่แบ่งล็อต: ชี้ไปล็อตที่กำลังประกอบอยู่
         var last = null, lastT = 0;
         rows.forEach(function (x) {
             if (String(x.planDate).slice(0, 10) !== d) return;
@@ -23134,7 +23201,7 @@ window.renderLGMatchTable = function() {
             var t = Date.parse(x.keyedAt) || 0;
             if (!last || t >= lastT) { last = o; lastT = t; }
         });
-        var lgWo = ''; try { lgWo = st.cur ? String(st.cur.WO).trim() : (st.partRows && st.partRows.length ? String(st.partRows[0].r.WO).trim() : ''); } catch (e) { }
+        var lgWo = ''; try { var lr = st.cur || (st.partRows && st.partRows.length ? st.partRows[0].r : null); lgWo = lr ? String(lr.WO).trim() + lgLotTxt(lr) : ''; } catch (e) { }
         var m = { line: l, lots: lots, cur: last, t: lastT, lgWo: lgWo, lgDone: !!st.complete, hasProg: !!st.hasProg };
         if (last) {
             m.skipped = lots.filter(function (o) { return o.i < last.i && o.asm < o.plan; });
@@ -23448,7 +23515,7 @@ window.renderLGMatchTable = function() {
         list.forEach(function (p) {
             var s = st[String(p.id)], r = { WO: String(p.WO).trim(), partNo: String(p.partNo).trim(), line: String(p.line || '').trim(), plan: parseFloat(p.orderQty) || 0, scanned: s ? (s.scanned || 0) : 0 };
             var k = up(r.WO) + '|' + up(r.line);
-            var g = map[k]; if (!g) { g = map[k] = { date: date, WO: r.WO, line: r.line, parts: [] }; order.push(k); }
+            var g = map[k]; if (!g) { g = map[k] = { date: date, WO: r.WO, line: r.line, parts: [], lots: lgLotNote(p) }; order.push(k); }
             var q = g.parts.find(function (x) { return up(x.partNo) === up(r.partNo); });
             if (q) { q.plan += r.plan; q.scanned += r.scanned; } else g.parts.push({ partNo: r.partNo, line: r.line, plan: r.plan, scanned: r.scanned });
         });
@@ -23599,7 +23666,7 @@ window.renderLGMatchTable = function() {
         var st = x.state === 'done' ? ['#bbf7d0', '#166534', T('✔ ประกอบจบแล้ว', '✔ Assembly done')] : x.state === 'closed' ? ['#e2e8f0', '#475569', T('ปิดงานแล้ว', 'Closed')] : x.state === 'run' ? ['#fef3c7', '#b45309', T('กำลังประกอบ', 'In progress')] : ['#e0ecff', '#1d4ed8', T('ยังไม่เริ่ม', 'Not started')];
         var last = null; S.rows.forEach(function (r) { if (r.planDate === x.date && up(r.WO) === up(x.WO) && (!x.line || !r.line || up(r.line) === up(x.line)) && (!last || new Date(r.keyedAt) > new Date(last.keyedAt))) last = r; });
         var ck = (S.multi && selectable(x)) ? '<input type="checkbox" class="as-ck" data-k="' + esc(gkey(x)) + '"' + (S.sel[gkey(x)] ? ' checked' : '') + '> ' : '';
-        var h = '<div class="as-card ' + x.state + (tag === 'carry' ? ' carry' : '') + '" data-t="' + tag + '" data-i="' + i + '"><div><div class="as-wo">' + ck + esc(x.WO) + (multi ? '<span class="as-tag">⇄ ' + T('รันคู่', 'Co-run') + '</span>' : '') + (tag === 'carry' ? '<span class="as-tag c">' + T('ค้างจาก ', 'From ') + esc(dm(x.date)) + '</span>' : '') + '</div><div class="as-pn">' + x.parts.map(function (p) { return esc(p.partNo); }).join(' / ') + (x.line ? ' · ' + esc(x.line) : '') + '</div></div>'
+        var h = '<div class="as-card ' + x.state + (tag === 'carry' ? ' carry' : '') + '" data-t="' + tag + '" data-i="' + i + '"><div><div class="as-wo">' + ck + esc(x.WO) + (multi ? '<span class="as-tag">⇄ ' + T('รันคู่', 'Co-run') + '</span>' : '') + (tag === 'carry' ? '<span class="as-tag c">' + T('ค้างจาก ', 'From ') + esc(dm(x.date)) + '</span>' : '') + (x.lots ? '<span class="as-tag" style="background:#e0f2fe;color:#0369a1">✂ ' + esc(x.lots) + '</span>' : '') + '</div><div class="as-pn">' + x.parts.map(function (p) { return esc(p.partNo); }).join(' / ') + (x.line ? ' · ' + esc(x.line) : '') + '</div></div>'
             + '<div><div class="as-big">' + (multi ? x.parts.map(function (p, k) { return String.fromCharCode(65 + k) + ' ' + num(p.asm) + ' <small>/ ' + num(p.plan) + '</small>'; }).join(' &nbsp; ') : num(x.asm) + ' <small>/ ' + num(x.plan) + T(' ชิ้น', ' pcs') + '</small>') + '<span class="as-st" style="background:' + st[0] + ';color:' + st[1] + '">' + st[2] + '</span></div>'
             + '<div class="as-bar"><i style="width:' + Math.min(100, x.pct) + '%;background:' + (x.state === 'done' ? '#22c55e' : x.state === 'run' ? '#f59e0b' : x.state === 'closed' ? '#94a3b8' : '#3b82f6') + '"></i></div></div>'
             + '<div><div class="as-btns">' + (canKey() && x.state !== 'closed' ? (multi ? '' : '<button type="button" class="as-btn" data-a="q" data-v="50">+50</button><button type="button" class="as-btn" data-a="q" data-v="100">+100</button>') + '<button type="button" class="as-btn p" data-a="k">' + T('+ คีย์ยอด', '+ Key in') + '</button>' : '')
@@ -23620,7 +23687,7 @@ window.renderLGMatchTable = function() {
         if (!S.date) S.date = today();
         var m = model(), td = today(), carryView = S.view === 'carry';
         if (NT()) NT().ensure(m.list.map(function (x) { return x.date; }).concat([S.date]));
-        var sig = JSON.stringify([NT() ? NT().ver() : 0, S.date, S.line, S.q, S.view, S.multi, S.sel, S.hideDone, S.err, S.closedOk, en(), canKey(), canEdit(), m.counts, m.carry.length, [m.list].map(function (a) { return a.map(function (x) { return [x.date, x.WO, x.state, x.asm, x.plan, x.scanned, x.parts.map(function (p) { return p.asm + '/' + p.plan; })]; }); })]);
+        var sig = JSON.stringify([NT() ? NT().ver() : 0, S.date, S.line, S.q, S.view, S.multi, S.sel, S.hideDone, S.err, S.closedOk, en(), canKey(), canEdit(), m.counts, m.carry.length, [m.list].map(function (a) { return a.map(function (x) { return [x.date, x.WO, x.state, x.asm, x.plan, x.scanned, x.lots, x.parts.map(function (p) { return p.asm + '/' + p.plan; })]; }); })]);
         if (!force && sig === S.sig) return;
         S.sig = sig;
         var fo = document.activeElement, keepFind = fo && fo.id === 'assy-find', caret = keepFind ? fo.selectionStart : 0;
@@ -23910,7 +23977,7 @@ window.renderLGMatchTable = function() {
     function dow(s) { var p = String(s).split('-'); var d = new Date(+p[0], +p[1] - 1, +p[2], 12, 0, 0); return (en() ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] : ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'])[d.getDay()]; }
     function up(s) { return String(s == null ? '' : s).trim().toUpperCase(); }
     function f1(h) { return (Math.round(h * 10) / 10).toFixed(1); }
-    function rk(p) { return up(p.WO) + '|' + up(p.partNo); }
+    function rk(p) { return up(p.WO) + '|' + up(p.partNo) + lgSp(p); }
     function lineOf(p) { return String(p && p.line != null ? p.line : '').trim() || '-'; }
     function isExt(p) { try { return typeof window.lgIsExtPlan === 'function' ? !!window.lgIsExtPlan(p) : false; } catch (e) { return false; } }
     function clock(h) { var d = new Date(Date.now() + h * 3600e3), n = new Date(), t = pad(d.getHours()) + ':' + pad(d.getMinutes()); return d.toDateString() === n.toDateString() ? t : T('พรุ่งนี้ ', 'Tomorrow ') + t; }
@@ -23928,7 +23995,7 @@ window.renderLGMatchTable = function() {
         var st = {}; try { computeLGMatchStatus().forEach(function (r) { st[String(r.id)] = r; }); } catch (e) { }
         stCache = { k: k, t: Date.now(), v: st }; return st;
     }
-    function recvMap() { var m = {}; try { (db.lgReceiveLog || []).forEach(function (x) { var k = up(x.WO) + '|' + up(x.partNo); m[k] = (m[k] || 0) + (parseFloat(x.qty) || 0); }); } catch (e) { } return m; }
+    function recvMap() { var m = {}; try { (db.lgReceiveLog || []).forEach(function (x) { var k = up(x.WO) + '|' + up(x.partNo); m[k] = (m[k] || 0) + (parseFloat(x.qty) || 0); }); } catch (e) { } return lgSplitRV(m); }
     function asmIndex() {
         var a = {}, b = {};
         S.rows.forEach(function (x) {
@@ -23947,10 +24014,10 @@ window.renderLGMatchTable = function() {
             (db.lgPlan || []).forEach(function (p) {
                 if (!p || p.planCancelledAt || isExt(p)) return;
                 var d = lgPlanDateOf(p); if (d < from || d > to) return;
-                var s = st[String(p.id)], line = String(p.line || '').trim(), k = d + '|' + up(p.WO) + '|' + up(line);
-                var g = map[k]; if (!g) { g = map[k] = { date: d, WO: String(p.WO).trim(), line: line, parts: {} }; order.push(k); }
+                var s = st[String(p.id)], line = String(p.line || '').trim(), k = d + '|' + up(p.WO) + '|' + up(line) + lgSp(p);
+                var g = map[k]; if (!g) { g = map[k] = { date: d, WO: String(p.WO).trim(), sp: lgSp(p), lot: lgLotTxt(p), line: line, parts: {} }; order.push(k); }
                 var pk = up(p.partNo), q = g.parts[pk];
-                if (!q) q = g.parts[pk] = { partNo: String(p.partNo).trim(), name: '', plan: 0, scanned: 0 };
+                if (!q) q = g.parts[pk] = { partNo: String(p.partNo).trim(), name: '', plan: 0, scanned: 0, row: p };
                 if (!q.name && p.partName) q.name = String(p.partName).trim();
                 q.plan += parseFloat(p.orderQty) || 0; q.scanned += s ? (s.scanned || 0) : 0;
             });
@@ -23959,7 +24026,7 @@ window.renderLGMatchTable = function() {
             var g = map[k]; g.parr = Object.keys(g.parts).map(function (x) { return g.parts[x]; });
             g.plan = 0; g.asm = 0; g.capped = 0; g.scanned = 0; g.out = 0; g.recv = 0;
             g.parr.forEach(function (p) {
-                p.asm = asmOf(ix, g.date, g.WO, p.partNo, g.line); p.recv = Math.min(p.plan, RV[up(g.WO) + '|' + up(p.partNo)] || 0);
+                p.asm = lgSplitDay(p.row, asmOf(ix, g.date, g.WO, p.partNo, g.line)); p.recv = Math.min(p.plan, RV[up(g.WO) + '|' + up(p.partNo) + g.sp] || 0);
                 g.plan += p.plan; g.asm += p.asm; g.capped += Math.min(p.asm, p.plan); g.scanned += p.scanned; g.out += Math.min(p.scanned, p.plan); g.recv += p.recv;
             });
             g.full = g.parr.length > 0 && g.parr.every(function (p) { return p.plan > 0 && p.asm >= p.plan; });
@@ -23999,10 +24066,10 @@ window.renderLGMatchTable = function() {
                 if (isExt(p)) { h += ord / u; continue; }
                 if (done[rk(p)]) continue;
                 var made = Math.min(ord, part[rk(p)] || 0), rem = Math.max(0, ord - made);
-                var nco = all.filter(function (q) { return !isExt(q) && up(q.WO) === up(p.WO); }).length, kdiv = nco >= 2 ? nco : 1, run = rem / u / kdiv;
-                var asm = asmOf(ix, d, p.WO, p.partNo, line), sc = 0; try { var sm = statusMap()[String(p.id)]; sc = sm ? (sm.scanned || 0) : 0; } catch (e) { }
+                var nco = all.filter(function (q) { return !isExt(q) && up(q.WO) + lgSp(q) === up(p.WO) + lgSp(p); }).length, kdiv = nco >= 2 ? nco : 1, run = rem / u / kdiv;
+                var asm = lgSplitDay(p, asmOf(ix, d, p.WO, p.partNo, line)), sc = 0; try { var sm = statusMap()[String(p.id)]; sc = sm ? (sm.scanned || 0) : 0; } catch (e) { }
                 var sent = Math.max(sc, made, Math.min(ord, RV[rk(p)] || 0));
-                var seg = { date: d, WO: String(p.WO).trim(), partNo: String(p.partNo).trim(), line: line, ord: ord, made: made, rem: rem, startH: h, runH: run, kdiv: kdiv, asm: asm, sent: sent };
+                var seg = { date: d, WO: String(p.WO).trim() + lgLotTxt(p), partNo: String(p.partNo).trim(), line: line, ord: ord, made: made, rem: rem, startH: h, runH: run, kdiv: kdiv, asm: asm, sent: sent };
                 seg.np = (i === 0 && noProg); seg.cov = Math.min(rem, Math.max(0, asm - made));
                 if (!short && seg.cov < rem) short = { seg: seg, atH: h + seg.cov / u / kdiv };
                 segs.push(seg); h += run;
@@ -24081,8 +24148,8 @@ window.renderLGMatchTable = function() {
         var pr = progOf(line, d), lots = [], map = {};
         all.forEach(function (p) {
             if (isExt(p)) return;
-            var k = up(p.WO), L = map[k];
-            if (!L) { L = map[k] = { WO: String(p.WO).trim(), parts: [], ord: 0, made: 0, date: d, line: line }; lots.push(L); }
+            var k = up(p.WO) + lgSp(p), L = map[k];
+            if (!L) { L = map[k] = { k: k, WO: String(p.WO).trim() + lgLotTxt(p), parts: [], ord: 0, made: 0, date: d, line: line }; lots.push(L); }
             var ord = parseFloat(p.orderQty) || 0, sm = null; try { sm = st[String(p.id)]; } catch (e) { }
             var sc = sm ? (sm.scanned || 0) : 0, rv = Math.min(ord, RV[rk(p)] || 0), made = pr.done[rk(p)] ? ord : Math.min(ord, pr.part[rk(p)] || 0), sent = Math.max(sc, made, rv);
             L.parts.push({ partNo: String(p.partNo).trim(), ord: ord, made: made, dn: pr.has ? !!pr.done[rk(p)] : false, dl: ord > 0 && sent >= ord });   // 'ผลิตแล้ว' ต้องมาจากที่ LG อัปเดตความคืบหน้าเท่านั้น — ส่ง/รับครบ = dl (ส่งครบแล้ว) ไม่ใช่ผลิตแล้ว
@@ -24178,9 +24245,9 @@ window.renderLGMatchTable = function() {
         function lc(l, d) { var k = l + '|' + d; return LC[k] || (LC[k] = lotsOf(l, d, st, RV)); }
         var lgNow = A ? sel.map(function (l) { return lgNowOf(l, lgD, st, RV); }).filter(Boolean) : [];
         var sg = (day ? inSel.filter(function (g) { return g.date === S.date; }) : gs.filter(function (g) { return !(g.date < td && g.done); }));
-        function order(g) { var X = lc(g.line || '-', g.date), n = X.lots.findIndex(function (L) { return up(L.WO) === up(g.WO); }); return n < 0 ? 999 : n; }
+        function order(g) { var X = lc(g.line || '-', g.date), n = X.lots.findIndex(function (L) { return L.k === up(g.WO) + g.sp; }); return n < 0 ? 999 : n; }
         sg = sg.map(function (g) { return { g: g, o: order(g) }; }).sort(function (a, b) { return a.g.date < b.g.date ? -1 : a.g.date > b.g.date ? 1 : (a.g.line || '-') < (b.g.line || '-') ? -1 : (a.g.line || '-') > (b.g.line || '-') ? 1 : a.o - b.o; }).map(function (x) {
-            var g = x.g, X = lc(g.line || '-', g.date), L = X.lots.find(function (q) { return up(q.WO) === up(g.WO); });
+            var g = x.g, X = lc(g.line || '-', g.date), L = X.lots.find(function (q) { return q.k === up(g.WO) + g.sp; });
             g.lgs = g.closed ? 'closed' : L ? (L.s === 'cur' ? 'run' : L.s === 'done' ? 'done' : L.dlv ? 'sent' : 'next') : 'next';
             return g;
         });
@@ -24193,7 +24260,7 @@ window.renderLGMatchTable = function() {
                 if (!q) { q = PT[k] = { partNo: p.partNo, name: '', plan: 0, asm: 0, wos: [], lines: {}, late: false }; parts.push(q); }
                 if (!q.name && p.name) q.name = p.name;
                 q.plan += p.plan; q.asm += p.asm; q.lines[g.line || '-'] = 1;
-                q.wos.push({ WO: g.WO, plan: p.plan, asm: p.asm, date: g.date });
+                q.wos.push({ WO: g.WO + g.lot, plan: p.plan, asm: p.asm, date: g.date });
                 if (g.date < td && p.asm < p.plan) q.late = true;
             });
         });
@@ -24389,7 +24456,7 @@ window.renderLGMatchTable = function() {
             lg: m.lgNow.map(function (X) { return { line: X.line, badge: lgBadge(X.state), state: X.state, head: lgHead(X), cur: X.state === 'run' ? { pct: X.pct } : null, lots: chipsOf(X, 7), two: [atBig(m.at[X.line]), { ok: '#16a34a', warn: '#d97706', bad: '#e11d48', none: '#64748b' }[m.at[X.line] ? m.at[X.line].cls : 'none'], m.showRisk && m.byLine[X.line] ? aheadBig(m.byLine[X.line]) : '—', m.showRisk && odd(m.at[X.line], m.byLine[X.line]) ? '⚠ ' + ODD() : ''] }; }),
             tblTitle: T('รายการ WO (เรียงตามคิวที่ LG ผลิต)', 'WO list (in LG production order)'),
             cols: [T('WO · พาร์ท', 'WO · part'), T('ไลน์', 'Line'), T('แผน', 'Plan'), T('ประกอบ', 'Assembled'), T('ยิงออก', 'Scanned'), T('LG รับ', 'LG recv'), T('% ประกอบ', '% assembled'), T('คิว LG', 'LG queue')],
-            rows: list.map(function (g) { return { wo: g.WO + (g.parr.length > 1 ? ' ⇄ ' + T('รันคู่', 'co-run') : ''), part: g.parr.map(function (p) { return p.partNo; }).join(' / ') + (m.day ? '' : ' · ' + dm(g.date)), line: g.line || '-', plan: num(g.plan), asm: num(g.asm), out: num(g.scanned), recv: num(g.recv), pct: g.pct, col: pcol(g), lg: g.lgs === 'run' ? 'run' : g.lgs === 'done' ? 'done' : 'next', lgT: lgText(g), cur: g.lgs === 'run', note: (function () { var n = window.__assyNote ? window.__assyNote.get(g.date, g.WO, g.line) : null; return n ? { t: n.note, by: n.by || '', at: String(n.at || '').slice(11, 16) } : null; })() }; }),
+            rows: list.map(function (g) { return { wo: g.WO + g.lot + (g.parr.length > 1 ? ' ⇄ ' + T('รันคู่', 'co-run') : ''), part: g.parr.map(function (p) { return p.partNo; }).join(' / ') + (m.day ? '' : ' · ' + dm(g.date)), line: g.line || '-', plan: num(g.plan), asm: num(g.asm), out: num(g.scanned), recv: num(g.recv), pct: g.pct, col: pcol(g), lg: g.lgs === 'run' ? 'run' : g.lgs === 'done' ? 'done' : 'next', lgT: lgText(g), cur: g.lgs === 'run', note: (function () { var n = window.__assyNote ? window.__assyNote.get(g.date, g.WO, g.line) : null; return n ? { t: n.note, by: n.by || '', at: String(n.at || '').slice(11, 16) } : null; })() }; }),
             moreTxt: T('และอีก {n} รายการ', 'and {n} more'), maxRows: 24,
             partsTitle: T('ยอดรวมตามพาร์ท', 'Totals by part'),
             partsNote: T(m.parts.length + ' พาร์ท · ' + (pShort ? 'ขาดอีก ' + num(pShort) + ' ชิ้น' : 'ครบทุกพาร์ท ✔'), m.parts.length + ' part(s) · ' + (pShort ? num(pShort) + ' pcs short' : 'all complete ✔')),
@@ -24583,7 +24650,7 @@ if (m.showRisk) { h += '<span class="ms-2 text-muted small">' + T('ดูล่�
             h += '<div class="sx-card"><h6>' + T('รายการ WO ของแพลนวันที่ ', 'WO list of plan date ') + esc(dayLabel(S.date)) + '</h6><div class="sx-scroll" style="max-height:400px;overflow-x:auto"><table class="sx"><thead><tr><th>#</th><th class="l">' + T('WO · พาร์ท', 'WO · part') + '</th><th class="l">' + T('ไลน์', 'Line') + '</th><th>' + T('แผน', 'Plan') + '</th><th>' + T('ประกอบ', 'Assembled') + '</th><th>' + T('ยิงออก', 'Scanned') + '</th><th>' + T('LG รับ', 'LG recv') + '</th><th class="l">' + T('% ประกอบ', '% assembled') + '</th><th class="l">' + T('คิว LG', 'LG queue') + '</th></tr></thead><tbody>';
             if (!m.list.length) h += '<tr><td colspan="9" class="text-center text-muted">' + T('ไม่มีแพลน LG ของวันนี้ในไลน์ที่เลือก', 'No LG plan for this day on the selected line') + '</td></tr>';
             m.list.forEach(function (g, i) {
-                h += '<tr class="' + (g.lgs === 'run' ? 'sx-cur' : '') + '"><td>' + (i + 1) + '</td><td class="l"><b>' + esc(g.WO) + '</b>' + (g.parr.length > 1 ? ' <span class="sx-pill">⇄ ' + T('รันคู่', 'co-run') + '</span>' : '') + '<div class="text-muted small">' + g.parr.map(function (p) { return esc(p.partNo); }).join(' / ') + '</div>' + (window.__assyNote ? window.__assyNote.tag(g.date, g.WO, g.line, false) : '') + '</td><td class="l">' + esc(g.line || '-') + '</td><td>' + num(g.plan) + '</td><td>' + num(g.asm) + '</td><td>' + num(g.scanned) + '</td><td>' + num(g.recv) + '</td><td class="l">' + pctBar(g.pct, pcol(g)) + '</td><td class="l"><span class="sx-pill ' + (g.lgs === 'run' ? 'run' : g.lgs === 'done' ? 'done' : '') + '">' + esc(lgText(g)) + '</span></td></tr>';
+                h += '<tr class="' + (g.lgs === 'run' ? 'sx-cur' : '') + '"><td>' + (i + 1) + '</td><td class="l"><b>' + esc(g.WO) + '</b>' + lgLotBadge(g.parr[0] && g.parr[0].row) + (g.parr.length > 1 ? ' <span class="sx-pill">⇄ ' + T('รันคู่', 'co-run') + '</span>' : '') + '<div class="text-muted small">' + g.parr.map(function (p) { return esc(p.partNo); }).join(' / ') + '</div>' + (window.__assyNote ? window.__assyNote.tag(g.date, g.WO, g.line, false) : '') + '</td><td class="l">' + esc(g.line || '-') + '</td><td>' + num(g.plan) + '</td><td>' + num(g.asm) + '</td><td>' + num(g.scanned) + '</td><td>' + num(g.recv) + '</td><td class="l">' + pctBar(g.pct, pcol(g)) + '</td><td class="l"><span class="sx-pill ' + (g.lgs === 'run' ? 'run' : g.lgs === 'done' ? 'done' : '') + '">' + esc(lgText(g)) + '</span></td></tr>';
             });
             h += '</tbody></table></div><div class="sx-note">' + T('คิว LG = ลำดับที่ LG ผลิตของไลน์นั้น • % ประกอบ = ยอดที่ Assy คีย์ ÷ แผน', 'LG queue = the order LG produces on that line • % assembled = keyed by Assy ÷ plan') + '</div></div>';
         } else {
@@ -33041,7 +33108,7 @@ window.printLGTags = async function() {
             return `<tr>
                 <td class="text-center"><input type="checkbox" class="form-check-input lg-pick" data-i="${i}" data-printed="${p.printedAt ? 1 : 0}" checked></td>
                 <td class="text-center">${i + 1}</td>
-                <td class="fw-bold">${esc(p.WO)}</td>
+                <td class="fw-bold">${esc(p.WO)}${window.lgLotBadge ? window.lgLotBadge(p) : ''}</td>
                 <td>${esc(p.partNo)}</td>
                 <td class="text-center">${esc(p.orderQty)}</td>
                 <td class="text-center">${esc(p.carrierQty || '-')}</td>
@@ -33411,7 +33478,7 @@ function buildLGPlanSheetHtml(list, planDate) {
             <td class="c no">${i + 1}</td>
             <td class="c">${esc(p.startDateTime || '-')}</td>
             <td class="c"><span class="line">${esc(p.line || '-')}</span></td>
-            <td class="wo">${esc(p.WO)}</td>
+            <td class="wo">${esc(p.WO)}${window.lgLotTxt ? `<div class="sub">${esc(window.lgLotTxt(p))}</div>` : ''}</td>
             <td class="part">${esc(p.partNo)}</td>
             <td>${esc(p.partName || '-')}<div class="sub">${esc(p.model || '')}${p.modelSuffix ? ' · ' + esc(p.modelSuffix) : ''}</div></td>
             <td class="c qty">${esc(p.orderQty)}</td>
@@ -35942,8 +36009,8 @@ renderLGTagPrintWindow = function(tags, printWin) {
         if (qq) show = show.filter(r => (String(r.WO) + ' ' + String(r.partNo) + ' ' + String(r.partName || '')).toLowerCase().indexOf(qq) !== -1);
 
         document.getElementById('lgd-tbody').innerHTML = show.length ? show.map(r => `
-            <tr class="${r.st === 'od' ? 'od' : ''}">
-                <td><div class="lgd-wo">${esc(r.WO)}</div><div class="lgd-pn">${esc(r.partNo)}${r.partName ? ' · ' + esc(r.partName) : ''}</div></td>
+            <tr data-pid="${esc(r.id)}" class="${r.st === 'od' ? 'od' : ''}">
+                <td><div class="lgd-wo">${esc(r.WO)}</div><div class="lgd-pn">${esc(r.partNo)}${r.partName ? ' · ' + esc(r.partName) : ''}${window.lgLotTxt && lgLotTxt(r) ? ' · ' + lgLotBadge(r) : ''}</div></td>
                 <td><span class="lgd-mod ${modCls(r.model)}">${esc(r.model || '-')}</span></td>
                 <td><span class="lgd-l2">${esc(r.line || '-')}</span></td>
                 <td class="text-nowrap">${r.due ? hm(r.due) : esc(r.startDateTime || '-')}</td>
@@ -35972,10 +36039,10 @@ renderLGTagPrintWindow = function(tags, printWin) {
         const box = (label, val, bg, fg) => `<div style="flex:1;background:${bg};color:${fg};border-radius:12px;padding:12px 14px;"><div style="font-size:12px;font-weight:700;opacity:.9;">${esc(label)}</div><div style="font-size:28px;font-weight:800;line-height:1.15;">${val}</div></div>`;
         const td = 'padding:' + pd + 'px 8px;border-bottom:1px solid #e6ebf2;';
         const body = rows.map((r, i) => `
-            <tr style="${r.st === 'od' ? 'background:#fff1f2;' : ''}">
+            <tr data-pid="${esc(r.id)}" style="${r.st === 'od' ? 'background:#fff1f2;' : ''}">
                 <td style="${td}text-align:center;color:#7a8799;">${i + 1}</td>
                 <td style="${td}font-weight:800;">${esc(r.WO)}</td>
-                <td style="${td}">${esc(r.partNo)}${dense ? ` <span style="font-size:11px;color:#7a8799;">· ${esc(r.partName || '')}</span>` : `<div style="font-size:11px;color:#7a8799;">${esc(r.partName || '')}</div>`}</td>
+                <td style="${td}">${esc(r.partNo)}${dense ? ` <span style="font-size:11px;color:#7a8799;">· ${esc(r.partName || '')}</span>` : `<div style="font-size:11px;color:#7a8799;">${esc(r.partName || '')}</div>`}${window.lgLotTxt && lgLotTxt(r) ? ' ' + lgLotBadge(r) : ''}</td>
                 <td style="${td}text-align:center;">${esc(r.model || '-')}</td>
                 <td style="${td}text-align:center;">${esc(r.line || '-')}</td>
                 <td style="${td}text-align:center;white-space:nowrap;">${r.due ? hm(r.due) : esc(r.startDateTime || '-')}</td>
@@ -37030,7 +37097,7 @@ renderLGTagPrintWindow = function(tags, printWin) {
             if (!matchInPlan) {
                 resultLines.push(`⚠️ ไม่พบ WO <b>${group.WO}</b> / ${parsed.partNo} ในแพลน (บันทึกไว้แล้ว)`);
             } else {
-                const updated = computeLGMatchStatus().find(r => String(r.WO).trim() === group.WO && String(r.partNo).trim() === parsed.partNo);
+                const updated = lgPickLot(computeLGMatchStatus().filter(r => String(r.WO).trim() === group.WO && String(r.partNo).trim() === parsed.partNo));
                 if (updated && updated.isComplete) resultLines.push(`✅ ครบแล้ว! WO <b>${group.WO}</b> (+${group.qty} ชิ้น) → ${updated.scanned}/${updated.orderQty}`);
                 else if (updated) resultLines.push(`➕ WO <b>${group.WO}</b> +${group.qty} ชิ้น → ${updated.scanned}/${updated.orderQty} (เหลืออีก ${updated.remaining})`);
             }
@@ -37875,7 +37942,7 @@ renderLGTagPrintWindow = function(tags, printWin) {
                 if (!wo) return;
                 const pnEl = tr.querySelector('.lgd-pn');
                 const part = pnEl ? pnEl.textContent.split(' · ')[0] : '';
-                const p = byK.get(key(wo.textContent, part));
+                const p = planRows.find(x => x.row && x.row.id != null && String(x.row.id) === tr.getAttribute('data-pid')) || byK.get(key(wo.textContent, part));
                 const tds = tr.children;
                 if (!p || tds.length < 8) return;
                 const e = p.e, o = p.o;
@@ -38048,7 +38115,7 @@ renderLGTagPrintWindow = function(tags, printWin) {
         rows.forEach(tr => {
             const c = tr.children;
             const wo = c[1].textContent, part = (c[2].firstChild ? c[2].firstChild.textContent : c[2].textContent);
-            const e = (typeof lgSplitRow === 'function') ? lgSplitRow(wo, part, idx.byKey.get(key(wo, part)) || emptyE) : (idx.byKey.get(key(wo, part)) || emptyE);   // LG-SPLIT
+            const e = (typeof lgSplitRow === 'function') ? lgSplitRow(wo, part, idx.byKey.get(key(wo, part)) || emptyE, tr.getAttribute('data-pid')) : (idx.byKey.get(key(wo, part)) || emptyE);   // LG-SPLIT
             const o = parseFloat(String(c[6].textContent).replace(/,/g, '')) || 0;
             sumO += o; sumIn += Math.min(e.inn, o);
             trQty += e.transit; e.tDocs.forEach(d => { if (!trD.has(d)) { trD.add(d); if (idx.outDocs.get(d).stuck) stuck++; } });
@@ -38459,7 +38526,7 @@ renderLGTagPrintWindow = function(tags, printWin) {
                 if (!wo) return;
                 const pnEl = tr.querySelector('.lgd-pn');
                 const part = pnEl ? pnEl.textContent.split(' · ')[0] : '';
-                const p = byK.get(key(wo.textContent, part));
+                const p = planRows.find(x => x.row && x.row.id != null && String(x.row.id) === tr.getAttribute('data-pid')) || byK.get(key(wo.textContent, part));
                 const tds = tr.children;
                 if (!p || tds.length < 8) return;
                 const e = p.e, o = p.o;
@@ -38635,7 +38702,7 @@ renderLGTagPrintWindow = function(tags, printWin) {
             const c = tr.children;
             const wo = c[1].textContent, part = (c[2].firstChild ? c[2].firstChild.textContent : c[2].textContent);
             const k = key(wo, part); keys.add(k);
-            const e = (typeof lgSplitRow === 'function') ? lgSplitRow(wo, part, idx.byKey.get(k) || emptyE) : (idx.byKey.get(k) || emptyE);   // LG-SPLIT
+            const e = (typeof lgSplitRow === 'function') ? lgSplitRow(wo, part, idx.byKey.get(k) || emptyE, tr.getAttribute('data-pid')) : (idx.byKey.get(k) || emptyE);   // LG-SPLIT
             const o = parseFloat(String(c[6].textContent).replace(/,/g, '')) || 0;
             sumO += o; sumIn += Math.min(e.inn, o); sumOut += Math.min(parseFloat(String(c[7].textContent).replace(/,/g, '')) || 0, o);
             trQty += e.transit; e.tDocs.forEach(d => { if (!trD.has(d)) { trD.add(d); if (idx.outDocs.get(d).stuck) stuck++; } });
@@ -39079,7 +39146,10 @@ renderLGTagPrintWindow = function(tags, printWin) {
     const iconOf = (l) => { const i = l && l.querySelector('i'); return i ? i.className.replace(/\bme-\d\b/, '').trim() : 'bi bi-speedometer2'; };
 
     function updateChip() {
-        const r = document.querySelector('input[name="dashToggle"]:checked');
+        // CRUMB-FIX: ยึดหน้าแดชบอร์ดที่โชว์อยู่จริงก่อน (กันป้ายค้างชื่อเดิม ถ้ามีที่ไหนสลับหน้าโดยไม่ได้ติ๊กปุ่มเลือก)
+        const VIS = [['view-dash-sales', 'btn-dash-sales'], ['view-dash-rack', 'btn-dash-rack'], ['view-dash-vehicle', 'btn-dash-vehicle'], ['view-dash-lg', 'btn-dash-lg']];
+        const vis = VIS.find((v) => { const e = document.getElementById(v[0]); return e && !e.classList.contains('d-none'); });
+        const r = (vis && document.getElementById(vis[1])) || document.querySelector('input[name="dashToggle"]:checked');
         const l = r ? labelOf(r.id) : null;
         const key = (l ? textOf(l) : '') + '|' + (l ? iconOf(l) : '');
         if (chip.dataset.k === key) return;
@@ -41742,11 +41812,15 @@ renderLGTagPrintWindow = function(tags, printWin) {
                 '<button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 lgep-edit"><i class="bi bi-pencil-square"></i></button>' +
                 '<button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 lgep-cancel"><i class="bi bi-x-circle"></i></button>';
             const bs = box.querySelectorAll('button');
-            bs.forEach(b => b.setAttribute('data-id', m[1]));
+            box.insertBefore(lotBtn('split', 'scissors', 'primary'), bs[1]);
+            if (canMerge(m[1])) box.insertBefore(lotBtn('merge', 'arrows-collapse', 'success'), bs[1]);
+            box.querySelectorAll('button').forEach(b => b.setAttribute('data-id', m[1]));
             mv.parentNode.appendChild(box);
         });
         tb.querySelectorAll('.lgep-edit').forEach(b => { b.title = t('edit'); });
         tb.querySelectorAll('.lgep-cancel').forEach(b => { b.title = t('cancel'); });
+        tb.querySelectorAll('.lgep-split').forEach(b => { b.title = lt('btn'); });
+        tb.querySelectorAll('.lgep-merge').forEach(b => { b.title = lt('mBtn'); });
     }
 
     // ตัดแถวที่ถูกยกเลิกออกจากข้อมูลในหน้าเว็บ (ด่านสำรอง — ปกติ Google Script ไม่ส่งแถวที่ยกเลิกมาให้อยู่แล้ว)
@@ -41803,7 +41877,7 @@ renderLGTagPrintWindow = function(tags, printWin) {
     function deny() { if (typeof Swal !== 'undefined') pop({ kind: 'warn', icon: 'shield-lock-fill', title: t('noPerm'), body: '<div class="lgep-text">' + esc(t('noPermMsg')) + '</div>', ok: t('bOk') }); }
     function fail(e) {
         const msg = String((e && e.message) || e || '');
-        const text = /Invalid action/i.test(msg) ? t('needUpdate') : msg;
+        const text = /Invalid action/i.test(msg) ? t('needUpdate') : (lang() === 'en' ? srvEn(msg) : msg);
         pop({ kind: 'cancel', icon: 'x-octagon-fill', title: t('failed'), body: '<div class="lgep-text">' + esc(text) + '</div>', ok: t('bOk') });
     }
     function toast(title, kind) {
@@ -41945,6 +42019,187 @@ renderLGTagPrintWindow = function(tags, printWin) {
         } catch (e) { fail(e); } finally { busy = false; }
     }
 
+    // ข้อความผิดพลาดจาก Google Script (เป็นไทย) → อังกฤษ
+    const SRV_EN = [
+        [/ยอดของ (.+?) ถูกคนอื่นแก้เป็น ([\d.]+) แล้ว/, 'Someone else has changed the quantity of {1} to {2}. Refresh and try again'],
+        [/ยอดล็อตแรกต้องมากกว่า 0 และน้อยกว่า ([\d.]+)/, 'The first lot must be more than 0 and less than {1}'],
+        [/ไม่พบล็อตแรกของ (.+?) ที่จะรวมกลับ/, 'The first lot of {1} was not found, so this lot cannot be merged back'],
+        [/ไม่พบรายการแพลนนี้/, 'This plan item was not found (it may have been cancelled or changed). Refresh the table and try again'],
+        [/รายการนี้ถูกยกเลิกไปแล้ว/, 'This item has already been cancelled'],
+        [/ไม่พบรหัสรายการแพลน|ไม่พบรหัสของล็อตใหม่/, 'The plan item ID is missing. Refresh the table and try again'],
+        [/ยอดใหม่ต้องเป็นตัวเลขที่มากกว่า 0/, 'The new quantity must be a number greater than 0'],
+        [/กรุณาใส่เหตุผลที่ยกเลิก/, 'Please enter a reason for cancelling'],
+        [/ไม่พบชีตแพลน LG/, 'The LG plan sheet was not found']
+    ];
+    function srvEn(m) {
+        for (let i = 0; i < SRV_EN.length; i++) { const x = SRV_EN[i][0].exec(m); if (x) return SRV_EN[i][1].replace('{1}', x[1] || '').replace('{2}', x[2] || ''); }
+        return m;
+    }
+    // ---------- LG-LOT: แบ่งล็อตการผลิต / รวมล็อตกลับ ----------
+    const LTX = {
+        th: {
+            btn: 'แบ่งล็อตการผลิต', mBtn: 'รวมล็อตกลับ',
+            title: 'แบ่งล็อตการผลิต', total: 'ยอดทั้งหมด', a: 'ผลิตก่อน (อยู่ลำดับเดิม)', b: 'ผลิตล็อตสุดท้ายของวัน', pcs: 'ชิ้น',
+            pos: 'ล็อตนี้จะไปอยู่ท้ายสุดของไลน์ {l} ต่อจาก {w}', posSelf: 'ล็อตนี้จะต่อท้ายแถวเดิม เพราะ WO นี้อยู่ท้ายไลน์ {l} อยู่แล้ว',
+            time: 'เวลาเริ่มของล็อตสุดท้าย (ประมาณ แก้ได้)', timeNote: 'ใช้บอกว่าล็อตนี้เลยกำหนดหรือยัง · เว้นว่างได้',
+            pair: 'แบ่งพาร์ทที่รันคู่กันด้วย: {p}', pairNo: 'พาร์ทรันคู่ {p} มียอดไม่พอให้แบ่งเท่านี้',
+            made: 'LG ผลิตไปแล้ว {n} ชิ้น ล็อตแรกจึงต้องไม่น้อยกว่านี้', scanned: 'สแกนออกแล้ว {n} ชิ้น ระบบจะนับเข้าล็อตที่ผลิตก่อนจนครบ แล้วส่วนที่เกินค่อยนับเข้าล็อตสุดท้าย',
+            tags: 'ปริ้นแท็กไปแล้ว {n} ใบ ใช้ต่อได้เลย ไม่ต้องปริ้นใหม่ เพราะยอดรวมของ WO เท่าเดิม',
+            save: 'แบ่งล็อต', bad: 'กรอกยอดล็อตแรกเป็นจำนวนเต็ม 1 ถึง {n}', low: 'LG ผลิตไปแล้ว {n} ชิ้น ล็อตแรกต้องไม่น้อยกว่านี้',
+            small: 'ยอดของ WO นี้น้อยเกินไป แบ่งไม่ได้', doneT: 'แบ่งล็อตไม่ได้', doneM: 'LG ผลิต WO นี้ครบแล้ว ถ้าติ๊กผิด ให้เอาติ๊กออกในหน้า "ติ๊ก WO ที่ LG ผลิตแล้ว" ก่อน',
+            busy: 'กำลังแบ่งล็อต…', ok: 'แบ่ง {w} เป็น {a} + {b} แล้ว',
+            mTitle: 'รวมล็อตกลับ?', mText: 'ยอด {b} ชิ้นของล็อตนี้จะกลับไปรวมกับล็อตแรก เป็น {n} ชิ้น ในลำดับของล็อตแรก และแถวนี้จะหายไปจากแพลน', mPair: 'พาร์ทที่รันคู่กันในล็อตนี้จะรวมกลับพร้อมกัน',
+            mOk: 'รวมกลับ', mBusy: 'กำลังรวมล็อต…', mDone: 'รวม {w} กลับเป็น {n} แล้ว',
+            mBad: 'รวมล็อตไม่ได้', mBadM: 'LG บันทึกว่าผลิตล็อตใดล็อตหนึ่งไปแล้ว ถ้ารวมกลับ ความคืบหน้าจะผิด ให้ล้างยอดผลิตของ WO นี้ในหน้า "ติ๊ก WO ที่ LG ผลิตแล้ว" ก่อน',
+            keepTags: 'ปริ้นแท็กของ WO นี้ไว้ {n} ใบ แต่ WO นี้ยังมีล็อตอื่นอยู่ในแพลน ระบบจึงไม่ยกเลิกแท็กให้ ถ้ามีแท็กเกิน ให้ยกเลิกเองที่หน้า "เช็คแท็กค้างสแกน"'
+        },
+        en: {
+            btn: 'Split production lot', mBtn: 'Merge lot back',
+            title: 'Split production lot', total: 'Total quantity', a: 'Produce first (keeps its place)', b: 'Produce as the last lot of the day', pcs: 'pcs',
+            pos: 'This lot goes to the end of line {l}, after {w}', posSelf: 'This lot goes right after the current row, because this WO is already last on line {l}',
+            time: 'Start time of the last lot (estimate, editable)', timeNote: 'Used to tell when this lot is overdue · may be left blank',
+            pair: 'Also split the part it runs together with: {p}', pairNo: 'The paired part {p} does not have enough quantity for this split',
+            made: 'LG has already made {n} pcs, so the first lot cannot be smaller', scanned: '{n} pcs are already scanned out. They count toward the lot that runs first; anything above it counts toward the last lot',
+            tags: '{n} tag(s) are already printed. Keep using them, no reprint needed, because the WO total is unchanged',
+            save: 'Split lot', bad: 'Enter a whole number from 1 to {n} for the first lot', low: 'LG has already made {n} pcs, so the first lot cannot be smaller',
+            small: 'The quantity of this WO is too small to split', doneT: 'Cannot split this lot', doneM: 'LG has finished this WO. If it was ticked by mistake, untick it in "Tick WOs LG finished" first',
+            busy: 'Splitting the lot…', ok: '{w} split into {a} + {b}',
+            mTitle: 'Merge this lot back?', mText: 'The {b} pcs of this lot go back to the first lot, making {n} pcs in the first lot\'s place, and this row leaves the plan', mPair: 'The part it runs together with in this lot is merged back too',
+            mOk: 'Merge back', mBusy: 'Merging the lot…', mDone: '{w} merged back to {n}',
+            mBad: 'Cannot merge this lot', mBadM: 'LG has recorded production on one of these lots, so merging would make the progress wrong. Clear the made quantity of this WO in "Tick WOs LG finished" first',
+            keepTags: '{n} tag(s) are printed for this WO, but another lot of it is still in the plan, so no tags are cancelled. If there are too many tags, cancel them in "Unscanned tag check"'
+        }
+    };
+    const lt = (k, v) => { let s = (LTX[lang()] || LTX.th)[k] || k; if (v) Object.keys(v).forEach(n => { s = s.split('{' + n + '}').join(v[n]); }); return s; };
+    function lotBtn(kind, icon, color) {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'btn btn-sm btn-outline-' + color + ' py-0 px-2 lgep-' + kind; b.innerHTML = IC(icon); return b;
+    }
+    const nf = (n) => (Number(n) || 0).toLocaleString('en-US');
+    const lineTx = (p) => String(p && p.line != null ? p.line : '').trim() || '-';
+    const planById = (id) => (db.lgPlan || []).find(x => String(x.id) === String(id)) || null;
+    const lotNo = (p) => { const n = parseInt(p && p.splitNo, 10); return n >= 2 ? n : 1; };
+    function canMerge(id) { const p = planById(id); if (!p || lotNo(p) < 2) return false; const i = lgLotInfo(p); return !!i && i.n > 1; }
+    // แถวที่ต้องไปด้วยกัน: WO เดียวกัน ไลน์/วัน/ล็อตเดียวกัน แต่คนละพาร์ท (รันคู่)
+    const pairsOf = (p) => (db.lgPlan || []).filter(x => x && !x.planCancelledAt && String(x.id) !== String(p.id) && up(x.WO) === up(p.WO) && up(x.partNo) !== up(p.partNo) && lgPlanDateOf(x) === lgPlanDateOf(p) && lineTx(x) === lineTx(p) && lotNo(x) === lotNo(p) && !(typeof lgIsExtPlan === 'function' && lgIsExtPlan(x)));
+    // LG ผลิตแถวนี้ไปแล้วกี่ชิ้น (Infinity = ติ๊กว่าครบแล้ว)
+    function madeOf(p) {
+        try {
+            const st = window.__lguApi.lineState(lineTx(p), lgPlanDateOf(p)); if (!st || !st.hasProg) return 0;
+            const i = st.rows.findIndex(x => String(x.id) === String(p.id)); if (i < 0) return 0;
+            if (st.nv) {
+                const k = up(p.WO) + '|' + up(p.partNo) + lgSp(p);
+                if (String(st.pg.doneWOs == null ? '' : st.pg.doneWOs).split(',').some(x => up(x) === k)) return Infinity;
+                const q = (st.partRows || []).find(x => String(x.r.id) === String(p.id)); return q ? q.q : 0;
+            }
+            return i < st.idx ? Infinity : (i === st.idx ? parseFloat(st.pg.producedQty) || 0 : 0);
+        } catch (e) { return 0; }
+    }
+    const msT = (v) => { const m = String(v == null ? '' : v).trim().match(/^(\d{4})-(\d\d)-(\d\d)[ T](\d{1,2}):(\d\d)/); if (m) return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]).getTime(); const x = v ? new Date(String(v).replace(/-/g, ' ')).getTime() : NaN; return isNaN(x) || new Date(x).getFullYear() < 2020 ? null : x; };
+    const p2 = (n) => String(n).padStart(2, '0');
+    const dtl = (ms) => { const d = new Date(ms); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + 'T' + p2(d.getHours()) + ':' + p2(d.getMinutes()); };
+    const note = (icon, text) => '<div class="lgep-warn">' + IC(icon) + '<div>' + esc(text) + '</div></div>';
+
+    async function splitLot(id) {
+        if (!allowed()) return deny();
+        if (busy) return;
+        const p = planById(id);
+        if (!p) return pop({ kind: 'warn', icon: 'search', title: t('infoTitle'), body: '<div class="lgep-text">' + esc(t('notFound')) + '</div>', ok: t('bOk') });
+        const stop = (m) => pop({ kind: 'warn', icon: 'scissors', title: lt('doneT'), body: '<div class="lgep-text">' + esc(m) + '</div>', ok: t('bOk') });
+        const tot = parseFloat(p.orderQty) || 0, made = madeOf(p), line = lineTx(p), pd = lgPlanDateOf(p);
+        if (made === Infinity || (made > 0 && made >= tot)) return stop(lt('doneM'));
+        if (tot < 2) return stop(lt('small'));
+        const r = findRow(id), scanned = r ? parseFloat(r.scanned) || 0 : 0;
+        let printed = 0; try { printed = tagImpact(p).all; } catch (e) { }
+        const prs = pairsOf(p);
+        const day = lgSortPlans((db.lgPlan || []).filter(x => x && !x.planCancelledAt && lgPlanDateOf(x) === pd && lineTx(x) === line));
+        const lastP = day[day.length - 1] || p, isLast = up(lastP.WO) === up(p.WO) && lotNo(lastP) === lotNo(p);
+        let uph = 0; try { uph = window.__lguApi.uhtOf(line) || 0; } catch (e) { }
+        const lastMs = msT(lastP.startDateTime);
+        // ล็อตท้ายเริ่ม ≈ เวลาที่ไลน์จบแผนเดิม − เวลาที่ใช้ผลิตล็อตท้าย (ยอดรวมของไลน์เท่าเดิม)
+        const guess = (mv) => lastMs == null ? '' : dtl(uph ? lastMs + Math.max(0, (parseFloat(lastP.orderQty) || 0) - mv) / uph * 3600e3 : lastMs);
+        const res = await pop({
+            kind: 'edit', icon: 'scissors', title: lt('title'), sub: t('itemFor', { w: p.WO, p: p.partNo }),
+            body: itemCard(p) +
+                '<div style="display:flex;justify-content:space-between;font-weight:800;color:#475569;font-size:.85rem"><span>' + esc(lt('total')) + '</span><span>' + nf(tot) + ' ' + esc(lt('pcs')) + '</span></div>' +
+                '<div style="display:flex;height:14px;border-radius:8px;overflow:hidden;margin:6px 0 12px;background:#e2e8f0"><i id="lgsp-b1" style="display:block;background:#2563eb;transition:width .15s"></i><i style="display:block;flex:1;background:#0ea5e9;opacity:.45"></i></div>' +
+                '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end">' +
+                '<div><label class="lgep-lbl" for="lgsp-a" style="margin-top:0;color:#1d4ed8">1 · ' + esc(lt('a')) + '</label><div class="lgep-qty"><input id="lgsp-a" type="number" min="1" max="' + (tot - 1) + '" step="1" inputmode="numeric" placeholder="0"></div></div>' +
+                '<div><label class="lgep-lbl" for="lgsp-z" style="margin-top:0;color:#0369a1">2 · ' + esc(lt('b')) + '</label><div class="lgep-qty"><input id="lgsp-z" type="number" min="1" max="' + (tot - 1) + '" step="1" inputmode="numeric" placeholder="0"></div></div></div>' +
+                '<div class="lgep-note" style="margin-top:8px;color:#475569">' + IC('arrow-down-circle-fill') + ' ' + esc(isLast ? lt('posSelf', { l: line }) : lt('pos', { l: line, w: lastP.WO })) + '</div>' +
+                '<label class="lgep-lbl" for="lgsp-t">' + esc(lt('time')) + '</label><input id="lgsp-t" class="lgep-in" type="datetime-local"><div class="lgep-note" style="margin-top:4px">' + esc(lt('timeNote')) + '</div>' +
+                (prs.length ? '<label style="display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-weight:700;font-size:.88rem;color:#c2410c;cursor:pointer"><input type="checkbox" id="lgsp-p" checked style="width:18px;height:18px;margin-top:1px"><span>⇄ ' + esc(lt('pair', { p: prs.map(x => x.partNo).join(', ') })) + '</span></label>' : '') +
+                (made > 0 ? note('gear-wide-connected', lt('made', { n: nf(made) })) : '') +
+                (scanned > 0 ? note('upc-scan', lt('scanned', { n: nf(scanned) })) : '') +
+                (printed > 0 ? note('tags-fill', lt('tags', { n: printed })) : ''),
+            ok: lt('save'), cancel: t('close'),
+            didOpen: () => {
+                const a = document.getElementById('lgsp-a'), z = document.getElementById('lgsp-z'), tm = document.getElementById('lgsp-t'), bar = document.getElementById('lgsp-b1');
+                let own = false; tm.addEventListener('input', () => { own = true; });
+                const upd = (src, dst) => {
+                    const n = parseInt(src.value, 10), ok = n > 0 && n < tot;
+                    dst.value = ok ? tot - n : '';
+                    const f = parseInt(a.value, 10) || 0; bar.style.width = (ok ? f / tot * 100 : 0) + '%';
+                    if (!own) tm.value = guess(ok ? tot - f : 0);
+                };
+                a.addEventListener('input', () => upd(a, z)); z.addEventListener('input', () => upd(z, a));
+                tm.value = guess(0); a.focus();
+            },
+            preConfirm: () => {
+                const n = Number(document.getElementById('lgsp-a').value), z = Number(document.getElementById('lgsp-z').value), pc = document.getElementById('lgsp-p');
+                const whole = Number.isInteger(tot);
+                if (!(n > 0 && n < tot) || !(z > 0) || (whole && !Number.isInteger(n)) || Math.abs(n + z - tot) > 1e-6) { Swal.showValidationMessage(lt('bad', { n: nf(tot - 1) })); return false; }
+                if (n < made) { Swal.showValidationMessage(lt('low', { n: nf(made) })); return false; }
+                const also = pc && pc.checked ? prs : [];
+                const bad = also.find(x => !((parseFloat(x.orderQty) || 0) > n) || madeOf(x) > n);
+                if (bad) { Swal.showValidationMessage(lt('pairNo', { p: bad.partNo })); return false; }
+                return { n: n, also: also, time: String(document.getElementById('lgsp-t').value || '').replace('T', ' ') };
+            }
+        });
+        if (!res.isConfirmed || !res.value) return;
+        const v = res.value, u = me(), by = u ? u.username : '', uid = () => 'lgplan-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 9);
+        const items = [p].concat(v.also).map(x => ({ id: x.id, qty: parseFloat(x.orderQty) || 0, keep: v.n, newId: uid() }));
+        busy = true;
+        try {
+            Swal.fire({ customClass: { popup: 'lgep-pop lgep-busy' }, allowOutsideClick: false, allowEscapeKey: false, showConfirmButton: false, html: '<div class="lgep-spin"></div><div class="lgep-bt">' + esc(lt('busy')) + '</div><div class="lgep-bs">' + esc(t('busyEditSub')) + '</div>' });
+            const out = await callAppsScript('splitLGPlan', { items: items, startDateTime: v.time, by: by }) || {};
+            if (!Array.isArray(out.rows)) throw new Error('Invalid action');
+            out.rows.forEach(o => {
+                const b = planById(o.id); if (!b) return;
+                const old = planById(o.newId); if (old) { b.orderQty = o.keep; return; }   // รีเฟรชข้อมูลมาก่อนแล้ว
+                const nw = Object.assign({}, b, { id: o.newId, orderQty: o.moved, sortOrder: o.sortOrder, splitNo: o.splitNo, splitFrom: b.id, startDateTime: v.time, origQty: '', qtyEditedBy: '', qtyEditedAt: '', qtyEditReason: '' });
+                b.orderQty = o.keep; db.lgPlan.push(nw);
+            });
+            rerender(); Swal.close();
+            toast(lt('ok', { w: p.WO, a: nf(v.n), b: nf(tot - v.n) }));
+        } catch (e) { fail(e); } finally { busy = false; }
+    }
+
+    async function mergeLot(id) {
+        if (!allowed()) return deny();
+        if (busy) return;
+        const p = planById(id), inf = p && lgLotInfo(p);
+        if (!inf || inf.n < 2) return pop({ kind: 'warn', icon: 'search', title: t('infoTitle'), body: '<div class="lgep-text">' + esc(t('notFound')) + '</div>', ok: t('bOk') });
+        const grp = [p].concat(pairsOf(p).filter(x => { const i = lgLotInfo(x); return i && i.n > 1; }));
+        const to = (x) => lgLotInfo(x).rows[0];
+        if (grp.some(x => madeOf(x) > 0 || madeOf(to(x)) === Infinity)) return pop({ kind: 'warn', icon: 'arrows-collapse', title: lt('mBad'), body: '<div class="lgep-text">' + esc(lt('mBadM')) + '</div>', ok: t('bOk') });
+        const q = parseFloat(p.orderQty) || 0, sum = q + (parseFloat(to(p).orderQty) || 0);
+        const res = await pop({ kind: 'edit', icon: 'arrows-collapse', title: lt('mTitle'), sub: t('itemFor', { w: p.WO, p: p.partNo }),
+            body: '<div class="lgep-text">' + esc(lt('mText', { b: nf(q), n: nf(sum) })) + '</div>' + (grp.length > 1 ? '<div class="lgep-note">⇄ ' + esc(lt('mPair')) + '</div>' : ''), ok: lt('mOk'), cancel: t('close') });
+        if (!res.isConfirmed) return;
+        busy = true;
+        try {
+            Swal.fire({ customClass: { popup: 'lgep-pop lgep-busy' }, allowOutsideClick: false, allowEscapeKey: false, showConfirmButton: false, html: '<div class="lgep-spin"></div><div class="lgep-bt">' + esc(lt('mBusy')) + '</div><div class="lgep-bs">' + esc(t('busyEditSub')) + '</div>' });
+            const u = me(), out = await callAppsScript('mergeLGPlanLot', { ids: grp.map(x => x.id), by: u ? u.username : '' }) || {};
+            if (!Array.isArray(out.rows)) throw new Error('Invalid action');
+            out.rows.forEach(o => { const b = planById(o.toId); if (b) b.orderQty = o.qty; });
+            const gone = out.rows.map(o => String(o.id));
+            db.lgPlan = (db.lgPlan || []).filter(x => gone.indexOf(String(x.id)) < 0);
+            rerender(); Swal.close();
+            toast(lt('mDone', { w: p.WO, n: nf(sum) }));
+        } catch (e) { fail(e); } finally { busy = false; }
+    }
+
     // ---------- ยกเลิกรายการ ----------
     async function cancelItem(id) {
         if (!allowed()) return deny();
@@ -41953,7 +42208,10 @@ renderLGTagPrintWindow = function(tags, printWin) {
         if (!r) return pop({ kind: 'warn', icon: 'search', title: t('infoTitle'), body: '<div class="lgep-text">' + esc(t('notFound')) + '</div>', ok: t('bOk') });
         const scanned = parseFloat(r.scanned) || 0;
         let imp = { voidDocs: [], partial: [], used: [], all: 0 }; try { imp = tagImpact(r); } catch (e) { }
+        const keepTags = imp.all > 0 && !!lgLotInfo(r);   // ยังมีล็อตอื่นของ WO นี้ใช้แท็กชุดเดียวกัน → ไม่ยกเลิกแท็ก
+        if (keepTags) imp = { voidDocs: [], partial: [], used: [], all: imp.all };
         let tagsHtml = '<div class="lgep-sect">' + esc(t('tagsHead')).toUpperCase() + '</div>';
+        if (keepTags) tagsHtml += impRow('p', 'tags-fill', lt('keepTags', { n: imp.all }), '');
         if (!imp.all) tagsHtml += impRow('n', 'tag', t('tagNone'), '');
         if (imp.voidDocs.length) tagsHtml += impRow('v', 'slash-circle-fill', t('tagVoid', { n: imp.voidDocs.length }), docChips(imp.voidDocs));
         if (imp.partial.length) {
@@ -41979,7 +42237,7 @@ renderLGTagPrintWindow = function(tags, printWin) {
         if (!res.isConfirmed || !res.value) return;
         busy = true;
         try {
-            busyPopup('busyCancel', imp.all ? 'busyCancelSub' : 'busyEditSub');
+            busyPopup('busyCancel', imp.all && !keepTags ? 'busyCancelSub' : 'busyEditSub');
             const u = me();
             const out = await callAppsScript('cancelLGPlan', { id: r.id, by: u ? u.username : '', reason: res.value.why }) || {};
             db.lgPlan = (db.lgPlan || []).filter(x => String(x.id) !== String(r.id));
@@ -42000,11 +42258,11 @@ renderLGTagPrintWindow = function(tags, printWin) {
     }
 
     document.addEventListener('click', function (e) {
-        const b = e.target && e.target.closest ? e.target.closest('.lgep-edit,.lgep-cancel') : null;
+        const b = e.target && e.target.closest ? e.target.closest('.lgep-edit,.lgep-cancel,.lgep-split,.lgep-merge') : null;
         if (!b) return;
         e.preventDefault(); e.stopPropagation();
         const id = b.getAttribute('data-id');
-        if (b.classList.contains('lgep-edit')) editQty(id); else cancelItem(id);
+        if (b.classList.contains('lgep-split')) splitLot(id); else if (b.classList.contains('lgep-merge')) mergeLot(id); else if (b.classList.contains('lgep-edit')) editQty(id); else cancelItem(id);
     }, true);
 
     // =====================================================================
@@ -44849,7 +45107,7 @@ renderLGTagPrintWindow = function(tags, printWin) {
         } catch (e) { return false; }
     }
     // กุญแจของแถวแพลน (WO + พาร์ท) ใช้จำว่า WO ไหนผลิตครบแล้ว
-    const rk = (r) => String(r.WO).trim() + '|' + String(r.partNo == null ? '' : r.partNo).trim();
+    const rk = (r) => String(r.WO).trim() + '|' + String(r.partNo == null ? '' : r.partNo).trim() + lgSp(r);
     // อ่านความคืบหน้ารูปแบบใหม่ (ติ๊กหลาย WO) — ถ้าเป็นข้อมูลรูปแบบเก่า (ผลิตถึง WO เดียว) จะคืน nv:false
     function progParse(pg) {
         const raw = pg && pg.partial != null ? String(pg.partial).trim() : '';
@@ -44859,7 +45117,7 @@ renderLGTagPrintWindow = function(tags, printWin) {
         return { nv: true, done, part };
     }
     // รวมสถานะของไลน์หนึ่งในวันแพลนหนึ่ง: ส่งเข้า / ผลิตแล้ว / เหลือให้ผลิต (เรียงตามลำดับแพลนของไลน์นั้น)
-    function recvQtyMap() { const m = {}; (db.lgReceiveLog || []).forEach(x => { const k = up(x.WO) + '|' + up(x.partNo); m[k] = (m[k] || 0) + (parseFloat(x.qty) || 0); }); return m; }   // LG-UPH-RECV
+    function recvQtyMap() { const m = {}; (db.lgReceiveLog || []).forEach(x => { const k = up(x.WO) + '|' + up(x.partNo); m[k] = (m[k] || 0) + (parseFloat(x.qty) || 0); }); return lgSplitRV(m); }   // LG-UPH-RECV
     function lineState(line, date, pgOverride) {
         const RV = recvQtyMap();   // ยอดที่ LG สแกนรับแล้ว ต่อ WO|Part
         let rows = [];
@@ -44872,7 +45130,7 @@ renderLGTagPrintWindow = function(tags, printWin) {
         let sent = 0, produced = 0, rem = 0, planTotal = 0, planLeft = 0, doneN = 0, unsent = 0;
         const partRows = [];
         rows.forEach((r, i) => {
-            const sRow = parseFloat(r.scanned) || 0, o = parseFloat(r.orderQty) || 0, aRow = RV[up(r.WO) + '|' + up(r.partNo)] || 0;   // LG-UPH-RECV
+            const sRow = parseFloat(r.scanned) || 0, o = parseFloat(r.orderQty) || 0, aRow = RV[up(r.WO) + '|' + up(r.partNo) + lgSp(r)] || 0;   // LG-UPH-RECV
             let pr = 0;
             if (pp.nv) {
                 const k = rk(r);
@@ -44880,12 +45138,12 @@ renderLGTagPrintWindow = function(tags, printWin) {
                 else { pr = Math.min(o, parseFloat(pp.part[k]) || 0); if (pr > 0) partRows.push({ r, q: pr }); }
             } else if (hasProg && idx >= 0) pr = i < idx ? o : (i === idx ? Math.min(o, parseFloat(pg.producedQty) || 0) : 0);
             sent += aRow; produced += Math.min(aRow, pr); planTotal += o;   // LG-UPH-RECV
-            rem += Math.max(0, aRow - pr); planLeft += Math.max(0, o - pr); (partRows.co = partRows.co || []).push({ w: String(r.WO).trim(), v: Math.max(0, aRow - pr) }); /* LG-CORUN-V1 */
+            rem += Math.max(0, aRow - pr); planLeft += Math.max(0, o - pr); (partRows.co = partRows.co || []).push({ w: String(r.WO).trim() + lgSp(r), v: Math.max(0, aRow - pr) }); /* LG-CORUN-V1 */
             unsent += Math.max(0, Math.max(0, o - pr) - Math.max(0, sRow - pr));
         });
        const stObj = { rows, pg, idx, hasProg, nv: pp.nv, doneN, partRows, sent, produced, rem, planTotal, planLeft, unsent, cur: idx >= 0 ? rows[idx] : null, complete: pp.nv && rows.length > 0 && doneN === rows.length };
         try { stObj.extGap = typeof window.__lgqExtGap === 'function' ? window.__lgqExtGap(line, date, stObj) : 0; } catch (e) { stObj.extGap = 0; } try { const co = {}; (partRows.co || []).forEach(function (x) { (co[x.w] = co[x.w] || []).push(x.v); }); let adj = 0, nn = 0; Object.keys(co).forEach(function (w) { const a = co[w]; if (a.length >= 2) { const s = a.reduce(function (p, q) { return p + q; }, 0); adj += s - s / a.length; nn++; } }); stObj.coRun = nn; stObj.coAdj = adj; stObj.extGapRaw = stObj.extGap; stObj.extGap = stObj.extGap - adj; } catch (e) { } /* LG-CORUN-V1 */
-        try { const bw = {}; rows.forEach(function (r) { const w = String(r.WO).trim(); (bw[w] = bw[w] || []).push(!!(pp.nv && pp.done.has(rk(r)))); }); const kw = Object.keys(bw); stObj.totW = kw.length; stObj.doneW = kw.filter(function (w) { return bw[w].every(Boolean); }).length; } catch (e) { stObj.totW = rows.length; stObj.doneW = doneN; } /* LG-CORUN-V2 */
+        try { const bw = {}; rows.forEach(function (r) { const w = String(r.WO).trim() + lgSp(r); (bw[w] = bw[w] || []).push(!!(pp.nv && pp.done.has(rk(r)))); }); const kw = Object.keys(bw); stObj.totW = kw.length; stObj.doneW = kw.filter(function (w) { return bw[w].every(Boolean); }).length; } catch (e) { stObj.totW = rows.length; stObj.doneW = doneN; } /* LG-CORUN-V2 */
         return stObj;
     }
     // ข้อความ "LG ผลิตถึงไหน" (html)
@@ -44907,7 +45165,7 @@ renderLGTagPrintWindow = function(tags, printWin) {
             if (!st.doneN && !st.partRows.length) return 'ยังไม่เริ่มผลิต';
             const bits = [];
             if (st.doneN) bits.push(`ผลิตครบ <b>${st.doneN}/${st.rows.length}</b> WO`);
-            { const gw = {}, ord = [], dn = String(st.pg && st.pg.doneWOs || '').split(',').map(s => s.trim()); st.partRows.forEach(x => { const w = String(x.r.WO).trim(); if (!gw[w]) { gw[w] = []; ord.push(w); } gw[w].push(x); }); ord.slice(0, 2).forEach(w => { const sib = st.rows.filter(r => String(r.WO).trim() === w); if (sib.length >= 2) bits.push(`กำลังผลิต <b>${esc(w)}</b> ⇄ (${sib.map(r => { const k = rk(r), x = gw[w].find(y => rk(y.r) === k); return num(x ? x.q : (dn.indexOf(k) >= 0 ? parseFloat(r.orderQty) || 0 : 0)) + '/' + num(r.orderQty); }).join(' + ')})`); else bits.push(`กำลังผลิต <b>${esc(w)}</b> (${num(gw[w][0].q)}/${num(gw[w][0].r.orderQty)})`); }); }   // LG-CORUN-V3
+            { const gw = {}, ord = [], dn = String(st.pg && st.pg.doneWOs || '').split(',').map(s => s.trim()); st.partRows.forEach(x => { const w = String(x.r.WO).trim() + lgSp(x.r); if (!gw[w]) { gw[w] = []; ord.push(w); } gw[w].push(x); }); ord.slice(0, 2).forEach(w => { const sib = st.rows.filter(r => String(r.WO).trim() + lgSp(r) === w), wn = String(gw[w][0].r.WO).trim() + lgLotTxt(gw[w][0].r); if (sib.length >= 2) bits.push(`กำลังผลิต <b>${esc(wn)}</b> ⇄ (${sib.map(r => { const k = rk(r), x = gw[w].find(y => rk(y.r) === k); return num(x ? x.q : (dn.indexOf(k) >= 0 ? parseFloat(r.orderQty) || 0 : 0)) + '/' + num(r.orderQty); }).join(' + ')})`); else bits.push(`กำลังผลิต <b>${esc(wn)}</b> (${num(gw[w][0].q)}/${num(gw[w][0].r.orderQty)})`); }); }   // LG-CORUN-V3
             return bits.join(' · ');
         }
         return String(st.pg.WO).trim() === '-' ? 'ยังไม่เริ่มผลิต' : `ผลิตถึง <b>${esc(st.pg.WO)}</b> (${num(st.pg.producedQty)}/${num(st.cur ? st.cur.orderQty : 0)})`;
@@ -45221,18 +45479,18 @@ renderLGTagPrintWindow = function(tags, printWin) {
         const en = (function () { try { return sessionStorage.getItem('currentLanguage') === 'en'; } catch (e) { return false; } })();
         if (!document.getElementById('lgco-css')) { const s = document.createElement('style'); s.id = 'lgco-css'; s.textContent = '.lgu-co{border-color:#fb923c!important;background:#fff7ed;position:relative;margin-top:14px}.lgu-co.done{background:#f0fdf4}.lgu-cotag{position:absolute;top:-10px;left:14px;background:#f97316;color:#fff;font-size:.68rem;font-weight:800;padding:1px 10px;border-radius:20px}.lgu-pl{display:inline-block;border:1px solid #fdba74;background:#fff;color:#c2410c;border-radius:20px;padding:0 8px;margin:0 4px 2px 0;font-weight:700}.lgu-co .tx small.lgu-cohint{color:#c2410c;font-weight:600}.lgu-co .qt{white-space:nowrap}'; document.head.appendChild(s); }
         const grp = [], mp = {};
-        st.rows.forEach(function (r) { const w = String(r.WO).trim(); if (mp[w] == null) { mp[w] = grp.length; grp.push([]); } grp[mp[w]].push(r); });
+        st.rows.forEach(function (r) { const w = String(r.WO).trim() + lgSp(r); if (mp[w] == null) { mp[w] = grp.length; grp.push([]); } grp[mp[w]].push(r); });
         return grp.map(function (g, gi) {
             if (g.length < 2) {
                 const r = g[0], k = rk(r), dn = ed.done.has(k), o = parseFloat(r.orderQty) || 0, pq = ed.part[k] != null && ed.part[k] !== '' ? ed.part[k] : '';
-                return `<div class="lgu-w2 ${dn ? 'done' : ''}" data-i="${gi}" data-k="${esc(k)}"><input type="checkbox" class="ck" ${dn ? 'checked' : ''}><div class="tx"><b>${esc(r.WO)}</b> · ${esc(r.partNo)}<small>แพลน ${num(o)} · ส่งแล้ว ${num(r.scanned)}</small></div>${dn ? `<span class="okb"><i class="bi bi-check-circle-fill"></i> ผลิตครบ ${num(o)}</span>` : `<span class="qt">ผลิตแล้ว<input type="number" min="0" max="${o}" step="1" inputmode="numeric" class="pq" placeholder="0" value="${esc(pq)}">ชิ้น</span>`}</div>`;
+                return `<div class="lgu-w2 ${dn ? 'done' : ''}" data-i="${gi}" data-k="${esc(k)}"><input type="checkbox" class="ck" ${dn ? 'checked' : ''}><div class="tx"><b>${esc(r.WO)}</b>${lgLotBadge(r)} · ${esc(r.partNo)}<small>แพลน ${num(o)} · ส่งแล้ว ${num(r.scanned)}</small></div>${dn ? `<span class="okb"><i class="bi bi-check-circle-fill"></i> ผลิตครบ ${num(o)}</span>` : `<span class="qt">ผลิตแล้ว<input type="number" min="0" max="${o}" step="1" inputmode="numeric" class="pq" placeholder="0" value="${esc(pq)}">ชิ้น</span>`}</div>`;
             }
             const keys = g.map(rk), os = g.map(function (r) { return parseFloat(r.orderQty) || 0; }), mx = Math.max.apply(null, os);
             const dn = keys.every(function (k) { return ed.done.has(k); });
             const q = Math.max.apply(null, keys.map(function (k, j) { return ed.done.has(k) ? os[j] : (parseFloat(ed.part[k]) || 0); }));
             const sent = g.reduce(function (a, r) { return a + (parseFloat(r.scanned) || 0); }, 0);
             const pills = g.map(function (r) { return '<span class="lgu-pl">' + esc(r.partNo) + ' ' + num(parseFloat(r.orderQty) || 0) + '</span>'; }).join('');
-            return `<div class="lgu-w2 lgu-co ${dn ? 'done' : ''}" data-i="${gi}" data-k="${esc(keys[0])}" data-g="${esc(JSON.stringify(keys))}"><span class="lgu-cotag">⇄ ${en ? 'Paired run · ' + g.length + ' parts' : 'รันคู่ ' + g.length + ' พาร์ท'}</span><input type="checkbox" class="ck" ${dn ? 'checked' : ''}><div class="tx"><b>${esc(g[0].WO)}</b> · ${en ? 'WO qty' : 'ยอด WO'} <b>${num(mx)}</b><small>${pills}</small><small>${en ? 'Sent total' : 'ส่งแล้วรวม'} ${num(sent)}</small><small class="lgu-cohint">${en ? 'Tick = all parts done · type = per part' : 'ติ๊ก = ครบทั้งคู่ · กรอก = พาร์ทละเท่านี้'}</small></div>${dn ? `<span class="okb"><i class="bi bi-check-circle-fill"></i> ${en ? 'Done' : 'ผลิตครบ'} ${num(mx)}</span>` : `<span class="qt">${en ? 'Produced' : 'ผลิตแล้ว'}<input type="number" min="0" max="${mx}" step="1" inputmode="numeric" class="pq" placeholder="0" value="${esc(q > 0 ? q : '')}">/ ${num(mx)}</span>`}</div>`;
+            return `<div class="lgu-w2 lgu-co ${dn ? 'done' : ''}" data-i="${gi}" data-k="${esc(keys[0])}" data-g="${esc(JSON.stringify(keys))}"><span class="lgu-cotag">⇄ ${en ? 'Paired run · ' + g.length + ' parts' : 'รันคู่ ' + g.length + ' พาร์ท'}</span><input type="checkbox" class="ck" ${dn ? 'checked' : ''}><div class="tx"><b>${esc(g[0].WO)}</b>${lgLotBadge(g[0])} · ${en ? 'WO qty' : 'ยอด WO'} <b>${num(mx)}</b><small>${pills}</small><small>${en ? 'Sent total' : 'ส่งแล้วรวม'} ${num(sent)}</small><small class="lgu-cohint">${en ? 'Tick = all parts done · type = per part' : 'ติ๊ก = ครบทั้งคู่ · กรอก = พาร์ทละเท่านี้'}</small></div>${dn ? `<span class="okb"><i class="bi bi-check-circle-fill"></i> ${en ? 'Done' : 'ผลิตครบ'} ${num(mx)}</span>` : `<span class="qt">${en ? 'Produced' : 'ผลิตแล้ว'}<input type="number" min="0" max="${mx}" step="1" inputmode="numeric" class="pq" placeholder="0" value="${esc(q > 0 ? q : '')}">/ ${num(mx)}</span>`}</div>`;
         }).join('');
     }
     async function openProgress(line0, date0) {
@@ -45286,7 +45544,7 @@ renderLGTagPrintWindow = function(tags, printWin) {
                     if (!u) { pv.className = 'lgu-pv lgu-none'; pv.innerHTML = `ผลิตครบ ${st.doneN}/${st.rows.length} WO · ถึง LG ${num(st.sent)} · เหลือ ${num(st.rem)} ชิ้น<small>ยังไม่ได้ตั้ง UPH ของไลน์นี้ จึงยังคำนวณชั่วโมงไม่ได้</small>`; return; }
                     const h = (st.rem + st.extGap) / u, s = status(h);
                     pv.className = 'lgu-pv lgu-' + s;
-                    pv.innerHTML = `เหลืองานอยู่ได้ ${hh(h)} ชม.<small>ถึง LG ${num(st.sent)} − LG ผลิตแล้ว ${num(st.produced)} = เหลือ ${num(st.rem)} ชิ้น${st.coRun ? (sessionStorage.getItem('currentLanguage') === 'en' ? ' · paired run ÷2 −' : ' · รันคู่ ÷2 −') + num(st.coAdj) : ''} ÷ UPH ${num(u)}</small>`;
+                    pv.innerHTML = `เหลืองานอยู่ได้ ${hh(h)} ชม.<small>ถึง LG ${num(st.sent)} − LG ผลิตแล้ว ${num(st.produced)} ${sessionStorage.getItem('currentLanguage') === 'en' ? '= left' : '= เหลือ'} ${num(st.rem)} ชิ้น${st.coRun ? (sessionStorage.getItem('currentLanguage') === 'en' ? ' · paired run ÷2 −' : ' · รันคู่ ÷2 −') + num(st.coAdj) : ''} ÷ UPH ${num(u)}</small>`;
                 }
                 wos.addEventListener('click', (e) => {   // LG-CORUN-V2
                     const ck = e.target.closest && e.target.closest('input.ck'), tx = e.target.closest && e.target.closest('.tx');
@@ -46978,13 +47236,17 @@ return (_acc && _d.get ? _d.get.call(window) : _plain).apply(this, arguments);
     if (window.__rackDashA) return; window.__rackDashA = true;
 
     const COL = { e: '#2a78d6', f: '#eb6834', u: '#1baf7a', o: '#b8b6ad' };
-    const LBL = { e: 'กล่องเปล่า', f: 'ใส่ชิ้นงาน', u: 'อยู่ที่ลูกค้า', o: 'อื่นๆ' };
+    // RK-EN: สองภาษา — LT(ไทย, อังกฤษ) ตามภาษาที่เลือกอยู่ (ชื่อ LT เพราะในฟังก์ชันวาดมีตัวแปร L อยู่แล้ว)
+    const EN = () => (typeof currentLanguage !== 'undefined' ? currentLanguage === 'en' : document.body.classList.contains('lang-en'));
+    const LT = (th, en) => (EN() ? en : th);
+    const LBL0 = { e: ['กล่องเปล่า', 'Empty'], f: ['ใส่ชิ้นงาน', 'With parts'], u: ['อยู่ที่ลูกค้า', 'At customer'], o: ['อื่นๆ', 'Other'] };
+    const LBL = new Proxy({}, { get: (_, k) => (LBL0[k] ? LT(LBL0[k][0], LBL0[k][1]) : undefined) });
     const SEV = (d) => d >= 14 ? '#c0392b' : d >= 7 ? '#d25a1f' : '#ca7a00';
     const DAY = 864e5;
     const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const num = (n) => Math.round(Number(n) || 0).toLocaleString('en-US');
     const pad = (n) => String(n).padStart(2, '0');
-    const dmyBE = (d) => pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + (d.getFullYear() + 543);
+    const dmyBE = (d) => pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + (d.getFullYear() + (EN() ? 0 : 543));
     const dmyhm = (d) => dmyBE(d) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
     const pct = (a, b) => (b > 0 ? (a / b * 100) : 0);
     const $ = (id) => document.getElementById(id);
@@ -47067,28 +47329,42 @@ return (_acc && _d.get ? _d.get.call(window) : _plain).apply(this, arguments);
     root.id = 'rkA-root';
     root.innerHTML = `
 <div class="rk-head">
-  <div><h2>แดชบอร์ดแร็ค</h2><small id="rkA-sub">สถานะแพ็คกิ้งทั้งหมดในระบบ ณ ปัจจุบัน</small></div>
+  <div><h2 data-rk="title"></h2><small id="rkA-sub"></small></div>
   <div class="rk-sp rk-btns">
-    <button type="button" class="rk-btn main" data-a="img"><i class="bi bi-image me-1"></i>บันทึกภาพ</button>
-    <button type="button" class="rk-btn" data-a="copy" title="คัดลอกภาพไว้ แล้ววางในไลน์/อีเมลด้วย Ctrl+V"><i class="bi bi-clipboard me-1"></i>คัดลอกภาพ</button>
+    <button type="button" class="rk-btn main" data-a="img"><i class="bi bi-image me-1"></i><span data-rk="img"></span></button>
+    <button type="button" class="rk-btn" data-a="copy" data-rkt="copyT"><i class="bi bi-clipboard me-1"></i><span data-rk="copy"></span></button>
     <button type="button" class="rk-btn" data-a="pdf"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</button>
   </div>
-  <div class="rk-live"><i></i><span>อัปเดตอัตโนมัติ · <span id="rkA-time">--:--</span></span></div>
+  <div class="rk-live"><i></i><span><span data-rk="auto"></span> · <span id="rkA-time">--:--</span></span></div>
 </div>
 <section class="rk-kpis" id="rkA-kpis"></section>
 <section class="rk-main">
-  <div class="rk-card"><h3><i class="bi bi-bar-chart-steps"></i><span>สรุปสถานะแยกตามรุ่น</span></h3>
-    <div class="rk-tools"><input type="search" class="rk-in" id="rkA-q" placeholder="ค้นหาลูกค้า / รุ่น…"><select class="rk-sel" id="rkA-cust"></select></div>
-    <div class="rk-rows"><div class="rk-r h"><div>ลูกค้า</div><div>รุ่น และสัดส่วนสถานะ</div><div class="rk-n xs"><i class="rk-sw" style="background:${COL.e}"></i>เปล่า</div><div class="rk-n xs"><i class="rk-sw" style="background:${COL.f}"></i>ชิ้นงาน</div><div class="rk-n"><i class="rk-sw" style="background:${COL.u}"></i>ลูกค้า</div><div class="rk-n">รวม</div></div><div id="rkA-rows"></div></div></div>
+  <div class="rk-card"><h3><i class="bi bi-bar-chart-steps"></i><span data-rk="byModel"></span></h3>
+    <div class="rk-tools"><input type="search" class="rk-in" id="rkA-q" data-rkp="search"><select class="rk-sel" id="rkA-cust"></select></div>
+    <div class="rk-rows"><div class="rk-r h"><div data-rk="hCust"></div><div data-rk="hModel"></div><div class="rk-n xs"><i class="rk-sw" style="background:${COL.e}"></i><span data-rk="hE"></span></div><div class="rk-n xs"><i class="rk-sw" style="background:${COL.f}"></i><span data-rk="hF"></span></div><div class="rk-n"><i class="rk-sw" style="background:${COL.u}"></i><span data-rk="hU"></span></div><div class="rk-n" data-rk="hT"></div></div><div id="rkA-rows"></div></div></div>
   <div class="rk-side">
-    <div class="rk-card" style="border-top:4px solid #c0392b"><div style="display:flex;align-items:center;gap:8px"><h3 style="color:#b42323"><i class="bi bi-exclamation-triangle-fill" style="color:#c0392b"></i><span>ไม่เคลื่อนไหวเกิน 3 วัน</span></h3><span class="rk-cnt" style="background:#c0392b" id="rkA-idlen">0</span></div>
+    <div class="rk-card" style="border-top:4px solid #c0392b"><div style="display:flex;align-items:center;gap:8px"><h3 style="color:#b42323"><i class="bi bi-exclamation-triangle-fill" style="color:#c0392b"></i><span data-rk="idle"></span></h3><span class="rk-cnt" style="background:#c0392b" id="rkA-idlen">0</span></div>
       <div class="rk-bk" id="rkA-bk"></div><div class="rk-list" id="rkA-idle"></div><div class="rk-more" id="rkA-idlem"></div></div>
-    <div class="rk-card" style="border-top:4px solid #6c757d"><div style="display:flex;align-items:center;gap:8px"><h3><i class="bi bi-tools" style="color:#6c757d"></i><span>ชำรุด (รอทำลาย/ซ่อม)</span></h3><span class="rk-cnt" style="background:#6c757d" id="rkA-dmgn">0</span></div>
+    <div class="rk-card" style="border-top:4px solid #6c757d"><div style="display:flex;align-items:center;gap:8px"><h3><i class="bi bi-tools" style="color:#6c757d"></i><span data-rk="dmg"></span></h3><span class="rk-cnt" style="background:#6c757d" id="rkA-dmgn">0</span></div>
       <div class="rk-list" id="rkA-dmg" style="margin-top:8px"></div><div class="rk-more" id="rkA-dmgm"></div></div>
   </div>
 </section>`;
     view.insertBefore(root, view.firstChild);
     oldRow.classList.add('rkA-old');
+    const TX = {
+        title: ['แดชบอร์ดแร็ค', 'Rack dashboard'], img: ['บันทึกภาพ', 'Save image'], copy: ['คัดลอกภาพ', 'Copy image'],
+        copyT: ['คัดลอกภาพไว้ แล้ววางในไลน์/อีเมลด้วย Ctrl+V', 'Copy the image, then paste it into LINE / email with Ctrl+V'],
+        auto: ['อัปเดตอัตโนมัติ', 'Auto-updating'], byModel: ['สรุปสถานะแยกตามรุ่น', 'Status by model'], search: ['ค้นหาลูกค้า / รุ่น…', 'Search customer / model…'],
+        hCust: ['ลูกค้า', 'Customer'], hModel: ['รุ่น และสัดส่วนสถานะ', 'Model and status mix'], hE: ['เปล่า', 'Empty'], hF: ['ชิ้นงาน', 'Parts'], hU: ['ลูกค้า', 'Customer'], hT: ['รวม', 'Total'],
+        idle: ['ไม่เคลื่อนไหวเกิน 3 วัน', 'Not moved for 3+ days'], dmg: ['ชำรุด (รอทำลาย/ซ่อม)', 'Damaged (to scrap / repair)']
+    };
+    function paintStatic() {
+        const t = (k) => (TX[k] ? LT(TX[k][0], TX[k][1]) : '');
+        root.querySelectorAll('[data-rk]').forEach((e) => { e.textContent = t(e.dataset.rk); });
+        root.querySelectorAll('[data-rkp]').forEach((e) => { e.placeholder = t(e.dataset.rkp); });
+        root.querySelectorAll('[data-rkt]').forEach((e) => { e.title = t(e.dataset.rkt); });
+        if (!D) $('rkA-sub').textContent = LT('สถานะแพ็คกิ้งทั้งหมดในระบบ ณ ปัจจุบัน', 'Status of all packaging in the system');
+    }
 
     // ---------- คำนวณ (กติกาเดิม) ----------
     function calc() {
@@ -47111,7 +47387,7 @@ return (_acc && _d.get ? _d.get.call(window) : _plain).apply(this, arguments);
             const base = code.substring(0, code.lastIndexOf('_')) || code;
             const U = code.toUpperCase(), B = base.toUpperCase(), M = model.toUpperCase();
             const fp = prods.find((p) => { if (!p.erpCode) return false; const c = String(p.erpCode).toUpperCase(); return c === U || c === B || c === M; });
-            const cust = (fp && fp.customer) ? fp.customer : 'ไม่ระบุลูกค้า';
+            const cust = (fp && fp.customer) ? fp.customer : LT('ไม่ระบุลูกค้า', 'No customer');
             if (loc === 'OUT') { dmg.push({ code: code, customer: cust, last: r.lastMoved }); return; }
             k.t++;
             const key = loc === 'WH_EMPTY' ? 'e' : loc === 'WH_FILLED' ? 'f' : loc === 'CUSTOMER' ? 'u' : 'o';
@@ -47139,53 +47415,54 @@ return (_acc && _d.get ? _d.get.call(window) : _plain).apply(this, arguments);
     }
     function drawKpis() {
         const k = D.k, t = k.t;
-        const tile = (key, name, ic, bg, fg) => '<div class="rk-card rk-tile"><div class="ic" style="background:' + bg + ';color:' + fg + '"><i class="bi ' + ic + '"></i></div><div class="rk-lbl">' + name + '</div><div class="v">' + num(k[key]) + '</div><div class="q">' + pct(k[key], t).toFixed(1) + '% ของทั้งหมด</div><div class="rk-bar"><i style="width:' + pct(k[key], t) + '%;background:' + COL[key] + '"></i></div></div>';
+        const tile = (key, name, ic, bg, fg) => '<div class="rk-card rk-tile"><div class="ic" style="background:' + bg + ';color:' + fg + '"><i class="bi ' + ic + '"></i></div><div class="rk-lbl">' + name + '</div><div class="v">' + num(k[key]) + '</div><div class="q">' + pct(k[key], t).toFixed(1) + '% ' + LT('ของทั้งหมด', 'of total') + '</div><div class="rk-bar"><i style="width:' + pct(k[key], t) + '%;background:' + COL[key] + '"></i></div></div>';
         const segs = ['e', 'f', 'u', 'o'].filter((x) => k[x] > 0);
         $('rkA-kpis').innerHTML =
-            '<div class="rk-card"><div class="rk-lbl"><i class="bi bi-boxes"></i> แพ็คกิ้งทั้งหมด (ใบ)</div><div class="rk-big">' + num(t) + ' <small>ใบ</small></div>' +
+            '<div class="rk-card"><div class="rk-lbl"><i class="bi bi-boxes"></i> ' + LT('แพ็คกิ้งทั้งหมด (ใบ)', 'All packaging (pcs)') + '</div><div class="rk-big">' + num(t) + ' <small>' + LT('ใบ', 'pcs') + '</small></div>' +
             '<div class="rk-stk">' + segs.map((x) => '<i style="width:' + pct(k[x], t) + '%;background:' + COL[x] + '"></i>').join('') + '</div>' +
             '<div class="rk-legend">' + segs.map((x) => '<span><i style="background:' + COL[x] + '"></i>' + LBL[x] + ' ' + pct(k[x], t).toFixed(1) + '%</span>').join('') + '</div></div>' +
-            tile('e', 'WH กล่องเปล่า', 'bi-inbox', '#e4effc', '#1c4f94') +
-            tile('f', 'WH ใส่ชิ้นงานแล้ว', 'bi-box-seam-fill', '#fdebe3', '#a8431a') +
-            tile('u', 'อยู่ที่ลูกค้า (รอรับกลับ)', 'bi-truck', '#dff3ea', '#0f6a49') +
-            '<div class="rk-card rk-tile rk-warn"><div class="ic" style="background:#fbe3e0;color:#b42323"><i class="bi bi-exclamation-triangle-fill"></i></div><div class="rk-lbl">ค้างเกิน 3 วัน</div><div class="v" style="color:#b42323">' + num(D.idle.length) + '</div><div class="q">ชำรุดรอจัดการ ' + num(D.dmg.length) + ' ใบ</div><div class="rk-bar"><i style="width:' + Math.min(100, pct(D.idle.length, t) * 4) + '%;background:#c0392b"></i></div></div>';
+            tile('e', LT('WH กล่องเปล่า', 'WH empty'), 'bi-inbox', '#e4effc', '#1c4f94') +
+            tile('f', LT('WH ใส่ชิ้นงานแล้ว', 'WH with parts'), 'bi-box-seam-fill', '#fdebe3', '#a8431a') +
+            tile('u', LT('อยู่ที่ลูกค้า (รอรับกลับ)', 'At customer (to return)'), 'bi-truck', '#dff3ea', '#0f6a49') +
+            '<div class="rk-card rk-tile rk-warn"><div class="ic" style="background:#fbe3e0;color:#b42323"><i class="bi bi-exclamation-triangle-fill"></i></div><div class="rk-lbl">' + LT('ค้างเกิน 3 วัน', 'Idle 3+ days') + '</div><div class="v" style="color:#b42323">' + num(D.idle.length) + '</div><div class="q">' + LT('ชำรุดรอจัดการ ', 'Damaged, to handle: ') + num(D.dmg.length) + LT(' ใบ', '') + '</div><div class="rk-bar"><i style="width:' + Math.min(100, pct(D.idle.length, t) * 4) + '%;background:#c0392b"></i></div></div>';
     }
     function drawCustSelect() {
         const sel = $('rkA-cust');
         const names = Array.from(new Set(D.models.map((m) => m.customer))).sort((a, b) => String(a).localeCompare(String(b)));
         if (fc && names.indexOf(fc) < 0) fc = '';
-        sel.innerHTML = '<option value="">ทุกลูกค้า</option>' + names.map((n) => '<option value="' + esc(n) + '"' + (n === fc ? ' selected' : '') + '>' + esc(n) + '</option>').join('');
+        sel.innerHTML = '<option value="">' + LT('ทุกลูกค้า', 'All customers') + '</option>' + names.map((n) => '<option value="' + esc(n) + '"' + (n === fc ? ' selected' : '') + '>' + esc(n) + '</option>').join('');
     }
     function drawRows() {
         const q = fq.trim().toLowerCase();
         const list = D.models.filter((m) => (!fc || m.customer === fc) && (!q || (m.customer + ' ' + m.model).toLowerCase().indexOf(q) >= 0));
-        if (!D.models.length) { $('rkA-rows').innerHTML = '<div class="rk-ok" style="color:#898781">ไม่มีข้อมูลแพ็คกิ้ง</div>'; return; }
-        if (!list.length) { $('rkA-rows').innerHTML = '<div class="rk-ok" style="color:#898781">ไม่พบรายการที่ค้นหา</div>'; return; }
+        if (!D.models.length) { $('rkA-rows').innerHTML = '<div class="rk-ok" style="color:#898781">' + LT('ไม่มีข้อมูลแพ็คกิ้ง', 'No packaging data') + '</div>'; return; }
+        if (!list.length) { $('rkA-rows').innerHTML = '<div class="rk-ok" style="color:#898781">' + LT('ไม่พบรายการที่ค้นหา', 'No matching items') + '</div>'; return; }
         const mx = Math.max.apply(null, list.map((m) => m.t).concat([1]));
         $('rkA-rows').innerHTML = list.map((m) => '<div class="rk-r"><div class="rk-nm" title="' + esc(m.customer) + '">' + esc(m.customer) + '</div><div class="rk-mid"><span class="rk-mb">' + esc(m.model) + '</span>' + stk(m, Math.max(24, Math.round(m.t / mx * 190))) + '</div><div class="rk-n xs">' + num(m.e) + '</div><div class="rk-n xs">' + num(m.f) + '</div><div class="rk-n">' + num(m.u) + '</div><div class="rk-n"><b>' + num(m.t) + '</b></div></div>').join('');
     }
     function drawIdle() {
         const L = D.idle; $('rkA-idlen').textContent = L.length;
-        const b = bucketCounts(L), cols = ['#ca7a00', '#d25a1f', '#c0392b'], nm = ['3–6 วัน', '7–13 วัน', '14 วันขึ้นไป'];
+        const b = bucketCounts(L), cols = ['#ca7a00', '#d25a1f', '#c0392b'], nm = [LT('3–6 วัน', '3–6 days'), LT('7–13 วัน', '7–13 days'), LT('14 วันขึ้นไป', '14+ days')];
         $('rkA-bk').innerHTML = b.map((n, i) => '<div><b style="color:' + cols[i] + '">' + n + '</b><span>' + nm[i] + '</span></div>').join('');
         const box = $('rkA-idle'); box.classList.toggle('open', idleOpen);
-        if (!L.length) { box.innerHTML = '<div class="rk-ok"><i class="bi bi-check-circle-fill"></i>เยี่ยมมาก! ไม่มีแพ็คกิ้งค้าง</div>'; $('rkA-idlem').innerHTML = ''; return; }
+        if (!L.length) { box.innerHTML = '<div class="rk-ok"><i class="bi bi-check-circle-fill"></i>' + LT('เยี่ยมมาก! ไม่มีแพ็คกิ้งค้าง', 'Great! No idle packaging') + '</div>'; $('rkA-idlem').innerHTML = ''; return; }
         const show = idleOpen ? L : L.slice(0, 6);
-        box.innerHTML = show.map((x, i) => '<div class="rk-li" data-i="' + i + '"><b>' + esc(x.code) + '</b><span class="rk-chip" style="background:' + COL[x.loc] + '">' + LBL[x.loc] + '</span><span class="rk-days" style="color:' + SEV(x.days) + '"><i class="bi bi-clock-history"></i>' + x.days + ' วัน</span></div>').join('');
-        $('rkA-idlem').innerHTML = (L.length > 6 ? '<a data-a="idle-toggle">' + (idleOpen ? 'ย่อรายการ' : 'ดูทั้งหมด ' + L.length + ' ใบ') + '</a>' : '') + '<a data-a="idle-csv"><i class="bi bi-download"></i> CSV</a>';
+        box.innerHTML = show.map((x, i) => '<div class="rk-li" data-i="' + i + '"><b>' + esc(x.code) + '</b><span class="rk-chip" style="background:' + COL[x.loc] + '">' + LBL[x.loc] + '</span><span class="rk-days" style="color:' + SEV(x.days) + '"><i class="bi bi-clock-history"></i>' + x.days + LT(' วัน', ' days') + '</span></div>').join('');
+        $('rkA-idlem').innerHTML = (L.length > 6 ? '<a data-a="idle-toggle">' + (idleOpen ? LT('ย่อรายการ', 'Show less') : LT('ดูทั้งหมด ', 'Show all ') + L.length + LT(' ใบ', '')) + '</a>' : '') + '<a data-a="idle-csv"><i class="bi bi-download"></i> CSV</a>';
     }
     function drawDmg() {
         const L = D.dmg; $('rkA-dmgn').textContent = L.length;
         const box = $('rkA-dmg'); box.classList.toggle('open', dmgOpen);
-        if (!L.length) { box.innerHTML = '<div class="rk-ok" style="color:#898781"><i class="bi bi-emoji-smile"></i>ไม่มีแพ็คกิ้งชำรุด</div>'; $('rkA-dmgm').innerHTML = ''; return; }
+        if (!L.length) { box.innerHTML = '<div class="rk-ok" style="color:#898781"><i class="bi bi-emoji-smile"></i>' + LT('ไม่มีแพ็คกิ้งชำรุด', 'No damaged packaging') + '</div>'; $('rkA-dmgm').innerHTML = ''; return; }
         const show = dmgOpen ? L : L.slice(0, 4);
         box.innerHTML = show.map((x, i) => '<div class="rk-li" data-j="' + i + '"><b>' + esc(x.code) + '</b><span style="color:#52514e">' + esc(x.customer) + '</span><span class="rk-days" style="color:#898781;font-weight:400;font-size:.75rem">' + dmyhm(x.last) + '</span></div>').join('');
-        $('rkA-dmgm').innerHTML = (L.length > 4 ? '<a data-a="dmg-toggle">' + (dmgOpen ? 'ย่อรายการ' : 'ดูทั้งหมด ' + L.length + ' ใบ') + '</a>' : '') + '<a data-a="dmg-csv"><i class="bi bi-download"></i> CSV</a>';
+        $('rkA-dmgm').innerHTML = (L.length > 4 ? '<a data-a="dmg-toggle">' + (dmgOpen ? LT('ย่อรายการ', 'Show less') : LT('ดูทั้งหมด ', 'Show all ') + L.length + LT(' ใบ', '')) + '</a>' : '') + '<a data-a="dmg-csv"><i class="bi bi-download"></i> CSV</a>';
     }
     function render() {
         D = calc();
         $('rkA-time').textContent = pad(D.at.getHours()) + ':' + pad(D.at.getMinutes());
-        $('rkA-sub').textContent = 'สถานะแพ็คกิ้งทั้งหมด ' + num(D.k.t) + ' ใบ ณ ' + dmyhm(D.at);
+        paintStatic();
+        $('rkA-sub').textContent = LT('สถานะแพ็คกิ้งทั้งหมด ', 'All packaging: ') + num(D.k.t) + LT(' ใบ ณ ', ' pcs as of ') + dmyhm(D.at);
         drawKpis(); drawCustSelect(); drawRows(); drawIdle(); drawDmg();
     }
 
@@ -47197,10 +47474,10 @@ return (_acc && _d.get ? _d.get.call(window) : _plain).apply(this, arguments);
         if (li && D) {
             if (li.dataset.i !== undefined) {
                 const x = D.idle[+li.dataset.i];
-                if (x) Swal.fire({ title: 'รายละเอียด', html: 'รหัส: <b>' + esc(x.code) + '</b><br>ลูกค้า: ' + esc(x.customer) + '<br>สถานะ: ' + LBL[x.loc] + '<br>เคลื่อนไหวล่าสุด: ' + dmyhm(x.last) + '<br>ค้างมาแล้ว: <b>' + x.days + ' วัน</b>', icon: 'info' });
+                if (x) Swal.fire({ title: LT('รายละเอียด', 'Details'), html: LT('รหัส: ', 'Code: ') + '<b>' + esc(x.code) + '</b><br>' + LT('ลูกค้า: ', 'Customer: ') + esc(x.customer) + '<br>' + LT('สถานะ: ', 'Status: ') + LBL[x.loc] + '<br>' + LT('เคลื่อนไหวล่าสุด: ', 'Last moved: ') + dmyhm(x.last) + '<br>' + LT('ค้างมาแล้ว: ', 'Idle for: ') + '<b>' + x.days + LT(' วัน', ' days') + '</b>', icon: 'info' });
             } else if (li.dataset.j !== undefined) {
                 const x = D.dmg[+li.dataset.j];
-                if (x) Swal.fire({ title: 'รายละเอียดแพ็คกิ้งชำรุด', html: 'รหัส: <b>' + esc(x.code) + '</b><br>ลูกค้า: ' + esc(x.customer) + '<br>ทำรายการชำรุดเมื่อ: ' + dmyhm(x.last), icon: 'warning' });
+                if (x) Swal.fire({ title: LT('รายละเอียดแพ็คกิ้งชำรุด', 'Damaged packaging details'), html: LT('รหัส: ', 'Code: ') + '<b>' + esc(x.code) + '</b><br>' + LT('ลูกค้า: ', 'Customer: ') + esc(x.customer) + '<br>' + LT('ทำรายการชำรุดเมื่อ: ', 'Marked damaged: ') + dmyhm(x.last), icon: 'warning' });
             }
             return;
         }
@@ -47222,13 +47499,13 @@ return (_acc && _d.get ? _d.get.call(window) : _plain).apply(this, arguments);
         const q = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
         let rows, name;
         if (kind === 'idle') {
-            rows = [['รหัสแพ็คกิ้ง', 'ลูกค้า', 'รุ่น', 'สถานะ', 'เคลื่อนไหวล่าสุด', 'ค้าง (วัน)']].concat(D.idle.map((x) => [x.code, x.customer, x.model, LBL[x.loc], dmyhm(x.last), x.days]));
-            name = 'รายงาน_แพ็คกิ้งไม่เคลื่อนไหว.csv';
+            rows = [EN() ? ['Packaging code', 'Customer', 'Model', 'Status', 'Last moved', 'Idle (days)'] : ['รหัสแพ็คกิ้ง', 'ลูกค้า', 'รุ่น', 'สถานะ', 'เคลื่อนไหวล่าสุด', 'ค้าง (วัน)']].concat(D.idle.map((x) => [x.code, x.customer, x.model, LBL[x.loc], dmyhm(x.last), x.days]));
+            name = LT('รายงาน_แพ็คกิ้งไม่เคลื่อนไหว.csv', 'Idle_packaging.csv');
         } else {
-            rows = [['รหัสแพ็คกิ้ง', 'ลูกค้า', 'วันเวลาที่ชำรุด']].concat(D.dmg.map((x) => [x.code, x.customer, dmyhm(x.last)]));
-            name = 'รายงาน_แพ็คกิ้งชำรุด.csv';
+            rows = [EN() ? ['Packaging code', 'Customer', 'Marked damaged'] : ['รหัสแพ็คกิ้ง', 'ลูกค้า', 'วันเวลาที่ชำรุด']].concat(D.dmg.map((x) => [x.code, x.customer, dmyhm(x.last)]));
+            name = LT('รายงาน_แพ็คกิ้งชำรุด.csv', 'Damaged_packaging.csv');
         }
-        if (rows.length < 2) { toast('info', 'ไม่มีข้อมูลให้ดาวน์โหลด'); return; }
+        if (rows.length < 2) { toast('info', LT('ไม่มีข้อมูลให้ดาวน์โหลด', 'Nothing to download')); return; }
         const blob = new Blob(['﻿' + rows.map((r) => r.map(q).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
         const l = document.createElement('a'); l.href = URL.createObjectURL(blob); l.download = name;
         document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(l.href), 4000);
@@ -47247,33 +47524,33 @@ return (_acc && _d.get ? _d.get.call(window) : _plain).apply(this, arguments);
         const td = (tx, a, extra) => '<td style="padding:6px 8px;border-bottom:1px solid #e6ebf2;text-align:' + (a || 'left') + ';' + (extra || '') + '">' + tx + '</td>';
         const hasO = k.o > 0;
         const mx = Math.max.apply(null, d.models.map((m) => m.t).concat([1]));
-        const sumRow = '<tr style="background:#f1f4f9;font-weight:800;">' + td('', 'center') + td('รวมทั้งหมด') + td('') + td('') + td(num(k.e), 'right') + td(num(k.f), 'right') + td(num(k.u), 'right') + (hasO ? td(num(k.o), 'right') : '') + td(num(t), 'right') + '</tr>';
+        const sumRow = '<tr style="background:#f1f4f9;font-weight:800;">' + td('', 'center') + td(LT('รวมทั้งหมด', 'Grand total')) + td('') + td('') + td(num(k.e), 'right') + td(num(k.f), 'right') + td(num(k.u), 'right') + (hasO ? td(num(k.o), 'right') : '') + td(num(t), 'right') + '</tr>';
         const mrows = d.models.map((m, i) => '<tr style="page-break-inside:avoid;">' + td(i + 1, 'center', 'color:#7a8799;') + td('<b>' + esc(m.customer) + '</b>') + td('<b style="color:#1c4f94;">' + esc(m.model) + '</b>') +
             td('<div style="display:flex;gap:2px;height:9px;border-radius:5px;overflow:hidden;width:' + Math.max(24, Math.round(m.t / mx * 150)) + 'px;">' + ['e', 'f', 'u', 'o'].map((x) => (m[x] ? '<div style="width:' + (m[x] / m.t * 100) + '%;background:' + COL[x] + ';"></div>' : '')).join('') + '</div>') +
             td(num(m.e), 'right') + td(num(m.f), 'right') + td(num(m.u), 'right') + (hasO ? td(num(m.o), 'right') : '') + td('<b>' + num(m.t) + '</b>', 'right') + '</tr>').join('');
         const b = bucketCounts(d.idle);
         const idleRows = d.idle.slice(0, IDLE_MAX).map((x, i) => '<tr style="page-break-inside:avoid;' + (x.days >= 14 ? 'background:#fff4f2;' : '') + '">' + td(i + 1, 'center', 'color:#7a8799;') + td('<b>' + esc(x.code) + '</b>') + td(esc(x.customer)) +
-            td('<span style="display:inline-block;padding:2px 10px;border-radius:20px;font-size:11px;font-weight:800;background:' + COL[x.loc] + ';color:#fff;white-space:nowrap;">' + LBL[x.loc] + '</span>', 'center') + td(dmyhm(x.last), 'center') + td('<b style="color:' + SEV(x.days) + ';">' + x.days + ' วัน</b>', 'right') + '</tr>').join('');
+            td('<span style="display:inline-block;padding:2px 10px;border-radius:20px;font-size:11px;font-weight:800;background:' + COL[x.loc] + ';color:#fff;white-space:nowrap;">' + LBL[x.loc] + '</span>', 'center') + td(dmyhm(x.last), 'center') + td('<b style="color:' + SEV(x.days) + ';">' + x.days + LT(' วัน', ' days') + '</b>', 'right') + '</tr>').join('');
         const dmgRows = d.dmg.slice(0, DMG_MAX).map((x, i) => '<tr style="page-break-inside:avoid;">' + td(i + 1, 'center', 'color:#7a8799;') + td('<b>' + esc(x.code) + '</b>') + td(esc(x.customer)) + td(dmyhm(x.last), 'center') + '</tr>').join('');
         const sec = (title, sub, color, cls) => '<div' + (cls ? ' class="' + cls + '"' : '') + ' style="padding-top:20px;page-break-inside:avoid;"><div style="display:flex;align-items:baseline;gap:10px;margin:0 0 8px;"><div style="font-size:16px;font-weight:800;color:' + (color || '#0b1b33') + ';">' + title + '</div><div style="font-size:12px;color:#7a8799;">' + (sub || '') + '</div></div></div>';
         return '<div id="rkA-report" style="width:1040px;background:#fff;padding:26px 28px;color:#1b2a41;font-size:13px;box-sizing:border-box;">' +
             '<div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #2a78d6;padding-bottom:12px;margin-bottom:16px;">' +
-            '<div><div style="font-size:24px;font-weight:800;color:#0b1b33;">รายงานสถานะแร็ค (Rack)</div><div style="font-size:12.5px;color:#6b7a90;margin-top:3px;">A-TECH · สถานะแพ็คกิ้งทั้งหมดในระบบ</div></div>' +
-            '<div style="text-align:right;font-size:12.5px;color:#6b7a90;">ข้อมูล ณ <b style="color:#1b2a41;">' + dmyhm(d.at) + ' น.</b>' + (user ? '<br>จัดทำโดย ' + esc(user) : '') + '</div></div>' +
-            '<div style="display:flex;gap:10px;margin-bottom:14px;">' + box('แร็คทั้งหมด (ใบ)', num(t), '#e0ecff', '#1d4ed8') + box('WH กล่องเปล่า', num(k.e), '#e4effc', '#1c4f94') + box('WH ใส่ชิ้นงาน', num(k.f), '#fdebe3', '#a8431a') + box('อยู่ที่ลูกค้า', num(k.u), '#dff3ea', '#0f6a49') + box('ค้างเกิน 3 วัน', num(d.idle.length), '#fee2e2', '#b91c1c') + box('ชำรุด', num(d.dmg.length), '#eceae4', '#52514e') + '</div>' +
+            '<div><div style="font-size:24px;font-weight:800;color:#0b1b33;">' + LT('รายงานสถานะแร็ค (Rack)', 'Rack status report') + '</div><div style="font-size:12.5px;color:#6b7a90;margin-top:3px;">A-TECH · ' + LT('สถานะแพ็คกิ้งทั้งหมดในระบบ', 'Status of all packaging in the system') + '</div></div>' +
+            '<div style="text-align:right;font-size:12.5px;color:#6b7a90;">' + LT('ข้อมูล ณ ', 'As of ') + '<b style="color:#1b2a41;">' + dmyhm(d.at) + LT(' น.', '') + '</b>' + (user ? '<br>' + LT('จัดทำโดย ', 'Prepared by ') + esc(user) : '') + '</div></div>' +
+            '<div style="display:flex;gap:10px;margin-bottom:14px;">' + box(LT('แร็คทั้งหมด (ใบ)', 'All racks (pcs)'), num(t), '#e0ecff', '#1d4ed8') + box(LT('WH กล่องเปล่า', 'WH empty'), num(k.e), '#e4effc', '#1c4f94') + box(LT('WH ใส่ชิ้นงาน', 'WH with parts'), num(k.f), '#fdebe3', '#a8431a') + box(LT('อยู่ที่ลูกค้า', 'At customer'), num(k.u), '#dff3ea', '#0f6a49') + box(LT('ค้างเกิน 3 วัน', 'Idle 3+ days'), num(d.idle.length), '#fee2e2', '#b91c1c') + box(LT('ชำรุด', 'Damaged'), num(d.dmg.length), '#eceae4', '#52514e') + '</div>' +
             '<div style="margin-bottom:6px;">' + sbar + '</div>' +
-            sec('สรุปสถานะแยกตามรุ่น', d.models.length + ' รุ่น') +
-            '<table style="width:100%;border-collapse:collapse;"><thead><tr>' + th('#') + th('ลูกค้า', 'left') + th('รุ่น', 'left') + th('สัดส่วนสถานะ', 'left') + th('เปล่า', 'right') + th('ใส่ชิ้นงาน', 'right') + th('ที่ลูกค้า', 'right') + (hasO ? th('อื่นๆ', 'right') : '') + th('รวม', 'right') + '</tr></thead><tbody>' +
-            (mrows || '<tr><td colspan="9" style="padding:20px;text-align:center;color:#8a97ab;">ไม่มีข้อมูลแพ็คกิ้ง</td></tr>') + (mrows ? sumRow : '') + '</tbody></table>' +
-            sec('แพ็คกิ้งที่ไม่เคลื่อนไหวเกิน 3 วัน', d.idle.length + ' ใบ · 3–6 วัน ' + b[0] + ' · 7–13 วัน ' + b[1] + ' · 14 วันขึ้นไป ' + b[2], '#b91c1c', 'rk-pb') +
-            (d.idle.length ? '<table style="width:100%;border-collapse:collapse;"><thead><tr>' + th('#') + th('รหัสแพ็คกิ้ง', 'left') + th('ลูกค้า', 'left') + th('สถานะ') + th('เคลื่อนไหวล่าสุด') + th('ค้างมาแล้ว', 'right') + '</tr></thead><tbody>' + idleRows + '</tbody></table>' +
-                (d.idle.length > IDLE_MAX ? '<div style="margin-top:6px;font-size:11.5px;color:#7a8799;">แสดง ' + IDLE_MAX + ' ใบที่ค้างนานที่สุด จากทั้งหมด ' + d.idle.length + ' ใบ (รายการเต็มโหลดได้จากปุ่ม CSV บนแดชบอร์ด)</div>' : '')
-                : '<div style="padding:14px;text-align:center;color:#0f6a49;background:#f0faf5;border-radius:10px;">ไม่มีแพ็คกิ้งค้างเกิน 3 วัน</div>') +
-            sec('แพ็คกิ้งชำรุด (รอทำลาย/ซ่อม)', d.dmg.length + ' ใบ', '#52514e') +
-            (d.dmg.length ? '<table style="width:100%;border-collapse:collapse;"><thead><tr>' + th('#') + th('รหัสแพ็คกิ้ง', 'left') + th('ลูกค้า', 'left') + th('วันเวลาที่ชำรุด') + '</tr></thead><tbody>' + dmgRows + '</tbody></table>' +
-                (d.dmg.length > DMG_MAX ? '<div style="margin-top:6px;font-size:11.5px;color:#7a8799;">แสดง ' + DMG_MAX + ' ใบล่าสุด จากทั้งหมด ' + d.dmg.length + ' ใบ</div>' : '')
-                : '<div style="padding:14px;text-align:center;color:#7a8799;background:#f6f5f2;border-radius:10px;">ไม่มีแพ็คกิ้งชำรุด</div>') +
-            '<div style="margin-top:16px;font-size:11px;color:#98a4b6;text-align:right;">สร้างโดย ATECH STOCK IN-OUT FG SYSTEM</div></div>';
+            sec(LT('สรุปสถานะแยกตามรุ่น', 'Status by model'), d.models.length + LT(' รุ่น', ' models')) +
+            '<table style="width:100%;border-collapse:collapse;"><thead><tr>' + th('#') + th(LT('ลูกค้า', 'Customer'), 'left') + th(LT('รุ่น', 'Model'), 'left') + th(LT('สัดส่วนสถานะ', 'Status mix'), 'left') + th(LT('เปล่า', 'Empty'), 'right') + th(LT('ใส่ชิ้นงาน', 'With parts'), 'right') + th(LT('ที่ลูกค้า', 'At customer'), 'right') + (hasO ? th(LT('อื่นๆ', 'Other'), 'right') : '') + th(LT('รวม', 'Total'), 'right') + '</tr></thead><tbody>' +
+            (mrows || '<tr><td colspan="9" style="padding:20px;text-align:center;color:#8a97ab;">' + LT('ไม่มีข้อมูลแพ็คกิ้ง', 'No packaging data') + '</td></tr>') + (mrows ? sumRow : '') + '</tbody></table>' +
+            sec(LT('แพ็คกิ้งที่ไม่เคลื่อนไหวเกิน 3 วัน', 'Packaging not moved for 3+ days'), d.idle.length + LT(' ใบ · 3–6 วัน ', ' pcs · 3–6 days ') + b[0] + LT(' · 7–13 วัน ', ' · 7–13 days ') + b[1] + LT(' · 14 วันขึ้นไป ', ' · 14+ days ') + b[2], '#b91c1c', 'rk-pb') +
+            (d.idle.length ? '<table style="width:100%;border-collapse:collapse;"><thead><tr>' + th('#') + th(LT('รหัสแพ็คกิ้ง', 'Packaging code'), 'left') + th(LT('ลูกค้า', 'Customer'), 'left') + th(LT('สถานะ', 'Status')) + th(LT('เคลื่อนไหวล่าสุด', 'Last moved')) + th(LT('ค้างมาแล้ว', 'Idle for'), 'right') + '</tr></thead><tbody>' + idleRows + '</tbody></table>' +
+                (d.idle.length > IDLE_MAX ? '<div style="margin-top:6px;font-size:11.5px;color:#7a8799;">' + LT('แสดง ' + IDLE_MAX + ' ใบที่ค้างนานที่สุด จากทั้งหมด ' + d.idle.length + ' ใบ (รายการเต็มโหลดได้จากปุ่ม CSV บนแดชบอร์ด)', 'Showing the ' + IDLE_MAX + ' longest idle of ' + d.idle.length + ' (download the full list with the CSV button on the dashboard)') + '</div>' : '')
+                : '<div style="padding:14px;text-align:center;color:#0f6a49;background:#f0faf5;border-radius:10px;">' + LT('ไม่มีแพ็คกิ้งค้างเกิน 3 วัน', 'No packaging idle for 3+ days') + '</div>') +
+            sec(LT('แพ็คกิ้งชำรุด (รอทำลาย/ซ่อม)', 'Damaged packaging (to scrap / repair)'), d.dmg.length + LT(' ใบ', ' pcs'), '#52514e') +
+            (d.dmg.length ? '<table style="width:100%;border-collapse:collapse;"><thead><tr>' + th('#') + th(LT('รหัสแพ็คกิ้ง', 'Packaging code'), 'left') + th(LT('ลูกค้า', 'Customer'), 'left') + th(LT('วันเวลาที่ชำรุด', 'Marked damaged')) + '</tr></thead><tbody>' + dmgRows + '</tbody></table>' +
+                (d.dmg.length > DMG_MAX ? '<div style="margin-top:6px;font-size:11.5px;color:#7a8799;">' + LT('แสดง ' + DMG_MAX + ' ใบล่าสุด จากทั้งหมด ' + d.dmg.length + ' ใบ', 'Showing the latest ' + DMG_MAX + ' of ' + d.dmg.length) + '</div>' : '')
+                : '<div style="padding:14px;text-align:center;color:#7a8799;background:#f6f5f2;border-radius:10px;">' + LT('ไม่มีแพ็คกิ้งชำรุด', 'No damaged packaging') + '</div>') +
+            '<div style="margin-top:16px;font-size:11px;color:#98a4b6;text-align:right;">' + LT('สร้างโดย ', 'Generated by ') + 'ATECH STOCK IN-OUT FG SYSTEM</div></div>';
     }
     function mount() {
         const d = calc();
@@ -47290,7 +47567,7 @@ return (_acc && _d.get ? _d.get.call(window) : _plain).apply(this, arguments);
 
     async function saveImage(mode) {
         if (busy) return;
-        if (typeof html2canvas !== 'function') { toast('error', 'ยังโหลดตัวสร้างภาพไม่เสร็จ ลองรีเฟรชหน้าแล้วกดใหม่'); return; }
+        if (typeof html2canvas !== 'function') { toast('error', LT('ยังโหลดตัวสร้างภาพไม่เสร็จ ลองรีเฟรชหน้าแล้วกดใหม่', 'The image tool has not loaded yet. Refresh the page and try again.')); return; }
         busy = true; window.ImgPop.busy(mode === 'copy' ? 'copy' : 'img', popSub());
         const m = mount();
         try {
@@ -47301,18 +47578,18 @@ return (_acc && _d.get ? _d.get.call(window) : _plain).apply(this, arguments);
             const blob = await new Promise((r) => canvas.toBlob(r, 'image/png'));
             m.host.remove();
             try { Swal.close(); } catch (e) { }
-            if (!blob) throw new Error('สร้างไฟล์ภาพไม่ได้');
+            if (!blob) throw new Error(LT('สร้างไฟล์ภาพไม่ได้', 'Could not create the image file'));
             const file = new File([blob], fname('png'), { type: 'image/png' });
             if (mode === 'copy') {
                 try {
                     await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
                     window.ImgPop.copied(canvas);
                     return;
-                } catch (e) { toast('info', 'คัดลอกไม่ได้บนเครื่องนี้ ดาวน์โหลดไฟล์ภาพแทน'); }
+                } catch (e) { toast('info', LT('คัดลอกไม่ได้บนเครื่องนี้ ดาวน์โหลดไฟล์ภาพแทน', 'Copy is not available on this device; the image was downloaded instead')); }
             }
             const isPhone = /Android|iPhone|iPad/i.test(navigator.userAgent) && navigator.maxTouchPoints > 0;
             if (mode !== 'copy' && isPhone && navigator.canShare && navigator.canShare({ files: [file] })) {
-                try { await navigator.share({ files: [file], title: 'สถานะแร็ค' }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+                try { await navigator.share({ files: [file], title: LT('สถานะแร็ค', 'Rack status') }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
             }
             const a = document.createElement('a');
             a.href = URL.createObjectURL(blob); a.download = file.name;
@@ -47322,13 +47599,13 @@ return (_acc && _d.get ? _d.get.call(window) : _plain).apply(this, arguments);
         } catch (err) {
             m.host.remove();
             try { Swal.close(); } catch (e) { }
-            toast('error', 'สร้างภาพไม่สำเร็จ: ' + (err && err.message ? err.message : err));
+            toast('error', LT('สร้างภาพไม่สำเร็จ: ', 'Could not create the image: ') + (err && err.message ? err.message : err));
         } finally { busy = false; }
     }
 
     async function savePdf() {
         if (busy) return;
-        if (typeof html2pdf === 'undefined') { toast('error', 'ยังโหลดตัวสร้าง PDF ไม่เสร็จ ลองรีเฟรชหน้าแล้วกดใหม่'); return; }
+        if (typeof html2pdf === 'undefined') { toast('error', LT('ยังโหลดตัวสร้าง PDF ไม่เสร็จ ลองรีเฟรชหน้าแล้วกดใหม่', 'The PDF tool has not loaded yet. Refresh the page and try again.')); return; }
         busy = true; window.ImgPop.busy('pdf', popSub());
         const m = mount();
         try {
@@ -47347,7 +47624,7 @@ return (_acc && _d.get ? _d.get.call(window) : _plain).apply(this, arguments);
         } catch (err) {
             m.host.remove();
             try { Swal.close(); } catch (e) { }
-            toast('error', 'สร้าง PDF ไม่สำเร็จ: ' + (err && err.message ? err.message : err));
+            toast('error', LT('สร้าง PDF ไม่สำเร็จ: ', 'Could not create the PDF: ') + (err && err.message ? err.message : err));
         } finally { busy = false; }
     }
     window.rkaSaveImage = saveImage;
@@ -47376,6 +47653,13 @@ return (_acc && _d.get ? _d.get.call(window) : _plain).apply(this, arguments);
         });
     } catch (e) { }
 
+    // RK-EN: เปลี่ยนภาษาแล้ววาดข้อความใหม่ทันที
+    paintStatic();
+    let lastEn = EN();
+    new MutationObserver(() => setTimeout(() => {
+        const e = EN(); if (e === lastEn) return; lastEn = e;
+        try { if (D) render(); else paintStatic(); } catch (x) { }
+    }, 0)).observe(document.body, { attributes: true, attributeFilter: ['class'] });
     // ถ้าหน้าแร็คเปิดอยู่แล้ว (วางแพตช์ตอนเปิดหน้าไว้) ให้วาดทันที
     setTimeout(() => {
         try { if (typeof db !== 'undefined' && db && !view.classList.contains('d-none')) render(); } catch (e) { }
@@ -48908,6 +49192,7 @@ ${R}.cd .b.ic,${R}.cd .b.g,${R}.cd .b.x{background:#f1edff!important;box-shadow:
         if (arguments.length >= 3) return share(plan, 'S', total);   // เรียกจาก computeLGMatchStatus (ยอดสแกนออก)
         return share(plan, 'S', total);
     });
+    window.lgSplitRecv = (plan, total) => share(plan, 'R', total);   // LG-LOT: ยอดที่ LG รับ ต่อแถว
     lock('lgSplitE', function (plan, e) {
         if (!e) return e;
         const out = share(plan, 'S', e.out), inn = share(plan, 'R', e.inn);
@@ -51604,7 +51889,11 @@ ${stock > 0 ? `<div class="lock">${esc(t('locked', { s: fmt(stock) }))}</div>` :
             items: '{n} รายการ', pcs: '{q} ชิ้น', onlyThis: 'พิมพ์เฉพาะเลขนี้',
             noInv: '(ไม่มีเลข Invoice)', extra: 'รวมรายการรับแพ็คกิ้ง/งานอื่นๆ ของรอบนี้ในใบด้วย ({n} รายการ)',
             all: 'เลือกทั้งหมด', none: 'ล้าง', print: 'พิมพ์ที่เลือก ({n})', printAll: 'พิมพ์ทั้งรอบ (แบบเดิม)', pickOne: 'กรุณาเลือกอย่างน้อย 1 เลข Invoice',
-            only: '🧾 พิมพ์เฉพาะ Invoice: {inv}', close: 'ปิด'
+            only: '🧾 พิมพ์เฉพาะ Invoice: {inv}', close: 'ปิด',
+            split: '🧾 แยกไฟล์ทีละ Invoice ({n} ไฟล์)', splitHint: 'ปุ่ม "แยกไฟล์ทีละ Invoice" = ได้ 1 ไฟล์ต่อ 1 เลข Invoice ที่เลือก (เลขเอกสารและ QR แยกตามใบ) กดครั้งเดียวจบ',
+            splitBanner: '🧾 แยกเป็น {n} ไฟล์ ตาม Invoice: {inv} — กรอกจำนวนต่อกล่องครั้งเดียว ใช้กับทุกไฟล์',
+            splitRun: '🧾 กำลังทำไฟล์ {i}/{n} · Invoice: {inv}', splitDone: 'สร้าง Packing List แยก Invoice ครบ {n} ไฟล์แล้ว',
+            splitStop: 'หยุดแยกไฟล์ — ทำเสร็จ {i} จาก {n} ไฟล์', splitExtra: 'รายการรับแพ็คกิ้ง/งานอื่นๆ จะอยู่ในไฟล์แรก'
         },
         en: {
             title: 'Choose the Invoice(s) for this Packing List',
@@ -51612,7 +51901,11 @@ ${stock > 0 ? `<div class="lock">${esc(t('locked', { s: fmt(stock) }))}</div>` :
             items: '{n} item(s)', pcs: '{q} pcs', onlyThis: 'Print only this',
             noInv: '(no invoice number)', extra: 'Also include this round’s packing-return / other jobs on the sheet ({n} item(s))',
             all: 'Select all', none: 'Clear', print: 'Print selected ({n})', printAll: 'Print whole round (as before)', pickOne: 'Please select at least one invoice',
-            only: '🧾 Printing Invoice: {inv}', close: 'Close'
+            only: '🧾 Printing Invoice: {inv}', close: 'Close',
+            split: '🧾 One file per Invoice ({n} files)', splitHint: '"One file per Invoice" makes 1 file for each selected invoice number (own document no. and QR) in one click',
+            splitBanner: '🧾 Splitting into {n} files by Invoice: {inv} — enter pcs per box once, it is used for every file',
+            splitRun: '🧾 Making file {i}/{n} · Invoice: {inv}', splitDone: 'Created {n} Packing List files, one per Invoice',
+            splitStop: 'Split stopped — {i} of {n} files done', splitExtra: 'Packing-return / other jobs go in the first file'
         }
     };
     const lang = () => (typeof currentLanguage !== 'undefined' && currentLanguage === 'en') ? 'en' : 'th';
@@ -51623,6 +51916,48 @@ ${stock > 0 ? `<div class="lock">${esc(t('locked', { s: fmt(stock) }))}</div>` :
 
     let inner = null;
     let F = null;   // ตัวกรองที่รออยู่: { keep:Set(index แถวในรอบ), shipIdx:[index ของแถวสินค้า], items, keys, labels, exp }
+    let BT = null;  // PL-SPLIT-INV: สถานะตอนแยกไฟล์ทีละ Invoice { n, i, first, union, per, skip, ok, fin, armSave, seen, choice }
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const toastIt = (icon, title) => { try { Swal.fire({ toast: true, position: 'bottom-end', icon: icon, title: title, showConfirmButton: false, timer: 4500 }); } catch (e) { } };
+
+    // ทำไฟล์ 1 ใบ แล้วรอจนดาวน์โหลดเสร็จ: 'ok' | 'abort' (ปิดหน้าต่างกล่อง) | 'timeout' | 'error'
+    function oneFile(self, args) {
+        return new Promise((res) => {
+            let pi = null, to = null;
+            const fin = (v) => { if (!BT || BT.fin !== fin) return; clearTimeout(to); clearInterval(pi); BT.fin = null; res(v); };
+            BT.fin = fin; BT.seen = false; BT.choice = null; BT.armSave = false;
+            to = setTimeout(() => fin('timeout'), 120000);
+            pi = setInterval(() => {
+                if (!BT) return;
+                if (document.getElementById('plb-total')) BT.seen = true;
+                else if (BT.seen && !BT.choice) fin('abort');
+            }, 250);
+            try { inner.apply(self, args); } catch (e) { console.error('PL-SPLIT-INV', e); fin('error'); }
+        });
+    }
+    async function runSplit(sel, extraOn, extraIdx, items, self, args) {
+        if (!sel.length) return;
+        const union = new Set(); sel.forEach((g) => g.idx.forEach((i) => union.add(i)));
+        const names = sel.map((g) => g.label || t('noInv'));
+        BT = { n: sel.length, i: 0, first: true, union: union, names: names, per: null, skip: false, ok: 0 };
+        const shipIdx = items.map((p, i) => i).filter((i) => isShip(items[i]));
+        let why = 'ok';
+        for (let k = 0; k < sel.length; k++) {
+            if (!BT) break;
+            BT.i = k; BT.first = (k === 0);
+            const g = sel[k], keep = new Set(g.idx);
+            if (extraOn && k === 0) extraIdx.forEach((i) => keep.add(i));
+            F = { keep: keep, items: items, shipIdx: shipIdx, labels: g.label ? [g.label] : [], exp: Date.now() + 5 * 60 * 1000 };
+            why = await oneFile(self, args);
+            if (why !== 'ok') break;
+            BT.ok++;
+            await sleep(700);   // ให้ป๊อปอัปของไฟล์ก่อนหน้าปิดก่อน และให้เบราว์เซอร์เริ่มดาวน์โหลด
+        }
+        const ok = BT ? BT.ok : 0, n = sel.length;
+        BT = null; F = null;
+        if (why === 'ok') toastIt('success', t('splitDone', { n: n }));
+        else toastIt('info', t('splitStop', { i: ok, n: n }));
+    }
 
     // รายการในรอบ — เงื่อนไขเดียวกับ generatePackingListPDF เดิมทุกประการ (ลำดับต้องตรงกับแถวในใบ)
     function groupItems(date, displayTime, customer) {
@@ -51664,15 +51999,23 @@ ${stock > 0 ? `<div class="lock">${esc(t('locked', { s: fmt(stock) }))}</div>` :
         const html = `<style>.plip-row{display:flex;gap:10px;align-items:center;border:1px solid #e2e8f0;border-radius:10px;padding:9px 12px;margin-bottom:8px;background:#fff}.plip-row:hover{background:#f8fafc}</style>
 <div style="text-align:left;font-size:.82rem;color:#64748b;margin-bottom:8px">${esc(String(customer).trim())} · ${esc(String(displayTime).replace(/^'+/, '').trim())} · ${esc(String(typeof formatDate === 'function' ? formatDate(date) : date))}<br>${esc(t('sub'))}</div>
 <div style="max-height:48vh;overflow:auto">${rows}</div>${extra}
-<div style="text-align:left;margin-top:8px;font-size:.8rem"><a href="#" id="plip-all">${esc(t('all'))}</a> · <a href="#" id="plip-none">${esc(t('none'))}</a></div>`;
+<div style="text-align:left;margin-top:8px;font-size:.8rem"><a href="#" id="plip-all">${esc(t('all'))}</a> · <a href="#" id="plip-none">${esc(t('none'))}</a></div>
+<div style="text-align:left;margin-top:10px;font-size:.78rem;color:#0f766e;background:#f0fdfa;border:1px solid #99f6e4;border-radius:8px;padding:6px 10px">${esc(t('splitHint'))}${extraIdx.length ? ' · ' + esc(t('splitExtra')) : ''}</div>`;
 
         const picked = (root) => Array.from(root.querySelectorAll('.plip-ck')).filter((c) => c.checked).map((c) => list[Number(c.dataset.k)]);
+        let lastSel = list.slice(), lastExtra = !!extraIdx.length;
         Swal.fire({
-            title: t('title'), html: html, width: 560, showDenyButton: true, showCloseButton: true,
+            title: t('title'), html: html, width: 600, showDenyButton: true, showCloseButton: true, showCancelButton: true,
             confirmButtonText: t('print', { n: list.length }), denyButtonText: t('printAll'), denyButtonColor: '#6c757d', focusConfirm: false,
+            cancelButtonText: t('split', { n: list.length }), cancelButtonColor: '#0f766e',
             didOpen: (popup) => {
-                const upd = () => { const n = picked(popup).length; const b = Swal.getConfirmButton(); b.textContent = t('print', { n: n }); b.disabled = n === 0; };
+                const upd = () => {
+                    lastSel = picked(popup); const n = lastSel.length; const b = Swal.getConfirmButton(); b.textContent = t('print', { n: n }); b.disabled = n === 0;
+                    const sb = Swal.getCancelButton(); if (sb) { sb.textContent = t('split', { n: n }); sb.disabled = n === 0; }
+                    const ex = popup.querySelector('#plip-extra'); lastExtra = ex ? ex.checked : false;
+                };
                 popup.querySelectorAll('.plip-ck').forEach((c) => c.addEventListener('change', upd));
+                const exk = popup.querySelector('#plip-extra'); if (exk) exk.addEventListener('change', upd);
                 popup.querySelectorAll('.plip-only').forEach((b) => b.addEventListener('click', () => {
                     popup.querySelectorAll('.plip-ck').forEach((c) => { c.checked = (c.dataset.k === b.dataset.k); }); upd(); Swal.clickConfirm();
                 }));
@@ -51689,6 +52032,7 @@ ${stock > 0 ? `<div class="lock">${esc(t('locked', { s: fmt(stock) }))}</div>` :
             }
         }).then((res) => {
             if (res.isDenied) { F = null; inner.apply(self, args); return; }
+            if (res.dismiss === Swal.DismissReason.cancel) { if (lastSel.length) runSplit(lastSel, lastExtra, extraIdx, items, self, args); return; }
             if (!res.isConfirmed) return;
             const keys = new Set(res.value.sel);
             if (keys.size === list.length && (!extraIdx.length || res.value.extra)) { F = null; inner.apply(self, args); return; }   // เลือกครบทุกเลข = พิมพ์แบบเดิม
@@ -51705,18 +52049,46 @@ ${stock > 0 ? `<div class="lock">${esc(t('locked', { s: fmt(stock) }))}</div>` :
     function trimBoxDialog(tot) {
         if (!F) return;
         const root = tot.closest('.swal2-html-container') || document;
+        const keepSet = (BT && BT.first) ? BT.union : F.keep;   // แยกไฟล์: หน้าต่างแรกโชว์สินค้าของทุก Invoice ที่เลือก ให้กรอกครั้งเดียว
         root.querySelectorAll('tbody tr[data-k]').forEach((tr) => {
             const i = F.shipIdx[Number(tr.dataset.k)];
-            if (i !== undefined && !F.keep.has(i)) tr.remove();
+            if (i !== undefined && !keepSet.has(i)) tr.remove();
         });
         let b = 0; root.querySelectorAll('tbody tr .plb-box').forEach((el) => { const v = parseInt(el.value, 10); if (v > 0) b += v; });
         tot.textContent = window.__plbTotal ? window.__plbTotal(root) : (b > 0 ? 'รวมทั้งหมด ' + fmt(b) + ' กล่อง' : '');   // B3: แยกหน่วย กล่อง/แร็ค
         if (!root.querySelector('.plip-banner')) {
             const d = document.createElement('div'); d.className = 'plip-banner';
             d.setAttribute('style', 'text-align:left;background:#eff6ff;border:1px solid #bfdbfe;color:#1d4ed8;border-radius:8px;padding:6px 10px;margin-bottom:8px;font-weight:700;font-size:.82rem');
-            d.textContent = t('only', { inv: F.labels.join(', ') || t('noInv') });
+            d.textContent = !BT ? t('only', { inv: F.labels.join(', ') || t('noInv') })
+                : BT.first ? t('splitBanner', { n: BT.n, inv: BT.names.join(', ') })
+                    : t('splitRun', { i: BT.i + 1, n: BT.n, inv: BT.names[BT.i] });
             root.insertBefore(d, root.firstChild);
         }
+        if (BT) splitDialog(root);
+    }
+    const rowKey = (tr) => 'k' + tr.dataset.k;   // แถวเดียวกันในรอบ (สินค้าเดียวกันคนละ Invoice กรอกต่างกันได้)
+    function splitDialog(root) {
+        if (BT.first) {
+            // จำค่าที่ผู้ใช้กรอก (จำนวนต่อกล่อง) ไว้ใช้กับไฟล์ถัดไป
+            const cb = Swal.getConfirmButton(), db2 = Swal.getDenyButton();
+            if (cb) cb.addEventListener('click', () => {
+                if (!BT) return; BT.choice = 'ok'; BT.per = {};
+                root.querySelectorAll('tbody tr[data-k]').forEach((tr) => { const el = tr.querySelector('.plb-per'), v = el ? parseInt(el.value, 10) : 0; if (v > 0) BT.per[rowKey(tr)] = v; });
+            }, true);
+            if (db2) db2.addEventListener('click', () => { if (BT) { BT.choice = 'skip'; BT.skip = true; } }, true);
+            return;
+        }
+        // ไฟล์ที่ 2 เป็นต้นไป: ใส่ค่าเดิมแล้วกดยืนยันให้เอง (รอให้แพตช์ดึงค่าจากฐานข้อมูลทำงานก่อน)
+        BT.choice = 'auto';
+        setTimeout(() => {
+            if (!BT) return;
+            if (BT.skip) { Swal.clickDeny(); return; }
+            root.querySelectorAll('tbody tr[data-k]').forEach((tr) => {
+                const v = BT.per && BT.per[rowKey(tr)], el = tr.querySelector('.plb-per');
+                if (v > 0 && el && parseInt(el.value, 10) !== v) { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); }
+            });
+            Swal.clickConfirm();
+        }, 380);
     }
     try {
         new MutationObserver(() => {
@@ -51785,6 +52157,7 @@ ${stock > 0 ? `<div class="lock">${esc(t('locked', { s: fmt(stock) }))}</div>` :
                 let r = _from.apply(this, arguments);   // แพตช์กล่อง (ถ้ามี) เติมช่องกล่องในขั้นนี้ แล้วเราค่อยตัดแถว
                 if (F && F.exp > Date.now() && el && el.nodeType === 1 && /PACKING LIST/.test(el.textContent || '')) {
                     const f = F; F = null;
+                    if (BT) BT.armSave = true;
                     try {
                         const info = filterDoc(el, f);
                         if (info && info.suffix && r && typeof r.then === 'function') {
@@ -51795,6 +52168,16 @@ ${stock > 0 ? `<div class="lock">${esc(t('locked', { s: fmt(stock) }))}</div>` :
                 return r;
             };
             WP.__plInvWrapped = true;
+            // แยกไฟล์: รู้ว่าไฟล์ดาวน์โหลดเสร็จแล้ว ค่อยทำไฟล์ถัดไป
+            const _save = WP.save;
+            WP.save = function () {
+                const r = _save.apply(this, arguments);
+                if (BT && BT.armSave && BT.fin) {
+                    BT.armSave = false; const fin = BT.fin;
+                    try { r.then(() => fin('ok'), () => fin('error')); } catch (e) { fin('ok'); }
+                }
+                return r;
+            };
         }
     } catch (e) { console.warn('PACKING-LIST-INVOICE-PICK html2pdf hook', e); }
 
@@ -53454,7 +53837,7 @@ ${boxes}
     // ---------- ภาษา ----------
     const I18N = {
         th: {
-            title: 'แผนการจัดส่ง', sub: 'ดูทั้งวันในหน้าเดียว — รอจัดส่ง → กำลังวิ่ง → จบงาน', today: 'วันนี้', excel: 'อัปโหลด Excel', tpl: 'โหลดเทมเพลต', pdf: 'พิมพ์แผน A3', pickDate: 'เลือกวัน', prev: 'วันก่อนหน้า', next: 'วันถัดไป', refresh: 'รีเฟรช',
+            title: 'แผนการจัดส่ง', sub: 'ดูทั้งวันในหน้าเดียว — รอจัดส่ง → กำลังวิ่ง → จบงาน', today: 'วันนี้', excel: 'อัปโหลด Excel', tpl: 'โหลดเทมเพลต', pdf: 'ดาวน์โหลดแผน', pickDate: 'เลือกวัน', prev: 'วันก่อนหน้า', next: 'วันถัดไป', refresh: 'รีเฟรช',
             qTitle: '⚡ เพิ่มเข้าแผนด่วน วัน{d} — กรอกแล้วกด Enter', qAuto: 'ลูกค้าดึงอัตโนมัติจากรหัสสินค้า',
             tD: '📦 ส่ง', tK: '♻️ รับแพ็ค', tO: '📝 อื่นๆ', jD: 'ส่งสินค้า', jK: 'รับแพ็คกิ้ง', jO: 'อื่นๆ', jDi: '📦', jKi: '♻️', jOi: '📝',
             phProd: 'รหัส / ชื่อสินค้า…', phCust: 'ชื่อลูกค้าที่ไปรับ…', phRem: 'ระบุรายละเอียดงาน (จำเป็น)…', phInv: 'Invoice (ไม่บังคับ)', phRem2: 'หมายเหตุ', pcs: 'ชิ้น', sheets: 'ใบ', time: 'เวลา',
@@ -53468,7 +53851,7 @@ ${boxes}
             wd: ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัส', 'ศุกร์', 'เสาร์'], mo: ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.']
         },
         en: {
-            title: 'Delivery Plan', sub: 'The whole day on one page — Pending → In transit → Completed', today: 'Today', excel: 'Upload Excel', tpl: 'Download template', pdf: 'Print plan A3', pickDate: 'Pick date', prev: 'Previous day', next: 'Next day', refresh: 'Refresh',
+            title: 'Delivery Plan', sub: 'The whole day on one page — Pending → In transit → Completed', today: 'Today', excel: 'Upload Excel', tpl: 'Download template', pdf: 'Download plan', pickDate: 'Pick date', prev: 'Previous day', next: 'Next day', refresh: 'Refresh',
             qTitle: '⚡ Quick add to the plan for {d} — fill in and press Enter', qAuto: 'Customer is filled automatically from the product',
             tD: '📦 Deliver', tK: '♻️ Pickup', tO: '📝 Other', jD: 'Delivery', jK: 'Packaging pickup', jO: 'Other', jDi: '📦', jKi: '♻️', jOi: '📝',
             phProd: 'Product ID / name…', phCust: 'Customer to pick up from…', phRem: 'Describe the job (required)…', phInv: 'Invoice (optional)', phRem2: 'Remarks', pcs: 'pcs', sheets: 'units', time: 'Time',
@@ -53613,7 +53996,7 @@ ${boxes}
 <button type="button" class="dpB-btn" data-act="inv" style="background:#2563eb;color:#fff"><i class="bi bi-receipt"></i>${(typeof currentLanguage !== 'undefined' && currentLanguage === 'en') ? 'Pull from invoices' : 'ดึงจากอินวอย'}</button>
 <button type="button" class="dpB-btn" data-act="tpl"><i class="bi bi-download"></i>${esc(t('tpl'))}</button>
 <button type="button" class="dpB-btn" data-act="xl"><i class="bi bi-file-earmark-excel"></i>${esc(t('excel'))}</button>
-<button type="button" class="dpB-btn" data-act="pdf"><i class="bi bi-file-earmark-pdf"></i>${esc(t('pdf'))}</button>
+<button type="button" class="dpB-btn" data-act="pdf"><i class="bi bi-download"></i>${esc(t('pdf'))}</button>
 <button type="button" class="dpB-btn" onclick="window.dpSaveImage('download')"><i class="bi bi-image"></i>${(typeof currentLanguage !== 'undefined' && currentLanguage === 'en') ? 'Save image' : 'บันทึกภาพ'}</button>
 <button type="button" class="dpB-btn" onclick="window.dpSaveImage('copy')" title="คัดลอกภาพไว้ แล้ววางในไลน์ด้วย Ctrl+V"><i class="bi bi-clipboard"></i>${(typeof currentLanguage !== 'undefined' && currentLanguage === 'en') ? 'Copy image' : 'คัดลอกภาพ'}</button></div></div>
 <div class="qa" id="dpB-qa"></div>
@@ -57126,7 +57509,7 @@ body.lgm2-pop #lgret-ov>div{border-radius:26px!important;overflow:hidden;box-sha
         }
         const k = String(best.WO).trim() + '|' + String(best.partNo).trim();
         let row = null;
-        try { if (typeof computeLGMatchStatus === 'function') row = computeLGMatchStatus().find((r) => String(r.WO).trim() + '|' + String(r.partNo).trim() === k) || null; } catch (e) { }
+        try { if (typeof computeLGMatchStatus === 'function') row = lgPickLot(computeLGMatchStatus().filter((r) => String(r.WO).trim() + '|' + String(r.partNo).trim() === k)) || null; } catch (e) { }
         const d = new Date(bt);
         el.className = row ? 'ok' : 'warn';
         el.innerHTML = '<div class="lb"><span><i class="bi ' + (row ? 'bi-check-circle-fill' : 'bi-exclamation-triangle-fill') + '"></i> ' + esc(t('last')) + '</span><span>' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + '</span></div>'
@@ -58576,7 +58959,7 @@ body.lgm2-pop #lgret-ov>div{border-radius:26px!important;overflow:hidden;box-sha
         });
 
     ch('plan-manage', 'plan', 'bi-pencil-square', '🛠️', 'o a', 4, [`แก้เวลา ยกเลิก และเครื่องมืออื่น`, `Edit time, cancel and other tools`],
-        [`จัดการเที่ยวที่สร้างไปแล้ว: **แก้เวลา แก้/ลบรายการ ยกเลิกเที่ยว** พร้อม Packing List รูปก่อน-หลัง และพิมพ์แผน A3`, `Manage trips already created: **edit time, edit/delete items, cancel a trip**, plus Packing List, before/after photos and the A3 plan print.`],
+        [`จัดการเที่ยวที่สร้างไปแล้ว: **แก้เวลา แก้/ลบรายการ ยกเลิกเที่ยว** พร้อม Packing List (แยกไฟล์ทีละ Invoice ได้) รูปก่อน-หลัง และดาวน์โหลดแผน`, `Manage trips already created: **edit time, edit/delete items, cancel a trip**, plus Packing List (one file per Invoice if needed), before/after photos and the plan download.`],
         {
             need: [`จัดการแผนการจัดส่ง`, `Manage delivery plan`], menu: [`แผนการจัดส่ง › ปุ่มบนการ์ด`, `Delivery Plan › buttons on a card`], demo: 'cancel',
             steps: [
@@ -58587,8 +58970,8 @@ body.lgm2-pop #lgret-ov>div{border-radius:26px!important;overflow:hidden;box-sha
                 [`ดูว่าจะคืนอะไรบ้าง`, `See what will be returned`, `ถ้ารถออกไปแล้ว ป๊อบอัพบอกรายการสต็อกที่จะ **คืนเข้าคลัง** ก่อนให้ยืนยัน`, `If the truck already left, the popup lists the stock that will be **returned to the warehouse** before you confirm.`, 1, null],
                 [`ยืนยันยกเลิก`, `Confirm cancellation`, `กด [[r|ยืนยันยกเลิก]] ระบบขึ้น **กำลังยกเลิก…** แล้วสรุปผลว่าคืนสต็อกอะไรบ้าง`, `Press [[r|Yes, cancel]]. A **Cancelling…** popup runs and then summarises what was returned.`, 2, null],
                 [`เสร็จ`, `Done`, `เที่ยวเป็นสถานะ **ยกเลิก** และมีรายการ "ยกเลิก" ในประวัติ รายการที่ยกเลิกถูกพับไว้ ("ยกเลิกแล้ว n รายการ" กด **ดู** เพื่อเปิด)`, `The trip becomes **Cancelled** with a "reversal" entry in History. Cancelled trips are folded away ("n cancelled" — press **Show**).`, 3, null],
-                [`Packing List และรูป`, `Packing List and photos`, `**Packing List** สร้างใบรายการเป็น PDF ให้ทีมหยิบของและคนขับ **ดูรูป** เปิดรูปก่อนส่ง/หลังส่งที่คนขับอัปโหลดไว้`, `**Packing List** creates a PDF for pickers and the driver. **Photos** opens the before/after pictures uploaded by the driver.`, null, null],
-                [`พิมพ์แผน / ค้นหา`, `Print plan / search`, `ปุ่ม **พิมพ์แผน A3** ดาวน์โหลดแผนของวันที่เลือกเป็น PDF ช่องค้นหาพิมพ์ชื่อลูกค้า ทะเบียน หรือรหัสสินค้าได้`, `**Print plan A3** downloads the selected day as a PDF. The search box accepts a customer, plate or product ID.`, null, null]
+                [`Packing List และรูป`, `Packing List and photos`, `**Packing List** สร้างใบรายการเป็น PDF ให้ทีมหยิบของและคนขับ ถ้ารอบมีหลายเลข Invoice กด **แยกไฟล์ทีละ Invoice** ได้ 1 ไฟล์ต่อ 1 Invoice ในครั้งเดียว **ดูรูป** เปิดรูปก่อนส่ง/หลังส่งที่คนขับอัปโหลดไว้`, `**Packing List** creates a PDF for pickers and the driver. When a trip has several invoice numbers, **One file per Invoice** makes one file per invoice in one go. **Photos** opens the before/after pictures uploaded by the driver.`, null, null],
+                [`ดาวน์โหลดแผน / ค้นหา`, `Download plan / search`, `ปุ่ม **ดาวน์โหลดแผน** ได้ไฟล์ PDF ขนาด A3 ของวันที่เลือก (ถ้าระบบเป็นภาษาอังกฤษ ไฟล์ก็เป็นภาษาอังกฤษ) ช่องค้นหาพิมพ์ชื่อลูกค้า ทะเบียน หรือรหัสสินค้าได้`, `**Download plan** saves the selected day as an A3 PDF (in English when the system is in English). The search box accepts a customer, plate or product ID.`, null, null]
             ],
             faq: [[`ยกเลิกแล้วสต็อกกลับมาเท่าไร`, `How much stock comes back when I cancel?`, `ดูได้จากป๊อบอัพก่อนกดยืนยัน และตรวจย้อนหลังที่หน้า ประวัติ ประเภท "ยกเลิก" ถ้าลูกค้าเดียวกันมีหลายเที่ยวสินค้าเดียวกันในวันเดียวกัน ให้ตรวจยอดคืนกับประวัติอีกครั้ง`, `Check the popup before confirming and verify afterwards in History under "Cancelled". If the same customer has several trips of the same product on the same day, double-check the returned amount in History.`]],
             rel: ['plan-release', 'history', 'plan-adjust']
@@ -59401,17 +59784,17 @@ html.mnl-lock,html.mnl-lock body{overflow:visible!important;height:auto!importan
         {
             need: [`ทุกคน`, `Everyone`], menu: [`หน้าเข้าสู่ระบบ`, `Login page`], demo: 'login',
             steps: [
-                [`กรอกชื่อผู้ใช้`, `Enter your username`, `เปิดเว็บของระบบ แล้วพิมพ์ **Username** ในช่องแรก`, `Open the system page and type your **Username** in the first box.`, 0, null],
-                [`กรอกรหัสผ่าน`, `Enter your password`, `พิมพ์ **Password** ในช่องที่สอง`, `Type your **Password** in the second box.`, 1, [`y`, `ระวังตัวพิมพ์เล็ก/ใหญ่ และ Caps Lock ที่เปิดค้างไว้`, `Mind upper/lower case and a stuck Caps Lock.`]],
-                [`กดเข้าสู่ระบบ`, `Press Log in`, `กดปุ่ม [[b|เข้าสู่ระบบ →]] หรือกด Enter รถบรรทุกจะวิ่งไปที่คลัง พอประตูคลังเปิดจะขึ้นข้อความ **ยินดีต้อนรับ** พร้อมชื่อและสิทธิ์ของคุณ`, `Press [[b|Log in →]] or hit Enter. A truck drives to the warehouse, the door opens, then **Welcome** appears with your name and role.`, 2, null],
-                [`เข้าสู่หน้าสต็อกคงเหลือ`, `You land on Stock Balance`, `ระบบพาเข้าหน้า **สต็อกคงเหลือ** อัตโนมัติ`, `The system takes you to **Stock Balance** automatically.`, 3, null],
+                [`แตะที่รถ (จอคอม)`, `Tap the truck (computer screen)`, `บนจอคอม หน้าเข้าสู่ระบบมีรถบรรทุก **แตะที่รถ** (หรือกด Enter / Space / ลูกศรขวา) รถจะวิ่งไปปล่อยกล่อง แล้วหน้าต่างเข้าสู่ระบบเด้งออกมา บนมือถือหรือจอเล็กหน้าต่างขึ้นเลย`, `On a computer the login page shows a truck. **Tap the truck** (or press Enter / Space / right arrow); it drives off, drops a box and the login window pops out. On a phone or small screen the window shows straight away.`, null, null],
+                [`กรอกชื่อผู้ใช้`, `Enter your username`, `พิมพ์ **Username** แล้วกด [[b|ถัดไป →]] (หรือ Enter)`, `Type your **Username** and press [[b|Next →]] (or Enter).`, 0, null],
+                [`ใส่รหัสด้วยแป้นตัวเลข`, `Enter your PIN on the keypad`, `กดรหัสบน **แป้นตัวเลข** (หรือพิมพ์จากคีย์บอร์ด) จุดด้านบนบอกจำนวนหลักที่ใส่แล้ว ถ้ารหัสถูก ระบบเข้าให้เองทันทีที่กดครบ ถ้ารหัสมีตัวอักษร กด **ใช้รหัสผ่านตัวอักษร** แล้วพิมพ์ตามปกติ กด **เปลี่ยนผู้ใช้** เพื่อย้อนกลับ`, `Press your code on the **number keypad** (or type it). The dots show how many digits you entered. When the code is right you are signed in as soon as it is complete. If your password has letters press **Use a text password** and type it. Press **Change user** to go back.`, 1, [`y`, `ใส่ผิด จุดจะสั่นแล้วล้างให้ใส่ใหม่ · ระวัง Caps Lock ถ้าใช้รหัสตัวอักษร`, `A wrong code shakes the dots and clears them · mind Caps Lock with a text password.`]],
+                [`เข้าสู่หน้าแรก`, `You land on Home`, `รถวิ่งเข้าคลัง ขึ้นข้อความ **ยินดีต้อนรับ** แล้วพาเข้า **หน้าแรก** (ดูบท "หน้าแรก และแถบแท็บ") แท็บที่เคยเปิดไว้ครั้งก่อนยังอยู่ครบ`, `The truck drives into the warehouse, **Welcome** appears and you land on the **Home page** (see "Home page and the multi-tab bar"). Tabs you had open last time are still there.`, 3, null],
                 [`ออกจากระบบ`, `Logging out`, `คลิก **รูปโปรไฟล์และชื่อ** มุมขวาบน เลือก [[r|ออกจากระบบ]] ที่ท้ายเมนู แล้วยืนยัน`, `Click your **profile picture and name** (top right), pick [[r|Log out]] at the bottom of the menu, then confirm.`, null, [`g`, `ถ้าหลายคนใช้เครื่องเดียวกัน ให้ออกจากระบบทุกครั้ง เพราะทุกรายการในประวัติบันทึกชื่อผู้ทำ`, `On a shared computer always log out — every History entry records who did it.`]]
             ],
             faq: [
                 [`ขึ้นว่า "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง"`, `It says "Incorrect username or password"`, `เช็กตัวพิมพ์เล็ก/ใหญ่ของรหัสผ่านและ Caps Lock ถ้ายังเข้าไม่ได้ ให้แจ้งแอดมินรีเซ็ตรหัสที่เมนู จัดการผู้ใช้ (ผู้ดูแลระบบติดต่อได้ตามที่เขียนไว้ใต้ช่องล็อกอิน)`, `Check upper/lower case and Caps Lock. If it still fails, ask the admin to reset it in Manage Users (the admin contact is shown under the login box).`],
                 [`ลืมรหัสผ่าน`, `I forgot my password`, `ระบบไม่มีปุ่มลืมรหัสผ่าน ให้แจ้งแอดมินตั้งรหัสใหม่ให้ที่เมนู จัดการผู้ใช้`, `There is no "forgot password" button. Ask the admin to set a new one in Manage Users.`]
             ],
-            rel: ['screen', 'lock', 'users']
+            rel: ['screen', 'home', 'lock', 'users']
         });
 
     ch('screen', 'start', 'bi-layout-sidebar', '🧭', '*', 2, [`ส่วนต่างๆ ของหน้าจอ`, `Parts of the screen`],
@@ -59437,7 +59820,7 @@ html.mnl-lock,html.mnl-lock body{overflow:visible!important;height:auto!importan
             need: [`ทุกคน`, `Everyone`], menu: [`ขึ้นเองเมื่อไม่ได้ใช้งาน`, `Appears by itself when idle`],
             steps: [
                 [`หน้าไหนล็อก หน้าไหนไม่ล็อก`, `Which pages lock`, `หน้า **แดชบอร์ด · สถานะ Assy · Assy · รับแท็กเข้า LG** เปิดทิ้งไว้ได้ไม่ล็อก แต่ถ้าไม่ได้ใช้งานเกิน 15 นาทีแล้วจะไป **ฟังก์ชันอื่น** ต้องใส่รหัสก่อน ปลดล็อกแล้วระบบพาไปหน้าที่กดไว้ ส่วนหน้าอื่น (รับเข้า ส่งออก แผนจัดส่ง ฯลฯ) ระบบล็อก`, `The **Dashboard, Assy status, Assy and LG receive** pages can stay open without locking, but after 15 idle minutes opening **another function** asks for the password first, then takes you there. Other pages (import, export, delivery plan …) do lock.`, null, null],
-                [`ปลดล็อก`, `Unlock`, `พิมพ์ **รหัสผ่านของตัวเอง** แล้วกด [[b|ปลดล็อก]] หรือกด Enter`, `Type **your own password** and press [[b|Unlock]] or Enter.`, null, null],
+                [`ปลดล็อก`, `Unlock`, `กด **รหัสของตัวเอง** บนแป้นตัวเลข (หรือพิมพ์จากคีย์บอร์ด) รหัสถูกระบบปลดล็อกให้ทันทีที่กดครบ ถ้ารหัสมีตัวอักษร กด **ใช้รหัสผ่านตัวอักษร** แล้วกด [[b|ปลดล็อก]]`, `Press **your own code** on the number keypad (or type it). A correct code unlocks as soon as it is complete. If your password has letters press **Use a text password**, then [[b|Unlock]].`, null, null],
                 [`เปลี่ยนคนใช้`, `Change user`, `กด **ไม่ใช่ฉัน? สลับผู้ใช้งาน** ระบบจะออกจากระบบแล้วกลับหน้าเข้าสู่ระบบ`, `Press **Not you? Switch user**. The system logs out and returns to the login page.`, null, null]
             ],
             faq: [[`จอล็อกบ่อยเกินไป`, `It locks too often`, `ถ้าต้องเปิดดูทิ้งไว้ ให้เปิดที่หน้าแดชบอร์ด หรือสถานะ Assy ซึ่งไม่ล็อก`, `If you need to leave a page open, use the Dashboard or Assy status, which do not lock.`]],
@@ -59570,7 +59953,7 @@ html.mnl-lock,html.mnl-lock body{overflow:visible!important;height:auto!importan
             rel: ['lg', 'lg-recv', 'users']
         });
         // ===== MANUAL-4-CHAPTERS: บทใหม่ (Assy คีย์ยอด · สถานะ Assy x LG · LG Delivery Status · เลขที่ใบส่งของ · ออกแท็ก HANON/BROSE) + แถวสิทธิ์ + เวอร์ชัน =====
-    try { UI.th.ver = 'เวอร์ชัน 21 พ.ย. 2569'; UI.en.ver = 'Version 21 Nov 2026'; UI.th.upd = 'อัปเดต 21 พ.ย. 2569'; UI.en.upd = 'Updated 21 Nov 2026'; } catch (e) { }
+    try { UI.th.ver = 'เวอร์ชัน 22 ธ.ค. 2569'; UI.en.ver = 'Version 22 Dec 2026'; UI.th.upd = 'อัปเดต 22 ธ.ค. 2569'; UI.en.upd = 'Updated 22 Dec 2026'; } catch (e) { }
     ch('assy-key', 'plan', 'bi-tools', '🔧', 'l o a', 6, [`Assy: คีย์ยอดประกอบงาน LG`, `Assy: key in assembly output for LG jobs`],
         [`พนักงาน Assy **คีย์ยอดที่ประกอบเสร็จ** ของแต่ละ WO ตามแพลน LG ระบบรวมยอด แสดง % เทียบแพลน และใช้ยอดนี้ไปคำนวณความเสี่ยงที่ LG จะของขาดในหน้า "สถานะ Assy" หน้านี้คีย์ได้หลายครั้งต่อ WO และเลือกประกอบเสร็จหลาย WO พร้อมกันได้`, `Assy staff **key in the assembled quantity** of each WO from the LG plan. The system adds it up, shows % against plan, and uses it to work out LG's shortage risk on the "Assy status" page. You can key several times per WO and finish several WOs at once.`],
         {
@@ -59892,7 +60275,7 @@ html.mnl-lock,html.mnl-lock body{overflow:visible!important;height:auto!importan
         });
 
     ch('plan-manage', 'plan', 'bi-pencil-square', '🛠️', 'o a', 4, [`แก้เวลา ยกเลิก และเครื่องมืออื่น`, `Edit time, cancel and other tools`],
-        [`จัดการเที่ยวที่สร้างไปแล้ว: **แก้เวลา แก้/ลบรายการ ยกเลิกเที่ยว** พร้อม Packing List รูปก่อน-หลัง และพิมพ์แผน A3`, `Manage trips already created: **edit time, edit/delete items, cancel a trip**, plus Packing List, before/after photos and the A3 plan print.`],
+        [`จัดการเที่ยวที่สร้างไปแล้ว: **แก้เวลา แก้/ลบรายการ ยกเลิกเที่ยว** พร้อม Packing List (แยกไฟล์ทีละ Invoice ได้) รูปก่อน-หลัง และดาวน์โหลดแผน`, `Manage trips already created: **edit time, edit/delete items, cancel a trip**, plus Packing List (one file per Invoice if needed), before/after photos and the plan download.`],
         {
             need: [`จัดการแผนการจัดส่ง`, `Manage delivery plan`], menu: [`แผนการจัดส่ง › ปุ่มบนการ์ด`, `Delivery Plan › buttons on a card`], demo: 'cancel',
             steps: [
@@ -59903,8 +60286,8 @@ html.mnl-lock,html.mnl-lock body{overflow:visible!important;height:auto!importan
                 [`ดูว่าจะคืนอะไรบ้าง`, `See what will be returned`, `ถ้ารถออกไปแล้ว ป๊อบอัพบอกรายการสต็อกที่จะ **คืนเข้าคลัง** ก่อนให้ยืนยัน`, `If the truck already left, the popup lists the stock that will be **returned to the warehouse** before you confirm.`, 1, null],
                 [`ยืนยันยกเลิก`, `Confirm cancellation`, `กด [[r|ยืนยันยกเลิก]] ระบบขึ้น **กำลังยกเลิก…** แล้วสรุปผลว่าคืนสต็อกอะไรบ้าง`, `Press [[r|Yes, cancel]]. A **Cancelling…** popup runs and then summarises what was returned.`, 2, null],
                 [`เสร็จ`, `Done`, `เที่ยวเป็นสถานะ **ยกเลิก** และมีรายการ "ยกเลิก" ในประวัติ รายการที่ยกเลิกถูกพับไว้ ("ยกเลิกแล้ว n รายการ" กด **ดู** เพื่อเปิด)`, `The trip becomes **Cancelled** with a "reversal" entry in History. Cancelled trips are folded away ("n cancelled" — press **Show**).`, 3, null],
-                [`Packing List และรูป`, `Packing List and photos`, `**Packing List** สร้างใบรายการเป็น PDF ให้ทีมหยิบของและคนขับ **ดูรูป** เปิดรูปก่อนส่ง/หลังส่งที่คนขับอัปโหลดไว้`, `**Packing List** creates a PDF for pickers and the driver. **Photos** opens the before/after pictures uploaded by the driver.`, null, null],
-                [`พิมพ์แผน / ค้นหา`, `Print plan / search`, `ปุ่ม **พิมพ์แผน A3** ดาวน์โหลดแผนของวันที่เลือกเป็น PDF ช่องค้นหาพิมพ์ชื่อลูกค้า ทะเบียน หรือรหัสสินค้าได้`, `**Print plan A3** downloads the selected day as a PDF. The search box accepts a customer, plate or product ID.`, null, null]
+                [`Packing List และรูป`, `Packing List and photos`, `**Packing List** สร้างใบรายการเป็น PDF ให้ทีมหยิบของและคนขับ ถ้ารอบมีหลายเลข Invoice กด **แยกไฟล์ทีละ Invoice** ได้ 1 ไฟล์ต่อ 1 Invoice ในครั้งเดียว **ดูรูป** เปิดรูปก่อนส่ง/หลังส่งที่คนขับอัปโหลดไว้`, `**Packing List** creates a PDF for pickers and the driver. When a trip has several invoice numbers, **One file per Invoice** makes one file per invoice in one go. **Photos** opens the before/after pictures uploaded by the driver.`, null, null],
+                [`ดาวน์โหลดแผน / ค้นหา`, `Download plan / search`, `ปุ่ม **ดาวน์โหลดแผน** ได้ไฟล์ PDF ขนาด A3 ของวันที่เลือก (ถ้าระบบเป็นภาษาอังกฤษ ไฟล์ก็เป็นภาษาอังกฤษ) ช่องค้นหาพิมพ์ชื่อลูกค้า ทะเบียน หรือรหัสสินค้าได้`, `**Download plan** saves the selected day as an A3 PDF (in English when the system is in English). The search box accepts a customer, plate or product ID.`, null, null]
             ],
             faq: [[`ยกเลิกแล้วสต็อกกลับมาเท่าไร`, `How much stock comes back when I cancel?`, `ดูได้จากป๊อบอัพก่อนกดยืนยัน และตรวจย้อนหลังที่หน้า ประวัติ ประเภท "ยกเลิก" ถ้าลูกค้าเดียวกันมีหลายเที่ยวสินค้าเดียวกันในวันเดียวกัน ให้ตรวจยอดคืนกับประวัติอีกครั้ง`, `Check the popup before confirming and verify afterwards in History under "Cancelled". If the same customer has several trips of the same product on the same day, double-check the returned amount in History.`]],
             rel: ['plan-release', 'history', 'plan-adjust']
@@ -60088,8 +60471,79 @@ html.mnl-lock,html.mnl-lock body{overflow:visible!important;height:auto!importan
             rel: ['screen', 'users']
         });
 
+    // ===== MANUAL-NEW-3: บทใหม่ (หน้าแรก + แถบแท็บ · เตือนความจำ · แท็ก TSPT · ประวัติโอนย้ายแร็ค · โหมด PDA) =====
+    ch('home', 'start', 'bi-house-door', '🏠', '*', 3, [`หน้าแรก และแถบแท็บเปิดหลายหน้า`, `Home page and the multi-tab bar`],
+        [`หลังเข้าสู่ระบบจะอยู่ที่ **หน้าแรก** มีคำทักทาย สรุปงานจัดส่งวันนี้ และปุ่มลัดไปฟังก์ชันที่ใช้บ่อย ทุกเมนูที่เปิดจะขึ้นเป็น **แท็บ** ด้านบน สลับไปมาได้โดยไม่ต้องกลับเมนูซ้าย`, `After logging in you land on the **Home page** with a greeting, today's delivery summary and shortcuts to the functions you use most. Every menu you open becomes a **tab** at the top, so you can switch without going back to the left menu.`],
+        {
+            need: [`ทุกคน`, `Everyone`], menu: [`เมนู › หน้าแรก (ไอคอนบ้าน) · แถบแท็บอยู่เหนือพื้นที่ทำงาน`, `Menu › Home (house icon) · the tab bar sits above the work area`],
+            steps: [
+                [`การ์ดสรุปงานวันนี้`, `Today's summary cards`, `ถ้ามีสิทธิ์แผนจัดส่ง จะเห็น **รอส่ง · กำลังจัดส่ง · ส่งเสร็จแล้ว** (นับเป็นรายการในแผน) และถ้ามีสิทธิ์ Q จะเห็น **รอตรวจสอบ (Q)** กดการ์ดเพื่อไปหน้านั้นได้เลย`, `With delivery-plan permission you see **Waiting · On the road · Delivered** (counted by plan items), and with Q permission **Awaiting review (Q)**. Press a card to jump to that page.`, null, null],
+                [`เริ่มงานเลย`, `Jump in`, `ปุ่มลัดของฟังก์ชันที่บัญชีคุณใช้ได้ ตัวที่มีป้าย **ใช้ล่าสุด** คือเมนูที่เพิ่งเปิด กด **ดูฟังก์ชันทั้งหมด** เพื่อดูครบทุกเมนู`, `Shortcuts to the functions your account can use. A **Recent** badge marks menus you opened lately. Press **All functions** to see every menu.`, null, null],
+                [`แถบแท็บ`, `The tab bar`, `เปิดเมนูไหนก็ขึ้นเป็นแท็บใหม่ คลิกแท็บเพื่อสลับ กด **×** ที่แท็บเพื่อปิด (หรือคลิกปุ่มกลางเมาส์) แท็บ **หน้าแรก** ปักหมุดไว้ ปิดไม่ได้`, `Each menu you open becomes a tab. Click a tab to switch, press **×** to close it (or middle-click). The **Home** tab is pinned and cannot be closed.`, null, null],
+                [`ปุ่ม + เปิดฟังก์ชัน`, `The + button`, `กด **+** ท้ายแถบแท็บ จะมีช่องค้นหา พิมพ์ชื่อฟังก์ชัน เช่น LG, รับเข้า, ประวัติ แล้วกด Enter เพื่อเปิด`, `Press **+** at the end of the tab bar to get a search box. Type a function name such as LG, import or history and press Enter to open it.`, null, null],
+                [`จัดแท็บ`, `Arrange tabs`, `ลากแท็บเพื่อสลับลำดับ คลิกขวาที่แท็บจะมีเมนู **ปิดแท็บนี้ · ปิดแท็บอื่นทั้งหมด · ปิดแท็บทางขวา · ปิดทั้งหมด**`, `Drag a tab to reorder. Right-click a tab for **Close tab · Close other tabs · Close tabs to the right · Close all**.`, null, [`g`, `เปิดได้สูงสุด 10 แท็บ (ตัวเลขมุมขวาบอกจำนวน) เกินแล้วระบบปิดแท็บที่ไม่ได้ใช้นานที่สุดให้เอง ระบบจำชุดแท็บของแต่ละคนไว้ เข้าครั้งหน้าก็ยังอยู่`, `Up to 10 tabs (the counter on the right shows how many). Beyond that the least recently used tab closes by itself. Your tab set is remembered per user for next time.`]]
+            ],
+            rel: ['screen', 'login', 'reminder']
+        });
+
+    ch('reminder', 'start', 'bi-calendar-event', '📅', '*', 3, [`เตือนความจำ`, `Reminders`],
+        [`จดงานที่ต้องทำ เช่น นัดส่งของ ประชุม หรือเรื่องอื่น พร้อมวันเวลา ระบบเด้งเตือนตามเวลาที่ตั้ง รายการเป็นของ **คุณคนเดียว** คนอื่นไม่เห็น`, `Note things to do such as deliveries, meetings or anything else, with a date and time. The system pops up a reminder at the time you choose. Items are **yours only** — nobody else sees them.`],
+        {
+            need: [`เตือนความจำ (ยังไม่เคยตั้ง = เปิดให้)`, `Reminders (on unless switched off)`], menu: [`เมนู › เตือนความจำ (ไอคอนปฏิทิน)`, `Menu › Reminders (calendar icon)`],
+            steps: [
+                [`ปฏิทินและรายการของวัน`, `Calendar and the day list`, `ในปฏิทินเดือน วันที่มีรายการจะมีป้ายสีบอก คลิกวันที่เพื่อดูรายการของวันนั้น เลขแดงบนเมนูคือจำนวนรายการที่ถึงวันแล้วแต่ยังไม่เสร็จ`, `The month calendar shows coloured labels on days with items. Click a date to see that day's list. The red number on the menu counts items that are due and not done.`, null, null],
+                [`เพิ่มรายการ`, `Add an item`, `กดเพิ่ม ใส่ **หัวข้อ · ประเภท (ส่งของ / ประชุม / อื่นๆ) · วันที่ · เวลา** (ไม่ใส่เวลา = ทั้งวัน) สถานที่และหมายเหตุใส่หรือไม่ก็ได้`, `Press add and fill in **title · type (delivery / meeting / other) · date · time** (no time = all day). Place and note are optional.`, null, null],
+                [`ตั้งเวลาเตือน`, `Choose when to be reminded`, `เลือกได้หลายจังหวะ: **เช้าวันนั้น 08:00 · 1 วันก่อน · 2 ชม.ก่อน · 1 ชม.ก่อน · 15 นาทีก่อน · ตอนถึงเวลา** ถึงเวลาจะมีการ์ดเด้งมุมจอ`, `Pick one or more: **08:00 that morning · 1 day before · 2 h before · 1 h before · 15 min before · at the time**. A card pops up in the corner when it is due.`, null, null],
+                [`เสร็จแล้ว / แก้ไข / ลบ`, `Done / edit / delete`, `ที่แต่ละรายการกด **เสร็จแล้ว** (กดซ้ำเพื่อยกเลิก) **แก้ไข** หรือ **ลบ** รายการที่ถึงเวลาวันนี้จะบอกว่าเหลืออีกกี่นาที หรือเลยมาแล้ว`, `On each item press **Done** (press again to undo), **Edit** or **Delete**. Items due today show how many minutes are left or that they are late.`, null, [`g`, `การ์ดเตือนเด้งเฉพาะตอนเปิดระบบไว้ ถ้าปิดเว็บอยู่จะเห็นตอนเปิดครั้งถัดไป`, `Pop-ups only appear while the system is open. If the page is closed you will see them the next time you open it.`]]
+            ],
+            rel: ['home', 'bell']
+        });
+
+    ch('tag-tspt', 'plan', 'bi-upc', '🏷️', 'o a', 4, [`ออกแท็ก TSPT (THAISUMMIT)`, `TSPT (THAISUMMIT) part tags`],
+        [`ออกแท็ก **TAG CARD FINISH GOODS** ของ THAISUMMIT PLASTECH PLANT 3 จากแผนจัดส่ง แทนไฟล์ Excel เดิม A4 แนวนอนหน้าละ 6 ใบ บาร์โค้ด Code 39 = MAT.SAP และ **แยกพิมพ์ตามสีกระดาษ** (ขาว / ฟ้า)`, `Print THAISUMMIT PLASTECH PLANT 3 **TAG CARD FINISH GOODS** from the delivery plan instead of the old Excel file. A4 landscape, 6 per page, Code 39 barcode = MAT.SAP, and **printed per paper colour** (white / blue).`],
+        {
+            need: [`จัดการแผนการจัดส่ง หรือ ออกแท็กลูกค้า (หรือ Admin)`, `Manage delivery plan, or Customer tags (or Admin)`], menu: [`แผนการจัดส่ง › ออกแท็ก › TSPT · หรือเมนูซ้าย › ออกแท็กลูกค้า › TSPT`, `Delivery plan › Print tags › TSPT · or left menu › Customer tags › TSPT`],
+            steps: [
+                [`เลือกวันส่ง`, `Pick the delivery date`, `ระบบดึงแผนของลูกค้าที่ชื่อมีคำว่า **TSPT / Thai Summit** ในวันนั้น (ไม่รวมแผนที่ยกเลิก) เลือกเฉพาะบางรอบเวลาได้ ถ้าชื่อลูกค้าในแผนต่างออกไป เปิด **แสดงทุกลูกค้า**`, `The system pulls plans of customers named **TSPT / Thai Summit** for that date (cancelled plans are skipped). You can pick some rounds only. If the customer name differs, turn on **Show all customers**.`, null, null],
+                [`ตรวจจำนวน`, `Check the quantities`, `แต่ละแถวบอกสีกระดาษ Receiver และ Symbol จำนวนแท็ก = ยอดแพลน ÷ **จำนวนต่อแพ็ค** ปรับจำนวนต่อแพ็คหรือจำนวนแท็กด้วยปุ่ม − / + ได้ เปิด **ใบสุดท้ายใส่จำนวนเศษ** ไว้ ใบเศษจะมีป้าย PARTIAL พื้นดำ`, `Each row shows the paper colour, receiver and symbol. Tags = plan qty ÷ **qty per pack**; adjust with − / +. With **Last tag gets the remainder** on, the remainder tag gets a black PARTIAL label.`, null, [`y`, `แถวสีแดง = พาร์ทนี้ยังไม่มีข้อมูลแท็ก TSPT ต้องเพิ่มในชีต TsptTag ก่อน · แถวสีเหลือง = ยังไม่มีจำนวนต่อแพ็ค`, `A red row = no TSPT tag data for this part yet; add it to the TsptTag sheet first · a yellow row = no qty per pack yet.`]],
+                [`Lot No. และวันผลิต`, `Lot No. and production date`, `ช่อง **Lot / วันผลิต** ตั้งต้น = วันส่ง − 2 วัน (แบบเดียวกับ Excel เดิม) ใช้เป็นทั้ง LOT. NO และ PROD. DATE ส่วน DELIVERY DATE = วันส่ง แก้ได้ก่อนพิมพ์`, `The **Lot / prod. date** field defaults to delivery date − 2 days (as in the old Excel) and fills both LOT. NO and PROD. DATE. DELIVERY DATE = the delivery date. You can change them before printing.`, null, null],
+                [`พิมพ์ทีละสี`, `Print one colour at a time`, `ใส่กระดาษ **สีขาว** แล้วกด [[b|พิมพ์ กระดาษขาว]] จากนั้นใส่กระดาษ **สีฟ้า** แล้วกด [[b|พิมพ์ กระดาษฟ้า]] พาร์ทที่ไม่ได้ระบุสีจะอยู่ในปุ่ม **ไม่ระบุสี** ปุ่มที่พิมพ์แล้วขึ้น ✓`, `Load **white** paper and press [[b|Print white paper]], then load **blue** paper and press [[b|Print blue paper]]. Parts with no colour set are under **No colour set**. Printed buttons show ✓.`, null, null],
+                [`พิมพ์ชุดล่าสุดซ้ำ`, `Reprint the last batch`, `กด **พิมพ์ชุดล่าสุดซ้ำ** แล้วเลือกสี ได้แท็กชุดเดิม ชุดล่าสุดจำไว้ **ในเครื่องที่พิมพ์** เท่านั้น ถ้าเปลี่ยนเครื่อง ให้เปิดหน้าต่างนี้แล้วพิมพ์ใหม่ (แผนและวันเดิม แท็กก็ออกเหมือนเดิม)`, `Press **Reprint last batch** and choose a colour for the same tags. The last batch is kept **on the printing computer** only; on another computer just open this window and print again (same plan and dates give the same tags).`, null, null]
+            ],
+            faq: [
+                [`จะเพิ่มพาร์ท TSPT ใหม่ หรือแก้สีกระดาษ / จำนวนต่อแพ็ค`, `How do I add a TSPT part or change its paper colour / qty per pack?`, `แก้ใน Google Sheet ชีต **TsptTag** ได้เลย (material = MAT.SAP, tagColor = white / blue, qtyPerPack = จำนวนต่อแพ็ค) แล้วเปิดหน้าต่างออกแท็กใหม่`, `Edit the **TsptTag** sheet in Google Sheets (material = MAT.SAP, tagColor = white / blue, qtyPerPack = qty per pack), then reopen the tag window.`],
+                [`ต้องลงฟอนต์ 3 of 9 Barcode ไหม`, `Do I need the 3 of 9 Barcode font?`, `ไม่ต้อง ระบบวาดบาร์โค้ด Code 39 เอง ข้อความในบาร์โค้ดเหมือนเดิมคือ *MAT.SAP*`, `No. The system draws the Code 39 barcode itself; the content is the same *MAT.SAP*.`]
+            ],
+            rel: ['tags', 'plan-add']
+        });
+
+    ch('rack-hist', 'stock', 'bi-clock-history', '🕘', 'w o a', 2, [`ประวัติโอนย้ายแร็ค`, `Rack transfer history`],
+        [`ดูย้อนหลังว่าแร็ค / กล่องแพ็คกิ้งแต่ละใบถูกโอนย้ายเมื่อไหร่ จากไหนไปไหน และเป็นการยิงที่ LG หรือโอนย้ายปกติ บันทึกเป็นรูปหรือ PDF ได้`, `Look back at when each rack / packing box moved, from where to where, and whether it was scanned at LG or a normal transfer. Save as an image or PDF.`],
+        {
+            need: [`ระบบจัดการ Rack (แพ็คกิ้ง)`, `Rack (packaging) management`], menu: [`เมนู › ระบบจัดการ Packing › แท็บ ประวัติโอนย้ายแร็ค`, `Menu › Packing Management › Rack transfer history tab`],
+            steps: [
+                [`เลือกช่วงเวลา`, `Pick a period`, `เลือก **วันนี้ · 7 วันล่าสุด · เดือนนี้ · ทั้งหมด** หรือกำหนดช่วงวันที่เอง`, `Choose **Today · Last 7 days · This month · All time**, or set your own date range.`, null, null],
+                [`อ่านรายการ`, `Read the list`, `แต่ละแถวบอกรหัสแร็ค ที่อยู่เดิม → ที่อยู่ใหม่ เวลา และที่มา (**ยิงที่ LG** หรือ **โอนย้ายปกติ**) ส่วนแร็คที่ค้างไม่เคลื่อนไหวนานจะบอกจำนวนวัน`, `Each row shows the rack code, from → to, time and the source (**Scanned at LG** or **Normal transfer**). Racks idle for long show the number of days.`, null, null],
+                [`บันทึกรูป / PDF`, `Save image / PDF`, `กดปุ่ม บันทึกภาพ คัดลอกภาพ (วางในไลน์ด้วย Ctrl+V) หรือ PDF`, `Press Save image, Copy image (paste into LINE with Ctrl+V) or PDF.`, null, null]
+            ],
+            rel: ['packing', 'dashboard']
+        });
+
+    ch('pda', 'plan', 'bi-phone', '📱', 'l a', 2, [`โหมด PDA (เครื่องยิงรับแท็กที่ LG)`, `PDA mode (LG receive scanner)`],
+        [`ใช้กับเครื่อง PDA / มือถือที่ไว้ยิงรับแท็กที่หน้างาน LG อย่างเดียว เปิดแล้วจะเห็นแค่หน้า **รับแท็ก LG** เต็มจอ ช่องยิงพร้อมใช้ และ **จำล็อกอินไว้ในเครื่องนั้น**`, `For a PDA / phone used only to receive tags at LG. It shows just the **LG Receive** page full screen with the scan box ready, and **remembers the login on that device**.`],
+        {
+            need: [`รับแท็กที่ LG`, `Receive tags at LG`], menu: [`เปิดเว็บโดยเติม ?mode=pda ท้ายลิงก์`, `Open the site with ?mode=pda at the end of the link`],
+            steps: [
+                [`เปิดโหมด PDA`, `Turn PDA mode on`, `ที่เครื่อง PDA เปิดลิงก์ระบบโดยเติม **?mode=pda** ต่อท้าย แล้วล็อกอินครั้งเดียว ครั้งต่อไปเปิดเว็บก็เข้าหน้ารับแท็กเลย`, `On the PDA open the system link with **?mode=pda** at the end and log in once. Next time the site opens straight to the receive page.`, null, null],
+                [`ยิงรับแท็ก`, `Scan tags`, `ยิงแท็กที่ช่อง **ยิงแท็กได้เลย** ผลแสดงเป็นการ์ดใหญ่ เมนูอื่น แชท และแถบประกาศถูกซ่อนไว้ไม่ให้กดพลาด`, `Scan into the **Scan a tag** box; results show as large cards. Other menus, chat and announcements are hidden to avoid mis-taps.`, null, null],
+                [`ออกจากโหมด PDA`, `Leave PDA mode`, `กดปุ่มออกจากระบบที่แถบบนของโหมด PDA (ระบบลืมล็อกอินในเครื่องให้) หรือเปิดลิงก์ด้วย **?mode=normal** เพื่อกลับเป็นแบบปกติ`, `Press the log-out button on the PDA bar (the saved login is forgotten), or open the link with **?mode=normal** to go back to the normal view.`, null, [`y`, `บัญชีที่ไม่มีสิทธิ์รับแท็ก LG จะเปิดแบบปกติแทน`, `An account without LG-receive permission opens in the normal view instead.`]]
+            ],
+            rel: ['lg-recv', 'login']
+        });
+    // ===== จบ MANUAL-NEW-3 =====
+
     ch('perms', 'ref', 'bi-key', '🗝️', '*', 2, [`ตารางสิทธิ์กับเมนู`, `Permissions vs menus`],
-        [`สวิตช์สิทธิ์ทั้ง **18 ตัว** ในหน้าจัดการผู้ใช้ และสิ่งที่แต่ละตัวเปิดให้ใช้ — พิมพ์ค้นหาได้`, `All **18 permission switches** in Manage Users and what each one unlocks — type to filter.`],
+        [`สวิตช์สิทธิ์ **ทุกตัว** ในหน้าจัดการผู้ใช้ และสิ่งที่แต่ละตัวเปิดให้ใช้ — พิมพ์ค้นหาได้`, `Every **permission switch** in Manage Users and what each one unlocks — type to filter.`],
         {
             x: 'perms', need: [`ทุกคน`, `Everyone`], menu: [`ใช้ประกอบบท จัดการผู้ใช้`, `Companion to Manage Users`],
             perms: [
@@ -60119,7 +60573,23 @@ html.mnl-lock,html.mnl-lock body{overflow:visible!important;height:auto!importan
                 [`เช็คแท็ก LG ที่ยังไม่สแกน`, `Check unscanned LG tags`, `ปุ่มเช็คแท็กค้างสแกน และการยกเลิก/คืนสถานะแท็ก`, `Unscanned-tag check button and cancel / restore of a tag`, 'lg-check'],
                 [`รับแท็กที่ LG`, `Receive tags at LG`, `หน้ายิงรับแท็กที่หน้างาน LG`, `The scan-receive page at the LG line`, 'lg-recv'],
                 [`รับแท็กย้อนหลัง`, `Back-dated receive`, `บันทึกรับ/ยิงออกย้อนหลังพร้อมเหตุผล`, `Record a back-dated scan with a reason`, 'lg-check'],
-                [`คืนแท็ก / ยกเลิกการยิงออก`, `Return tag / undo scan-out`, `คืนแท็กเมื่อของถูกส่งกลับ และยกเลิกการยิงออก`, `Return a tag when goods come back and undo a scan-out`, 'lg-check']
+                [`คืนแท็ก / ยกเลิกการยิงออก`, `Return tag / undo scan-out`, `คืนแท็กเมื่อของถูกส่งกลับ และยกเลิกการยิงออก`, `Return a tag when goods come back and undo a scan-out`, 'lg-check'],
+                [`ดูสต็อกคงเหลือ`, `View stock balance`, `เมนู สต็อกคงเหลือ (ยังไม่เคยตั้ง = เปิดให้)`, `Stock Balance menu (on unless switched off)`, 'stock'],
+                [`ดูแดชบอร์ดงานขาย`, `View sales dashboard`, `เมนู แดชบอร์ด (ยังไม่เคยตั้ง = เปิดให้)`, `Dashboard menu (on unless switched off)`, 'dashboard'],
+                [`เตือนความจำ`, `Reminders`, `เมนู เตือนความจำ (ยังไม่เคยตั้ง = เปิดให้)`, `Reminders menu (on unless switched off)`, 'reminder'],
+                [`ยกเลิกรายการในประวัติ`, `Reverse history entries`, `ปุ่มยกเลิกรายการในหน้า ประวัติ`, `The reverse button on the History page`, 'history'],
+                [`จัดการ Archive ประวัติเก่า`, `Manage history archive`, `เมนู จัดการ Archive`, `Archive menu`, 'archive'],
+                [`ออกแท็กลูกค้า (BROSE / HANON / TSPT)`, `Customer tags (BROSE / HANON / TSPT)`, `ปุ่ม ออกแท็ก ในหน้าแผนจัดส่ง และเมนู ออกแท็กลูกค้า`, `The Print tags button on Delivery Plan and the Customer tags menu`, 'tags'],
+                [`ดูหน้า Assy`, `View Assy page`, `เมนู Assy และ สถานะ Assy (ดูอย่างเดียว)`, `Assy and Assy status menus (view only)`, 'assy-key'],
+                [`คีย์ยอดประกอบ (Assy)`, `Key in assembly (Assy)`, `บันทึกยอดประกอบในหน้า Assy`, `Record assembly quantities on the Assy page`, 'assy-key'],
+                [`แก้ยอดประกอบ (Assy)`, `Edit assembly (Assy)`, `แก้ / ลบยอดที่คีย์ไปแล้วในหน้า Assy`, `Edit / delete keyed quantities on the Assy page`, 'assy-key'],
+                [`อัปโหลดแพลน LG`, `Upload LG plan`, `ปุ่มอัปโหลดแพลนในหน้า LG Matching`, `The plan upload button on LG Matching`, 'lg'],
+                [`เพิ่มแพลน LG ด้วยมือ`, `Add LG plan by hand`, `ฟอร์มเพิ่มแพลนในหน้า LG Matching`, `The add-plan form on LG Matching`, 'lg'],
+                [`แก้ไขยอด / ยกเลิกแพลน LG`, `Edit qty / cancel LG plan`, `แก้ยอดและยกเลิกแถวแพลน LG รวมถึงตั้งค่า UPH`, `Edit and cancel LG plan rows, including UPH settings`, 'lg'],
+                [`ปริ้นแพลน LG`, `Print LG plan`, `ปุ่มพิมพ์แพลนในหน้า LG Matching`, `The plan print button on LG Matching`, 'lg'],
+                [`ปริ้นแท็ก LG`, `Print LG tags`, `ปุ่มพิมพ์แท็ก QR ในหน้า LG Matching`, `The QR tag print button on LG Matching`, 'lg'],
+                [`แก้เลขที่ใบส่งของ`, `Edit delivery note no.`, `แก้เลขที่ใบส่งของตอนสแกนแท็กออก`, `Change the delivery note number when scanning tags out`, 'lg-docno'],
+                [`บันทึกจอดไลน์`, `Log line stops`, `เพิ่ม / จบการจอดไลน์ ในหน้า LG Delivery Status`, `Add / end line stops on LG Delivery Status`, 'lg-dash']
             ],
             rel: ['users']
         });
@@ -60708,7 +61178,7 @@ async function processLGScanRaw(raw, feedbackEl) {
             if (!matchInPlan) {
                 resultLines.push(`⚠️ ไม่พบ WO <b>${group.WO}</b> / ${parsed.partNo} ในแพลน (บันทึกไว้แล้ว)`);
             } else {
-                const updated = computeLGMatchStatus().find(r => String(r.WO).trim() === group.WO && String(r.partNo).trim() === parsed.partNo);
+                const updated = lgPickLot(computeLGMatchStatus().filter(r => String(r.WO).trim() === group.WO && String(r.partNo).trim() === parsed.partNo));
                 if (updated && updated.isComplete) {
                     resultLines.push(`✅ ครบแล้ว! WO <b>${group.WO}</b> (+${group.qty} ชิ้น) → ${updated.scanned}/${updated.orderQty}`);
                 } else if (updated) {
@@ -63484,10 +63954,17 @@ window.cancelGroupRelease = async function(date, displayTime, customer) {
     if (calcBtn) { calcBtn.removeAttribute('style'); calcBtn.classList.add('atx-d'); calcBtn.title = 'เครื่องคิดเลข / Calculator'; var ci = calcBtn.querySelector('i'); if (ci) ci.className = 'bi bi-calculator-fill'; body.appendChild(calcBtn); }
     if (chatBtn) { chatBtn.classList.add('atx-d'); var hi = chatBtn.querySelector('i.bi'); if (hi) hi.className = 'bi bi-chat-dots-fill'; body.appendChild(chatBtn); }
 
+    function tips() {
+        var en = false, col = dock.classList.contains('col'); try { en = sessionStorage.getItem('currentLanguage') === 'en'; } catch (e) {}
+        handle.title = en ? (col ? 'Expand toolbar' : 'Collapse toolbar') : (col ? 'ขยายแถบเครื่องมือ' : 'ย่อแถบเครื่องมือ');
+        if (calcBtn) calcBtn.title = en ? 'Calculator' : 'เครื่องคิดเลข';
+        if (chatBtn) chatBtn.title = en ? 'Report a problem' : 'แจ้งปัญหาการใช้งาน';
+    }
+    dock.addEventListener('pointerenter', tips); dock.addEventListener('focusin', tips);
     function setCol(on) {
         dock.classList.toggle('col', on); document.body.classList.toggle('atx-col', on);
         var i = handle.querySelector('i'); i.className = on ? 'bi bi-chevron-compact-left' : 'bi bi-chevron-compact-right';
-        handle.title = on ? 'ขยายแถบเครื่องมือ' : 'ย่อแถบเครื่องมือ';
+        tips();
         try { localStorage.setItem('atxDockCol', on ? '1' : '0'); } catch (e) {}
     }
     var saved = false; try { saved = localStorage.getItem('atxDockCol') === '1'; } catch (e) {}
@@ -63659,10 +64136,11 @@ body:has(#anB-dr.open) #calc-toggle-btn,body:has(#anB-dr.open) #support-fab-btn,
             if (!tb.querySelector('thead')) return;                    // ตารางหัวกระดาษ/ท้ายกระดาษไม่แตะ
             var r1 = tb.querySelectorAll('thead tr:nth-child(1) th'), r2 = tb.querySelectorAll('thead tr:nth-child(2) th');
             if (r1.length < 7 || r2.length < 3) return;
-            var wNo = 3, wCust = 9, wProd = 21, wStk = 5.4, wTot = 5, wBal = 5;
+            var wNo = 3, wCust = 9, wProd = 19.5, wStk = 4.1, wTot = 4.6, wBal = 4.6;
             var nT = r2.length - 2, wT = (100 - wNo - wCust - wProd - 2 * wStk - wTot - wBal) / nT;
             r1[0].style.width = wNo + '%'; r1[1].style.width = wCust + '%'; r1[2].style.width = wProd + '%';
             r1[5].style.width = wTot + '%'; r1[6].style.width = wBal + '%';
+            r1[3].style.width = (2 * wStk) + '%'; r1[4].style.width = (nT * wT).toFixed(3) + '%';   // ตารางแบบ fixed ใช้ความกว้างจากแถวหัวแรก → ช่องสต็อกไม่ตัดเลข 5 หลัก
             r2[0].style.width = wStk + '%'; r2[1].style.width = wStk + '%';
             for (var i = 2; i < r2.length; i++) r2[i].style.width = wT.toFixed(3) + '%';
             tb.querySelectorAll('tbody tr').forEach(function (tr) {
@@ -63734,6 +64212,43 @@ body:has(#anB-dr.open) #calc-toggle-btn,body:has(#anB-dr.open) #support-fab-btn,
     WP.__dpFit = true;
 })();
 // ===== จบ DP-A3-ONE-PAGE =====
+// ===== DP-PLAN-EN: ไฟล์ "ดาวน์โหลดแผน" (Delivery plan A3) เป็นภาษาอังกฤษเมื่อระบบเลือกภาษาอังกฤษ (ใช้กับบันทึกเป็นรูปด้วย) =====
+(function () {
+    if (window.__dpPlanEn) return; window.__dpPlanEn = true;
+    var EN = function () { return (typeof currentLanguage !== 'undefined' ? currentLanguage === 'en' : document.body.classList.contains('lang-en')); };
+    var base = window.__dpTidy;
+    var EXACT = {
+        'แผนการจัดส่งสินค้าประจำวัน และสถานะสต็อกคงเหลือ (ตัดยอดอัตโนมัติ)': 'Daily delivery plan and remaining stock (deducted automatically)',
+        'พิมพ์เมื่อ:': 'Printed:', 'ผู้พิมพ์เอกสาร:': 'Printed by:', 'ไม่ระบุ': 'Not specified', 'ไม่มีรหัส': 'No code',
+        'ลำดับ': 'No.', 'รายชื่อลูกค้า': 'Customer', 'รหัสและชื่อสินค้า (Part / Name)': 'Part / Name', 'สต็อกปัจจุบัน': 'Current stock',
+        'แยกจำนวนส่งตามรอบเวลา': 'Quantity by delivery time', 'รวมส่ง': 'Total', 'คงเหลือ': 'Balance'
+    };
+    function enDate() {
+        var el = document.getElementById('view-plan-date'), v = el ? String(el.value || '') : '', m = v.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (!m) return v;
+        var d = new Date(+m[1], +m[2] - 1, +m[3]);
+        return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
+    }
+    function toEn(html) {
+        var d = document.createElement('div'); d.innerHTML = html;
+        var w = document.createTreeWalker(d, NodeFilter.SHOW_TEXT, null), n, list = [];
+        while ((n = w.nextNode())) list.push(n);
+        list.forEach(function (tn) {
+            var s = tn.nodeValue, k = s.trim(); if (!k) return;
+            if (Object.prototype.hasOwnProperty.call(EXACT, k)) { tn.nodeValue = s.replace(k, EXACT[k]); return; }
+            if (/^ข้อมูลแผนงานประจำวันที่:/.test(k)) { tn.nodeValue = s.replace(k, 'Plan date: ' + enDate()); return; }
+            var m = k.match(/^วันนี้\s+(.+?)\s*น\.?$/); if (m) { tn.nodeValue = s.replace(k, 'today ' + m[1]); return; }
+        });
+        d.querySelectorAll('[title]').forEach(function (e) { var tt = e.getAttribute('title'); if (EXACT[tt]) e.setAttribute('title', EXACT[tt]); });
+        return d.innerHTML;
+    }
+    window.__dpTidy = function (html) {
+        if (typeof base === 'function') html = base(html);
+        if (!EN()) return html;
+        try { return toEn(html); } catch (e) { console.warn('DP-PLAN-EN', e); return html; }
+    };
+})();
+// ===== จบ DP-PLAN-EN =====
 </script>
 <script>
 /* ===== DELIVERY-PLAN-IMAGE: บันทึก/คัดลอก "แผนการจัดส่ง A3" เป็นรูปภาพ (ใช้ตารางเดียวกับปุ่มพิมพ์แผน A3) ===== */
