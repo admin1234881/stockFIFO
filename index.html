@@ -1,4 +1,25 @@
 <!DOCTYPE html>
+<!--
+  =============================================================================
+  ATECH STOCK IN-OUT FG SYSTEM
+  -----------------------------------------------------------------------------
+  ลิขสิทธิ์ (Copyright) © 2025 KRAIWICH CHUEANON. สงวนลิขสิทธิ์.
+  All rights reserved.
+
+  ซอฟต์แวร์นี้ออกแบบและพัฒนาขึ้นด้วยตนเองโดยผู้สร้างที่ระบุชื่อข้างต้น
+  This software was independently designed and developed by the author named above.
+
+  ห้ามคัดลอก ทำซ้ำ ดัดแปลง แจกจ่าย เผยแพร่ ติดตั้งใช้งานต่อ หรือนำไปใช้ในเชิงพาณิชย์
+  ไม่ว่าบางส่วนหรือทั้งหมด โดยไม่ได้รับอนุญาตเป็นลายลักษณ์อักษรจากผู้สร้างก่อน
+  No part of this software may be copied, reproduced, modified, distributed,
+  published, or kept in operational use without the author's prior written consent.
+
+  การได้ครอบครองไฟล์นี้ไม่ถือเป็นการโอนสิทธิ์ความเป็นเจ้าของหรือสิทธิ์การใช้งานใด ๆ
+  Possession of this file does not grant any ownership or license to use it.
+
+  ติดต่อผู้สร้าง / Contact: konbannoksk@gmail.com
+  =============================================================================
+-->
 <html lang="th">
 
 <head>
@@ -1935,6 +1956,8 @@
         </div>
     </div>
 <div id="login-page">
+    <!-- ลิขสิทธิ์แสดงบนหน้าจอ มุมล่างขวาของหน้าล็อกอิน -->
+    <div class="atx-copyright">© 2025 KRAIWICH CHUEANON</div>
     <div class="atx-login">
 
         <!-- ===== ฝั่งซ้าย: แบรนด์ ===== -->
@@ -2075,6 +2098,8 @@
                     </form>
                             <!-- ===== LOGIN-BOOK: ปุ่มจองรถขนส่ง + คัดลอกลิงก์ + QR (หน้าล็อกอิน) ===== -->
 <style>
+#login-page .atx-copyright{position:fixed;left:16px;bottom:10px;z-index:5;font-size:12px;font-weight:600;letter-spacing:.3px;color:#64748b;background:rgba(255,255,255,.6);padding:3px 10px;border-radius:999px;pointer-events:none;backdrop-filter:blur(2px)}
+@media (max-width:640px){#login-page .atx-copyright{left:12px;bottom:6px;font-size:11px}}
 #login-page .atx-bk{margin:14px 0 4px}
 #login-page .atx-bk-or{display:flex;align-items:center;gap:10px;margin:0 0 10px;color:#94a3b8;font-size:12px}
 #login-page .atx-bk-or::before,#login-page .atx-bk-or::after{content:'';flex:1;height:1px;background:#e2e8f0}
@@ -2403,11 +2428,11 @@
                                             <i class="bi bi-cloud-arrow-down-fill me-1"></i> <span class="d-none d-md-inline" data-lang-key="backup_title">สำรองข้อมูล</span>
                                         </button>
                                         <ul class="dropdown-menu dropdown-menu-end shadow border-0" style="border-radius: 12px; z-index: 1050;">
-                                            <li><h6 class="dropdown-header fw-bold text-primary">เลือกข้อมูลที่ต้องการ (CSV)</h6></li>
+                                            <li><h6 class="dropdown-header fw-bold text-primary" data-lang-key="backup_choose">เลือกข้อมูลที่ต้องการ (CSV)</h6></li>
                                             <li><a class="dropdown-item fw-bold text-secondary" href="#" id="backup-stock-btn"><i class="bi bi-archive-fill text-info me-2"></i><span data-lang-key="backup_stock">ข้อมูลสต็อก</span></a></li>
                                             <li><a class="dropdown-item fw-bold text-secondary" href="#" id="backup-products-btn"><i class="bi bi-box-seam-fill text-success me-2"></i><span data-lang-key="backup_products">ข้อมูลสินค้า</span></a></li>
                                             <li><a class="dropdown-item fw-bold text-secondary" href="#" id="backup-users-btn"><i class="bi bi-person-lines-fill text-warning me-2"></i><span data-lang-key="backup_users">ข้อมูลผู้ใช้</span></a></li>
-                                            <li><a class="dropdown-item fw-bold text-danger" href="#" id="backup-stock-pdf-btn"><i class="bi bi-file-earmark-pdf-fill text-danger me-2"></i>รายงานสต็อก (PDF)</a></li>
+                                            <li><a class="dropdown-item fw-bold text-danger" href="#" id="backup-stock-pdf-btn"><i class="bi bi-file-earmark-pdf-fill text-danger me-2"></i><span data-lang-key="backup_stock_pdf">รายงานสต็อก (PDF)</span></a></li>
                                         </ul>
                                     </div>
                                 </div>
@@ -4032,7 +4057,7 @@
                     // Stock Tab
                     backup_title: "สำรองข้อมูล",
                     backup_desc: "ดาวน์โหลดข้อมูลต่างๆ เป็นไฟล์ CSV",
-                    backup_stock: "ข้อมูลสต็อก",
+                    backup_stock: "ข้อมูลสต็อก", backup_choose: "เลือกข้อมูลที่ต้องการ (CSV)", backup_stock_pdf: "รายงานสต็อก (PDF)",
                     backup_products: "ข้อมูลสินค้า",
                     backup_users: "ข้อมูลผู้ใช้",
                     stock_summary_title: "สรุปยอดสต็อกสินค้าคงเหลือ",
@@ -4375,7 +4400,7 @@
                     // Stock Tab
                     backup_title: "Backup Data",
                     backup_desc: "Download various data as CSV files.",
-                    backup_stock: "Stock Data",
+                    backup_stock: "Stock Data", backup_choose: "Choose data (CSV)", backup_stock_pdf: "Stock report (PDF)",
                     backup_products: "Product Data",
                     backup_users: "User Data",
                     stock_summary_title: "Stock Balance Summary",
@@ -5049,7 +5074,7 @@ async function loadDataFromSheet(isInitialLoad = false) {
                     <div class="truck-icon-wrapper">
                         <i class="bi bi-truck" style="font-size: 4.5rem; color: #ffc107; filter: drop-shadow(2px 5px 8px rgba(0,0,0,0.5));"></i>
                     </div>
-                    <div class="truck-loading-text">กำลังอัปเดตข้อมูลเบื้องหลัง...</div>
+                    <div class="truck-loading-text">${stkL('กำลังอัปเดตข้อมูลเบื้องหลัง...', 'Updating data in the background...')}</div>
                 </div>
             `
         });
@@ -5067,6 +5092,14 @@ async function loadDataFromSheet(isInitialLoad = false) {
             else { console.error('Background refresh failed, using cached data.'); return; }
         }
         const newData = await response.json();
+
+        // 🟢 MAINTENANCE-MODE: เก็บสถานะปิดปรับปรุงระบบจากส่วนกลาง แล้วบังคับใช้ทันที (เช็คทุกครั้งที่ซิงค์)
+        // สะพานส่งฟังก์ชัน/ตัวแปรจากสโคปแอปให้โมดูล maintenance ที่อยู่ท้ายไฟล์ใช้งานได้แน่นอน
+        window.__maintenance = newData.maintenance || { enabled: false };
+        window.__maintUser = () => (typeof currentUser !== 'undefined' ? currentUser : null);
+        window.__maintCall = (action, payload) => callAppsScript(action, payload);
+        window.__maintLogout = () => { try { document.getElementById('logout-btn').click(); } catch (e) { location.reload(); } };
+        if (typeof window.__applyMaintenance === 'function') { try { window.__applyMaintenance(); } catch (e) {} }
 
         const isProductDataWiped = db.products && db.products.length > 0 && newData.products && newData.products.length === 0;
         const isUserDataWiped = db.users && db.users.length > 0 && newData.users && newData.users.length === 0;
@@ -6908,6 +6941,8 @@ window.uploadForecastFile = function() {
     fileInput.click();
 };
 // 🟢 สรุปสต็อกแบบโดนัท (แทนการ์ดแยกลูกค้าแบบเดิม)
+// 🌐 ข้อความ 2 ภาษาของหน้าสต็อกคงเหลือ (โดนัท / ตาราง / ปรับยอด / PDF)
+window.stkL = (th, en) => (typeof currentLanguage !== 'undefined' && currentLanguage === 'en') ? en : th;
 window.__stockDonut = window.__stockDonut || { mode: 'qty', all: false, data: [] };
 
 function renderStockDonut(customerSummary) {
@@ -6959,7 +6994,7 @@ function drawStockDonut() {
     const short = (v) => v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : v >= 1e3 ? (v / 1e3).toFixed(1) + 'k' : Math.round(v).toLocaleString();
 
     if (st.data.length === 0 || (key === 'qty' ? totalQty : totalValue) <= 0) {
-        wrap.innerHTML = `<div class="card border-0 shadow-sm mb-4" style="border-radius:20px;"><div class="card-body p-4 text-center text-muted">ยังไม่มีสต็อกคงเหลือให้แสดง</div></div>`;
+        wrap.innerHTML = `<div class="card border-0 shadow-sm mb-4" style="border-radius:20px;"><div class="card-body p-4 text-center text-muted">${stkL('ยังไม่มีสต็อกคงเหลือให้แสดง', 'No stock to show yet')}</div></div>`;
         return;
     }
 
@@ -6970,7 +7005,7 @@ function drawStockDonut() {
     if (!st.all && sorted.length > TOP + 1) {
         const rest = sorted.slice(TOP);
         items = sorted.slice(0, TOP).map((d, i) => ({ ...d, color: palette[i] }));
-        items.push({ name: `อื่นๆ (${rest.length} ราย)`, qty: rest.reduce((s, d) => s + d.qty, 0), value: rest.reduce((s, d) => s + d.value, 0), color: '#94a3b8' });
+        items.push({ name: stkL(`อื่นๆ (${rest.length} ราย)`, `Others (${rest.length})`), qty: rest.reduce((s, d) => s + d.qty, 0), value: rest.reduce((s, d) => s + d.value, 0), color: '#94a3b8' });
     } else {
         items = sorted.map((d, i) => ({ ...d, color: palette[i % palette.length] }));
     }
@@ -6989,23 +7024,23 @@ function drawStockDonut() {
             <span class="sd-dot" style="background:${d.color}"></span>
             <span class="sd-name" title="${esc(d.name)}">${esc(d.name)}</span>
             <span class="sd-col" style="width:52px;">${pct.toFixed(pct < 10 ? 1 : 0)}%</span>
-            <span class="sd-col ${key === 'qty' ? 'b' : ''}" style="width:92px;">${Math.round(d.qty).toLocaleString()} ชิ้น</span>
+            <span class="sd-col ${key === 'qty' ? 'b' : ''}" style="width:92px;">${Math.round(d.qty).toLocaleString()} ${stkL('ชิ้น', 'pcs')}</span>
             <span class="sd-col ${key === 'value' ? 'b' : ''}" style="width:104px;">฿ ${Math.round(d.value).toLocaleString()}</span>
         </div>`;
     }).join('');
 
     const centerMain = key === 'qty' ? Math.round(totalQty).toLocaleString() : '฿ ' + short(totalValue);
-    const centerSub = key === 'qty' ? 'ชิ้นรวม' : 'มูลค่ารวม';
+    const centerSub = key === 'qty' ? stkL('ชิ้นรวม', 'Total pcs') : stkL('มูลค่ารวม', 'Total value');
     const canExpand = sorted.length > TOP + 1;
 
     wrap.innerHTML = `
     <div class="card border-0 shadow-sm mb-4" style="border-radius:20px;">
       <div class="card-body p-4">
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:16px;">
-          <h6 class="fw-bold mb-0"><i class="bi bi-pie-chart-fill text-primary me-2"></i>สัดส่วนสต็อกตามลูกค้า</h6>
+          <h6 class="fw-bold mb-0"><i class="bi bi-pie-chart-fill text-primary me-2"></i>${stkL('สัดส่วนสต็อกตามลูกค้า', 'Stock share by customer')}</h6>
           <div class="sd-seg">
-            <button type="button" class="${key === 'qty' ? 'on' : ''}" onclick="window.setStockDonutMode('qty')">จำนวนชิ้น</button>
-            <button type="button" class="${key === 'value' ? 'on' : ''}" onclick="window.setStockDonutMode('value')">มูลค่า (บาท)</button>
+            <button type="button" class="${key === 'qty' ? 'on' : ''}" onclick="window.setStockDonutMode('qty')">${stkL('จำนวนชิ้น', 'Quantity')}</button>
+            <button type="button" class="${key === 'value' ? 'on' : ''}" onclick="window.setStockDonutMode('value')">${stkL('มูลค่า (บาท)', 'Value (THB)')}</button>
           </div>
         </div>
         <div style="display:flex; flex-wrap:wrap; align-items:center; gap:28px;">
@@ -7013,11 +7048,11 @@ function drawStockDonut() {
             <div class="sd-c"><div style="font-size:1.45rem; font-weight:800; line-height:1.1;">${centerMain}</div><div style="font-size:.75rem; color:#64748b;">${centerSub}</div></div>
           </div>
           <div style="flex:1; min-width:320px; ${st.all ? 'max-height:300px; overflow-y:auto;' : ''}">${rowsHtml}
-            ${canExpand ? `<div style="text-align:center; padding-top:8px;"><button type="button" class="btn btn-sm btn-light rounded-pill fw-bold" onclick="window.toggleStockDonutAll()">${st.all ? 'ย่อรายการ' : 'ดูลูกค้าทั้งหมด (' + sorted.length + ' ราย)'}</button></div>` : ''}
+            ${canExpand ? `<div style="text-align:center; padding-top:8px;"><button type="button" class="btn btn-sm btn-light rounded-pill fw-bold" onclick="window.toggleStockDonutAll()">${st.all ? stkL('ย่อรายการ', 'Show less') : stkL('ดูลูกค้าทั้งหมด (' + sorted.length + ' ราย)', 'View all customers (' + sorted.length + ')')}</button></div>` : ''}
           </div>
           <div style="display:flex; flex-direction:column; gap:12px;">
-            <div class="sd-kpi" style="background:linear-gradient(135deg,#1e3a8a,#3b82f6);"><div style="font-size:.75rem; opacity:.9;">สต็อกรวม</div><div style="font-size:1.5rem; font-weight:800;">${Math.round(totalQty).toLocaleString()} <span style="font-size:.8rem;">ชิ้น</span></div></div>
-            <div class="sd-kpi" style="background:linear-gradient(135deg,#047857,#34d399);"><div style="font-size:.75rem; opacity:.9;">มูลค่ารวม</div><div style="font-size:1.5rem; font-weight:800;">฿ ${Math.round(totalValue).toLocaleString()}</div></div>
+            <div class="sd-kpi" style="background:linear-gradient(135deg,#1e3a8a,#3b82f6);"><div style="font-size:.75rem; opacity:.9;">${stkL('สต็อกรวม', 'Total stock')}</div><div style="font-size:1.5rem; font-weight:800;">${Math.round(totalQty).toLocaleString()} <span style="font-size:.8rem;">${stkL('ชิ้น', 'pcs')}</span></div></div>
+            <div class="sd-kpi" style="background:linear-gradient(135deg,#047857,#34d399);"><div style="font-size:.75rem; opacity:.9;">${stkL('มูลค่ารวม', 'Total value')}</div><div style="font-size:1.5rem; font-weight:800;">฿ ${Math.round(totalValue).toLocaleString()}</div></div>
           </div>
         </div>
       </div>
@@ -7262,7 +7297,7 @@ populateStockSummary = function() {
     calculatedStock.forEach(stockItem => {
         if (stockItem.totalQuantity <= 0) return;
         const productInfo = db.products.find(p => String(p.id).trim() === String(stockItem.productId).trim()) || {};
-        const customer = productInfo.customer || 'ไม่ระบุลูกค้า';
+        const customer = productInfo.customer || stkL('ไม่ระบุลูกค้า', 'No customer');
         const group = productInfo.customerGroup || 'Other';
         const unitPrice = parseFloat(productInfo.unitPrice) || 0;
         if (!customerSummary.has(customer)) customerSummary.set(customer, { total: 0, autopart: 0, electronic: 0, other: 0, value: 0 });
@@ -7330,7 +7365,7 @@ populateStockSummary = function() {
         let message = T.stock_summary_no_stock;
         if (searchTerm) message = T.stock_summary_no_results;
         else if (filterOldStock) message = T.stock_summary_no_old_stock;
-        else if (filterLowStock) message = 'ไม่มียอดสต็อกที่ไม่พอ 3 วันจ้าาา 📦✨';
+        else if (filterLowStock) message = stkL('ไม่มียอดสต็อกที่ไม่พอ 3 วันจ้าาา 📦✨', 'No items are short for 3 days 📦✨');
         stockSummaryTable.innerHTML = `<tr><td colspan="${isAdmin ? 7 : 6}" class="text-center p-4">${message}</td></tr>`;
         return;
     }
@@ -7347,18 +7382,18 @@ populateStockSummary = function() {
         const state = low ? 'low' : (item.hasOldStock ? 'old' : 'ok');
         row.className = 'sa-' + state;
 
-        const pill = state === 'low' ? '<span class="sa-pill sa-p-low">● สต็อกต่ำ</span>'
-                   : state === 'old' ? '<span class="sa-pill sa-p-old">● ค้าง &gt; 3 เดือน</span>'
-                   : '<span class="sa-pill sa-p-ok">● ปกติ</span>';
+        const pill = state === 'low' ? '<span class="sa-pill sa-p-low">● ' + stkL('สต็อกต่ำ', 'Low stock') + '</span>'
+                   : state === 'old' ? '<span class="sa-pill sa-p-old">● ' + stkL('ค้าง &gt; 3 เดือน', 'Over 3 months') + '</span>'
+                   : '<span class="sa-pill sa-p-ok">● ' + stkL('ปกติ', 'OK') + '</span>';
         const barColor = state === 'low' ? '#ef4444' : state === 'old' ? '#f59e0b' : '#22c55e';
 
-        let coverHtml = '<span style="color:#94a3b8;font-size:.78rem;">ไม่ได้ตั้งเป้า</span>';
+        let coverHtml = '<span style="color:#94a3b8;font-size:.78rem;">' + stkL('ไม่ได้ตั้งเป้า', 'No target') + '</span>';
         if (req3Days > 0) {
             const ratio = Math.min(1.5, item.totalQuantity / req3Days);
             const days = item.totalQuantity / (req3Days / 3);
             const daysTxt = days >= 10 ? Math.round(days) : days.toFixed(1);
             coverHtml = `<div class="sa-bar"><i style="width:${(ratio / 1.5 * 100).toFixed(1)}%;background:${barColor};"></i><u style="left:${(100 / 1.5).toFixed(2)}%;"></u></div>
-                         <div class="sa-days">พอใช้ ~${daysTxt} วัน</div>`;
+                         <div class="sa-days">${stkL(`พอใช้ ~${daysTxt} วัน`, `Lasts ~${daysTxt} days`)}</div>`;
         }
 
         row.innerHTML = `
@@ -7635,30 +7670,32 @@ window.downloadRackSummaryPDF = function() {
         // ฟังก์ชันวาดและโหลด PDF สำหรับสรุปสต็อกคงเหลือ
 window.downloadStockSummaryPDF = function() {
     if (typeof html2pdf === 'undefined') {
-        Swal.fire('ข้อผิดพลาด', 'กำลังโหลดเครื่องมือสร้าง PDF กรุณารอสักครู่แล้วกดใหม่ครับ', 'warning');
+        Swal.fire(stkL('ข้อผิดพลาด', 'Please wait'), stkL('กำลังโหลดเครื่องมือสร้าง PDF กรุณารอสักครู่แล้วกดใหม่ครับ', 'The PDF tool is still loading. Please try again in a moment.'), 'warning');
         return;
     }
 
     const tbody = document.getElementById('stock-summary-table');
-    if (!tbody || tbody.innerText.includes('ไม่มีข้อมูล') || tbody.innerText.includes('กำลังโหลด')) {
-        Swal.fire('ไม่มีข้อมูล', 'ยังไม่มีข้อมูลในตารางสำหรับสร้าง PDF ครับ', 'warning');
+    if (!tbody || !tbody.querySelector('.sa-pid')) {
+        Swal.fire(stkL('ไม่มีข้อมูล', 'No data'), stkL('ยังไม่มีข้อมูลในตารางสำหรับสร้าง PDF ครับ', 'The table has no rows to put in the PDF.'), 'warning');
         return;
     }
 
-    Swal.fire({ title: 'กำลังจัดหน้า PDF...', text: 'รวบรวมข้อมูลสต็อกทั้งหมดลงเอกสาร...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+    Swal.fire({ title: stkL('กำลังจัดหน้า PDF...', 'Creating PDF...'), text: stkL('รวบรวมข้อมูลสต็อกทั้งหมดลงเอกสาร...', 'Collecting stock data...'), allowOutsideClick: false, didOpen: () => Swal.showLoading() });
 
+    const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     let tableContent = '';
     tbody.querySelectorAll('tr').forEach(row => {
         const cols = row.querySelectorAll('td');
-        // ดึงเฉพาะแถวที่มีข้อมูลจริงๆ
-        if (cols.length >= 6) {
+        // ดึงเฉพาะแถวที่มีข้อมูลจริงๆ (ลำดับช่องตามตารางใหม่: 0 รหัส/ชื่อ, 1 ลูกค้า, 2 คงเหลือ, 3 เป้า, 4 ความพอเพียง, 5 สถานะ)
+        const pidEl = row.querySelector('.sa-pid');
+        if (pidEl && cols.length >= 6) {
             // ดึงข้อความแยกจาก HTML ในคอลัมน์ชื่อพาร์ท
-            const productId = cols[1].querySelector('.badge') ? cols[1].querySelector('.badge').innerText : '';
-            const productName = cols[1].querySelector('small') ? cols[1].querySelector('small').innerText : '';
-            const customer = cols[2].innerText;
-            const target3Days = cols[3].innerText;
-            const balance = cols[4].innerText;
-            const statusText = cols[5].innerText;
+            const productId = esc(pidEl.textContent.trim());
+            const productName = esc((row.querySelector('.sa-nm') || {}).textContent);
+            const customer = esc(cols[1].textContent.trim());
+            const target3Days = esc(cols[3].textContent.trim());
+            const balance = esc(cols[2].textContent.trim());
+            const statusText = esc(cols[5].textContent.trim());
 
             tableContent += `
                 <tr style="page-break-inside: avoid;"> 
@@ -7680,7 +7717,7 @@ window.downloadStockSummaryPDF = function() {
     pdfContainer.style.width = '1040px'; 
     pdfContainer.style.backgroundColor = '#fff';
     
-    const currentDate = new Date().toLocaleString('th-TH', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const currentDate = new Date().toLocaleString(stkL('th-TH', 'en-GB'), { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 
     pdfContainer.innerHTML = `
         <div style="display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #0d6efd; padding-bottom: 8px; margin-bottom: 12px;">
@@ -7688,23 +7725,23 @@ window.downloadStockSummaryPDF = function() {
                 <img src="https://i.ibb.co/KxttMHxc/291315-logo-20230216140112-5.jpg" style="width: 55px; height: auto; margin-right: 15px;" crossorigin="anonymous">
                 <div>
                     <h2 style="margin: 0; color: #0d6efd; font-weight: 800; font-size: 20px;">STOCK BALANCE REPORT</h2>
-                    <div style="color: #6c757d; font-size: 12px; font-weight: bold; margin-top: 2px;">รายงานสรุปยอดสต็อกสินค้าคงเหลือ ATECH FG STOCK</div>
+                    <div style="color: #6c757d; font-size: 12px; font-weight: bold; margin-top: 2px;">${stkL('รายงานสรุปยอดสต็อกสินค้าคงเหลือ ATECH FG STOCK', 'Finished goods stock balance, ATECH FG STOCK')}</div>
                 </div>
             </div>
             <div style="text-align: right; font-size: 11px; color: #555; line-height: 1.4;">
-                <b>วันที่พิมพ์เอกสาร:</b> ${currentDate} น.<br>
-                <b>ผู้ตรวจสอบระบบ:</b> <span style="color: #0d6efd; font-weight: bold;">${currentUser ? (currentUser.fullname || currentUser.username) : 'ไม่ระบุ'}</span>
+                <b>${stkL('วันที่พิมพ์เอกสาร:', 'Printed:')}</b> ${currentDate}${stkL(' น.', '')}<br>
+                <b>${stkL('ผู้ตรวจสอบระบบ:', 'Printed by:')}</b> <span style="color: #0d6efd; font-weight: bold;">${currentUser ? (currentUser.fullname || currentUser.username) : stkL('ไม่ระบุ', 'Not specified')}</span>
             </div>
         </div>
         
         <table style="width: 100%; border-collapse: collapse; border: 1px solid #dee2e6; margin-bottom: 15px;">
             <thead>
                 <tr style="background-color: #0d6efd; color: white;">
-                    <th style="padding: 8px 10px; text-align: left; font-size: 13px; border: 1px solid #0d6efd; width: 35%;">รหัส / ชื่อสินค้า</th>
-                    <th style="padding: 8px 10px; text-align: left; font-size: 13px; border: 1px solid #0d6efd; width: 20%;">ลูกค้า</th>
-                    <th style="padding: 8px 10px; text-align: center; font-size: 13px; border: 1px solid #0d6efd; width: 15%;">เป้าสต็อก 3 วัน</th>
-                    <th style="padding: 8px 10px; text-align: center; font-size: 13px; border: 1px solid #0d6efd; width: 15%;">ยอดคงเหลือ</th>
-                    <th style="padding: 8px 10px; text-align: center; font-size: 13px; border: 1px solid #0d6efd; width: 15%;">สถานะสต็อก</th>
+                    <th style="padding: 8px 10px; text-align: left; font-size: 13px; border: 1px solid #0d6efd; width: 35%;">${stkL('รหัส / ชื่อสินค้า', 'Product ID / Name')}</th>
+                    <th style="padding: 8px 10px; text-align: left; font-size: 13px; border: 1px solid #0d6efd; width: 20%;">${stkL('ลูกค้า', 'Customer')}</th>
+                    <th style="padding: 8px 10px; text-align: center; font-size: 13px; border: 1px solid #0d6efd; width: 15%;">${stkL('เป้าสต็อก 3 วัน', '3-day target')}</th>
+                    <th style="padding: 8px 10px; text-align: center; font-size: 13px; border: 1px solid #0d6efd; width: 15%;">${stkL('ยอดคงเหลือ', 'Balance')}</th>
+                    <th style="padding: 8px 10px; text-align: center; font-size: 13px; border: 1px solid #0d6efd; width: 15%;">${stkL('สถานะสต็อก', 'Status')}</th>
                 </tr>
             </thead>
             <tbody>${tableContent}</tbody>
@@ -7712,8 +7749,8 @@ window.downloadStockSummaryPDF = function() {
 
         <table style="width: 100%; border-top: 1px dashed #ccc; padding-top: 8px; font-size: 10px; color: #888; page-break-inside: avoid;">
             <tr>
-                <td style="text-align: left;">เอกสารรายงานอัตโนมัติจากระบบ ATECH STOCK IN-OUT FG SYSTEM</td>
-                <td style="text-align: right;">แบบฟอร์มควบคุมเลขที่.....</td>
+                <td style="text-align: left;">${stkL('เอกสารรายงานอัตโนมัติจากระบบ ATECH STOCK IN-OUT FG SYSTEM', 'Generated by ATECH STOCK IN-OUT FG SYSTEM')}</td>
+                <td style="text-align: right;">${stkL('แบบฟอร์มควบคุมเลขที่.....', 'Form control no. .....')}</td>
             </tr>
         </table>
     `;
@@ -7730,7 +7767,7 @@ window.downloadStockSummaryPDF = function() {
     html2pdf().set(opt).from(pdfContainer).save().then(() => {
         Swal.close();
         const Toast = Swal.mixin({ toast: true, position: 'bottom-end', showConfirmButton: false, timer: 3000 });
-        Toast.fire({ icon: 'success', title: 'ดาวน์โหลดรายงาน PDF เรียบร้อยครับ!' });
+        Toast.fire({ icon: 'success', title: stkL('ดาวน์โหลดรายงาน PDF เรียบร้อยครับ!', 'PDF report downloaded') });
     });
 };
 window.toggleDashboardView = function(view) {
@@ -13612,7 +13649,7 @@ async function handleLogin(e) {
                     // --- สร้างหัวกระดาษ (Header) ---
                     const headerRows = [];
                     const headerCols = new Array(headers.length).fill('');
-                    headerCols[0] = '"ข้อมูลสต็อค รับเข้า"';
+                    headerCols[0] = stkL('"ข้อมูลสต็อค รับเข้า"', '"' + (/^products/.test(filename) ? 'Product data' : /^users/.test(filename) ? 'User data' : /^history/.test(filename) ? 'Transaction history' : 'Stock data') + '"');
                     headerRows.push(headerCols.join(','));
                     headerRows.push(new Array(headers.length).fill('').join(',')); // เว้นบรรทัด
 
@@ -17827,7 +17864,7 @@ window.renderLGMatchTable = function() {
     function $(s, r) { return (r || document).querySelector(s); }
     function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
     function fire(el, type) { el.dispatchEvent(new Event(type, { bubbles: true })); }
-    function isAdminU(u) { return !!u && (u.username === 'admin' || String(u.role).toLowerCase() === 'admin'); }
+    function isAdminU(u) { return !!u && (u.username === 'admin' || String(u.role).toLowerCase() === 'admin' || u.canApproveReprint === true || String(u.canApproveReprint).toUpperCase() === 'TRUE'); }   // REPRINT-APPROVE-PERM: แอดมิน หรือผู้ที่ได้สิทธิ์ "อนุมัติรีปริ้นแท็ก"
     function me() { return (typeof currentUser !== 'undefined' && currentUser) || null; }
     function dmy(ymd) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(ymd || ''); return m ? (m[3] + '-' + m[2] + '-' + m[1]) : ymd; }
  
@@ -17847,11 +17884,11 @@ window.renderLGMatchTable = function() {
         var p = $('#brg-panel');
         if (!p && create) {
             var cont = Swal.getHtmlContainer(); if (!cont) return null;
-            var admin = isAdminU(me());
+            var meU = me(), realAdmin = !!meU && (meU.username === 'admin' || String(meU.role).toLowerCase() === 'admin'), admin = isAdminU(meU);
             p = document.createElement('div'); p.id = 'brg-panel';
             p.innerHTML = '<div class="h">⚠ <span id="brg-t"></span></div>'
                 + '<div class="r"><label>เหตุผล</label><select id="brg-rs"><option value="">— เลือกเหตุผล —</option>' + REASONS.map(function (r, i) { return '<option value="' + i + '">' + esc(r) + '</option>'; }).join('') + '</select><input id="brg-rt" placeholder="ระบุเหตุผล" style="display:none;min-width:260px"></div>'
-                + (admin ? '<div class="r"><label>อนุมัติโดย</label><b>' + esc(me().username) + ' (admin — คุณเอง)</b></div>'
+                + (admin ? '<div class="r"><label>อนุมัติโดย</label><b>' + esc(meU.username) + (realAdmin ? ' (admin — คุณเอง)' : ' (ผู้ได้รับสิทธิ์อนุมัติ — คุณเอง)') + '</b></div>'
                     : '<div class="r"><label>หัวหน้า (admin) อนุมัติ</label><input id="brg-au" placeholder="ชื่อผู้ใช้ admin" autocomplete="off"><input id="brg-ap" type="password" placeholder="รหัสผ่าน admin" autocomplete="new-password"></div>')
                 + '<div id="brg-msg"></div>';
             cont.appendChild(p);
@@ -20850,7 +20887,7 @@ window.renderLGMatchTable = function() {
     function $(s, r) { return (r || document).querySelector(s); }
     function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
     function me() { return (typeof currentUser !== 'undefined' && currentUser) || null; }
-    function isAdminU(u) { return !!u && (u.username === 'admin' || String(u.role).toLowerCase() === 'admin'); }
+    function isAdminU(u) { return !!u && (u.username === 'admin' || String(u.role).toLowerCase() === 'admin' || u.canApproveReprint === true || String(u.canApproveReprint).toUpperCase() === 'TRUE'); }   // REPRINT-APPROVE-PERM: แอดมิน หรือผู้ที่ได้สิทธิ์ "อนุมัติรีปริ้นแท็ก"
     var bypass = false, pending = null;
  
     var css = document.createElement('style');
@@ -20883,14 +20920,14 @@ window.renderLGMatchTable = function() {
     // onOk(info) ถูกเรียก "ทันที" ในจังหวะกดปุ่มอนุมัติ (เพื่อให้เปิดหน้าต่างพิมพ์ได้โดยไม่โดนบล็อกป๊อบอัพ)
     function gate(opts, onOk) {
         var old = $('#apg-ov'); if (old) old.remove();
-        var admin = isAdminU(me()), sel = -1, R = T('r');
+        var meU = me(), realAdmin = !!meU && (meU.username === 'admin' || String(meU.role).toLowerCase() === 'admin'), admin = isAdminU(meU), sel = -1, R = T('r');
         var ov = document.createElement('div'); ov.id = 'apg-ov';
         ov.innerHTML = '<div class="apg" role="dialog"><div class="hd"><div class="ic"><i class="bi bi-shield-lock-fill"></i></div><div><h3>' + esc(T('head')) + '</h3><p>' + esc(opts.key) + ' · ' + esc(opts.title) + '</p></div></div>'
             + '<div class="bd"><div class="what">' + esc(opts.desc) + (opts.list && opts.list.length ? '<ul>' + opts.list.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') + '</div>'
             + '<div class="lb">' + esc(T('reason')) + '</div><div class="chips">' + R.map(function (r, i) { return '<button type="button" class="ch" data-i="' + i + '">' + esc(r) + '</button>'; }).join('') + '</div>'
             + '<input type="text" class="ot" maxlength="120" placeholder="' + esc(T('other')) + '" style="display:none">'
             + '<div class="lb">' + esc(T('appr')) + '</div>'
-            + (admin ? '<div class="me"><i class="bi bi-person-check-fill" style="font-size:1.3rem"></i><div><b>' + esc(T('me')) + ' ' + esc(me().username) + '</b><small>' + esc(T('meNote')) + '</small></div></div>'
+            + (admin ? '<div class="me"><i class="bi bi-person-check-fill" style="font-size:1.3rem"></i><div><b>' + esc(T('me')) + ' ' + esc(meU.username) + '</b><small>' + esc(realAdmin ? T('meNote') : (isEn() ? 'You have the "Approve reprint" permission — you can approve yourself, but a reason is required' : 'คุณมีสิทธิ์ "อนุมัติรีปริ้นแท็ก" — อนุมัติเองได้ แต่ต้องเลือกเหตุผล')) + '</small></div></div>'
                 : '<div class="two"><input type="text" class="au" placeholder="' + esc(T('user')) + '" autocomplete="off"><input type="password" class="ap" placeholder="' + esc(T('pass')) + '" autocomplete="new-password"></div>')
             + '<div class="er"></div></div>'
             + '<div class="ft"><button type="button" class="b2">' + esc(T('cancel')) + '</button><button type="button" class="b1"><i class="bi bi-check2-circle"></i> ' + esc(T('ok')) + '</button></div></div>';
@@ -39488,6 +39525,7 @@ renderLGTagPrintWindow = function(tags, printWin) {
 
     const ID = 'sync-card-a';
     const pad = (n) => String(n).padStart(2, '0');
+    const L = (th, en) => (typeof currentLanguage !== 'undefined' && currentLanguage === 'en') ? en : th;
     let tick = null, hideT = null, safeT = null, t0 = 0;
 
     function css() {
@@ -39495,29 +39533,29 @@ renderLGTagPrintWindow = function(tags, printWin) {
         const st = document.createElement('style');
         st.id = 'sync-card-a-style';
         st.textContent = `
-        #${ID}{position:fixed;right:20px;bottom:20px;z-index:99998;width:350px;max-width:calc(100vw - 32px);border-radius:20px;padding:14px 16px;color:#fff;
-            background:linear-gradient(135deg,rgba(11,27,51,.97),rgba(23,42,74,.97));box-shadow:0 18px 40px rgba(11,27,51,.38);
-            border:1px solid rgba(255,255,255,.12);pointer-events:none;animation:scaIn .38s cubic-bezier(.2,.9,.3,1.2);font-family:inherit}
+        #${ID}{position:fixed;right:20px;bottom:20px;z-index:99998;width:330px;max-width:calc(100vw - 32px);border-radius:18px;padding:13px 16px;color:#0f1b33;
+            background:#fff;box-shadow:0 14px 34px rgba(15,27,51,.14);
+            border:1px solid #e8edf5;pointer-events:none;animation:scaIn .38s cubic-bezier(.2,.9,.3,1.2);font-family:inherit}
         #${ID}.out{animation:scaOut .3s ease-in forwards}
-        #${ID} .r{display:flex;align-items:center;gap:12px}
-        #${ID} .ic{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,#fcd34d,#f59e0b);color:#3b2a00;display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex:none}
+        #${ID} .r{display:flex;align-items:center;gap:11px}
+        #${ID} .ic{width:40px;height:40px;border-radius:12px;background:#e7f0ff;color:#2563eb;display:flex;align-items:center;justify-content:center;font-size:1.25rem;flex:none}
         #${ID} .ic i{display:block}
-        #${ID} .t{font-weight:800;font-size:.95rem;line-height:1.25}
-        #${ID} .s{font-size:.72rem;color:#9fb3d1;line-height:1.3}
-        #${ID} .tm{margin-left:auto;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem;color:#9fb3d1;flex:none}
-        #${ID} .pc{margin-left:auto;font-weight:800;font-size:1.55rem;color:#4ade80;line-height:1;flex:none;animation:scaPop .5s ease-out}
-        #${ID} .bar{height:10px;border-radius:10px;background:rgba(255,255,255,.13);margin-top:14px;position:relative}
+        #${ID} .ic .bi-arrow-repeat{animation:scaSpin 1s linear infinite}
+        #${ID} .t{font-weight:800;font-size:.92rem;line-height:1.25}
+        #${ID} .s{font-size:.72rem;color:#64748b;line-height:1.3}
+        #${ID} .tm{margin-left:auto;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.78rem;color:#94a3b8;flex:none}
+        #${ID} .pc{margin-left:auto;font-weight:800;font-size:1.5rem;color:#16a34a;line-height:1;flex:none;animation:scaPop .5s ease-out}
+        #${ID} .bar{height:8px;border-radius:10px;background:#eef2f7;margin-top:12px;position:relative;overflow:hidden}
         #${ID} .bar b{display:block;height:100%;border-radius:10px;width:4%;transition:width .45s ease-out;
-            background:repeating-linear-gradient(135deg,#fbbf24 0 10px,#f59e0b 10px 20px);background-size:28px 28px;animation:scaStripe .8s linear infinite}
-        #${ID} .bar em{position:absolute;top:-14px;left:4%;font-size:1.15rem;color:#fcd34d;transform:translateX(-50%);font-style:normal;transition:left .45s ease-out;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}
-        #${ID}.done{border-color:rgba(74,222,128,.6);box-shadow:0 18px 40px rgba(11,27,51,.38),0 0 0 4px rgba(74,222,128,.16)}
-        #${ID}.done .ic{background:linear-gradient(135deg,#4ade80,#16a34a);color:#fff;animation:scaPop .5s ease-out}
-        #${ID}.done .bar b{width:100%;background:linear-gradient(90deg,#4ade80,#16a34a);animation:none}
-        #${ID}.done .bar em{display:none}
+            background:linear-gradient(90deg,#60a5fa,#2563eb)}
+        #${ID}.done{border-color:rgba(22,163,74,.4);box-shadow:0 14px 34px rgba(15,27,51,.14),0 0 0 4px rgba(22,163,74,.12)}
+        #${ID}.done .ic{background:#e7f8ee;color:#16a34a;animation:scaPop .5s ease-out}
+        #${ID}.done .ic .bi-arrow-repeat{animation:none}
+        #${ID}.done .bar b{width:100%;background:linear-gradient(90deg,#4ade80,#16a34a)}
         @keyframes scaIn{from{opacity:0;transform:translateX(50px) scale(.96)}to{opacity:1;transform:none}}
         @keyframes scaOut{to{opacity:0;transform:translateX(50px)}}
         @keyframes scaPop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
-        @keyframes scaStripe{to{background-position:28px 0}}`;
+        @keyframes scaSpin{to{transform:rotate(360deg)}}`;
         document.head.appendChild(st);
     }
 
@@ -39539,16 +39577,15 @@ renderLGTagPrintWindow = function(tags, printWin) {
         t0 = Date.now();
         const el = document.createElement('div');
         el.id = ID;
-        el.innerHTML = `<div class="r"><div class="ic"><i class="bi bi-truck"></i></div>
-            <div><div class="t">กำลังซิงค์ข้อมูล…</div><div class="s">ดึงข้อมูลล่าสุดจาก Google Sheets</div></div><div class="tm">0:00</div></div>
-            <div class="bar"><b></b><em class="bi bi-truck-front-fill"></em></div>`;
+        el.innerHTML = `<div class="r"><div class="ic"><i class="bi bi-arrow-repeat"></i></div>
+            <div><div class="t">${L('กำลังซิงค์ข้อมูล…', 'Syncing data…')}</div><div class="s">${L('กำลังดึงข้อมูลจากฐานข้อมูล', 'Fetching data from the database')}</div></div><div class="tm">0:00</div></div>
+            <div class="bar"><b></b></div>`;
         document.body.appendChild(el);
         tick = setInterval(() => {
             const e = document.getElementById(ID); if (!e || e.classList.contains('done')) return;
             const s = (Date.now() - t0) / 1000;
             const w = 4 + 88 * (1 - Math.exp(-s / 7));          // วิ่งเข้าใกล้ ~92% แต่ไม่ถึง 100% จนกว่าจะโหลดเสร็จจริง
             e.querySelector('.bar b').style.width = w.toFixed(1) + '%';
-            e.querySelector('.bar em').style.left = w.toFixed(1) + '%';
             const tm = e.querySelector('.tm'); if (tm) tm.textContent = `${Math.floor(s / 60)}:${pad(Math.floor(s % 60))}`;
         }, 250);
         safeT = setTimeout(() => remove(false), 90000);        // กันค้างถ้าไม่มีสัญญาณจบ
@@ -39562,7 +39599,7 @@ renderLGTagPrintWindow = function(tags, printWin) {
         const d = new Date();
         el.classList.remove('out'); el.classList.add('done');
         el.innerHTML = `<div class="r"><div class="ic"><i class="bi bi-check-lg"></i></div>
-            <div><div class="t">ซิงค์สำเร็จ</div><div class="s">ข้อมูลล่าสุดพร้อมใช้งาน · ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}</div></div><div class="pc">100%</div></div>
+            <div><div class="t">${L('ซิงค์สำเร็จ', 'Sync complete')}</div><div class="s">${L('ข้อมูลล่าสุดพร้อมใช้งาน', 'Latest data ready')} · ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}</div></div><div class="pc">100%</div></div>
             <div class="bar"><b></b></div>`;
         clearTimeout(hideT);
         hideT = setTimeout(() => remove(false), 3800);
@@ -41287,7 +41324,8 @@ renderLGTagPrintWindow = function(tags, printWin) {
         { name: 'จัดส่ง & แพ็คกิ้ง', icon: 'truck', color: '#d97706', items: [
             ['canManageDeliveryPlan', 'จัดการแผนจัดส่ง', 'สร้าง / แก้ไขแผนการจัดส่ง', 'calendar2-week'],
             ['canManageRack', 'จัดการ Rack (แพ็คกิ้ง)', 'ระบบแพ็คกิ้งและ Rack', 'boxes'],
-            ['canManageLotHold', 'ปลดล็อกล็อตค้าง (Q)', 'ตรวจสอบ / ปลดล็อกล็อตค้าง', 'unlock']] },
+            ['canManageLotHold', 'ปลดล็อกล็อตค้าง (Q)', 'ตรวจสอบ / ปลดล็อกล็อตค้าง', 'unlock'],
+            ['canApproveReprint', 'อนุมัติรีปริ้นแท็ก', 'อนุมัติรีปริ้น / ออกเลขใหม่ TSPT · BROSE · HANON (ไม่ต้องเป็นแอดมิน)', 'printer-fill']] },
         { name: 'งาน LG', icon: 'upc-scan', color: '#dc2626', items: [
             ['canCheckLGTags', 'เช็คแท็กค้างสแกน', 'เช็คแท็ก LG ที่ยังไม่สแกน', 'clipboard2-check'],
             ['canReceiveLG', 'รับแท็กที่ LG', 'ยิงรับแท็กที่หน้างาน LG', 'box-arrow-in-down-left', () => window.__lgRecvPage],
@@ -41308,7 +41346,7 @@ renderLGTagPrintWindow = function(tags, printWin) {
         { name: 'หัวหน้าไลน์ LG', keys: ['canCheckLGTags', 'canReceiveLG', 'canBackdateLGReceive', 'canReturnLGTag', 'canViewHistory', 'canManageDeliveryPlan'] },
         { name: 'พนักงาน LG', keys: ['canReceiveLG'] }
     ];
-    const EXTRA_KEYS = ['canReceiveLG', 'canBackdateLGReceive', 'canReturnLGTag'];   // ฟิลด์ที่ปุ่มบันทึกเดิมไม่ส่ง → แพตช์นี้ส่งให้
+    const EXTRA_KEYS = ['canReceiveLG', 'canBackdateLGReceive', 'canReturnLGTag', 'canApproveReprint'];   // ฟิลด์ที่ปุ่มบันทึกเดิมไม่ส่ง → แพตช์นี้ส่งให้
 
     const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const isTrue = (v) => v === true || String(v).toUpperCase() === 'TRUE';
@@ -46492,7 +46530,8 @@ return (_acc && _d.get ? _d.get.call(window) : _plain).apply(this, arguments);
         { name: 'จัดส่ง & แพ็คกิ้ง', icon: 'truck', color: '#d97706', items: [
             ['canManageDeliveryPlan', 'จัดการแผนจัดส่ง', 'สร้าง / แก้ไขแผนการจัดส่ง', 'calendar2-week'],
             ['canManageRack', 'จัดการ Rack (แพ็คกิ้ง)', 'ระบบแพ็คกิ้งและ Rack', 'boxes'],
-            ['canManageLotHold', 'ปลดล็อกล็อตค้าง (Q)', 'ตรวจสอบ / ปลดล็อกล็อตค้าง', 'unlock']] },
+            ['canManageLotHold', 'ปลดล็อกล็อตค้าง (Q)', 'ตรวจสอบ / ปลดล็อกล็อตค้าง', 'unlock'],
+            ['canApproveReprint', 'อนุมัติรีปริ้นแท็ก', 'อนุมัติรีปริ้น / ออกเลขใหม่ TSPT · BROSE · HANON (ไม่ต้องเป็นแอดมิน)', 'printer-fill']] },
         { name: 'งาน LG', icon: 'upc-scan', color: '#dc2626', items: [
             ['canCheckLGTags', 'เช็คแท็กค้างสแกน', 'เช็คแท็ก LG ที่ยังไม่สแกน', 'clipboard2-check'],
             ['canReceiveLG', 'รับแท็กที่ LG', 'ยิงรับแท็กที่หน้างาน LG', 'box-arrow-in-down-left', () => window.__lgRecvPage],
@@ -46518,7 +46557,7 @@ return (_acc && _d.get ? _d.get.call(window) : _plain).apply(this, arguments);
         { name: 'หัวหน้าไลน์ LG', keys: ['canCheckLGTags', 'canReceiveLG', 'canBackdateLGReceive', 'canReturnLGTag', 'canViewHistory', 'canManageDeliveryPlan'] },
         { name: 'พนักงาน LG', keys: ['canReceiveLG'] }
     ];
-    const EXTRA_KEYS = ['canReceiveLG', 'canBackdateLGReceive', 'canReturnLGTag', 'canLGPrintTags', 'canLGUploadPlan', 'canLGManualPlan', 'canLGPrintPlan', 'canLGEditPlan', 'canManageArchive'];
+    const EXTRA_KEYS = ['canReceiveLG', 'canBackdateLGReceive', 'canReturnLGTag', 'canLGPrintTags', 'canLGUploadPlan', 'canLGManualPlan', 'canLGPrintPlan', 'canLGEditPlan', 'canManageArchive', 'canApproveReprint'];
     CATS[CATS.length - 1].items.push(['canManageArchive', 'จัดการ Archive ประวัติเก่า', 'ย้ายล็อตที่ปิดจบแล้วไปเก็บใน Archive', 'archive']);
     (CATS.find(c => c.items.some(it => it[0] === 'canManageDeliveryPlan')) || CATS[0]).items.push(['canApproveVehicleReq', 'จัดการคำขอจองรถ', 'กดอนุมัติ / ปฏิเสธ / แก้ไขเวลา / ยกเลิก คำขอจองรถในหน้า Delivery plan', 'truck']); EXTRA_KEYS.push('canApproveVehicleReq');   // VRQ-PERM
     CATS[0].items.push(['canReverseHistory', 'ยกเลิกรายการในประวัติ', 'กดยกเลิก (ย้อนกลับ) รายการรับ/จ่ายในหน้า "ประวัติการทำรายการ"', 'arrow-counterclockwise']); EXTRA_KEYS.push('canReverseHistory');   // REVERSE-PERM
@@ -62750,7 +62789,7 @@ window.pkFilter = window.pkFilter || 'all';
                     const newQuantity = parseFloat(document.getElementById('edit-stock-quantity').value);
 
                     if (isNaN(newQuantity) || newQuantity < 0) {
-                        Swal.fire('ข้อมูลไม่ถูกต้อง', 'กรุณาระบุยอดรวมใหม่ที่ต้องการให้ถูกต้อง', 'error');
+                        Swal.fire(stkL('ข้อมูลไม่ถูกต้อง', 'Invalid quantity'), stkL('กรุณาระบุยอดรวมใหม่ที่ต้องการให้ถูกต้อง', 'Please enter a valid new total.'), 'error');
                         return;
                     }
 
@@ -62762,25 +62801,25 @@ window.pkFilter = window.pkFilter || 'all';
                     const currentTotal = stockInfo ? stockInfo.totalQuantity : 0;
 
                     if (newQuantity === currentTotal) {
-                        Swal.fire('ไม่มีการเปลี่ยนแปลง', 'ยอดใหม่ตรงกับยอดเดิมอยู่แล้วครับ', 'info');
+                        Swal.fire(stkL('ไม่มีการเปลี่ยนแปลง', 'No change'), stkL('ยอดใหม่ตรงกับยอดเดิมอยู่แล้วครับ', 'The new total is the same as the current one.'), 'info');
                         return;
                     }
 
                     // หน้าต่างยืนยันการแก้ยอด
                     const confirm = await Swal.fire({
-                        title: 'ยืนยันการปรับยอดสต็อก?',
-                        html: `ระบบจะสร้างประวัติการปรับยอดของสินค้า <b class="text-primary">${product.id}</b><br>จาก ${currentTotal.toLocaleString()} ชิ้น เป็น <b class="text-success">${newQuantity.toLocaleString()}</b> ชิ้น`,
+                        title: stkL('ยืนยันการปรับยอดสต็อก?', 'Confirm stock adjustment?'),
+                        html: stkL(`ระบบจะสร้างประวัติการปรับยอดของสินค้า <b class="text-primary">${product.id}</b><br>จาก ${currentTotal.toLocaleString()} ชิ้น เป็น <b class="text-success">${newQuantity.toLocaleString()}</b> ชิ้น`, `An adjustment record will be created for <b class="text-primary">${product.id}</b><br>from ${currentTotal.toLocaleString()} pcs to <b class="text-success">${newQuantity.toLocaleString()}</b> pcs`),
                         icon: 'warning',
                         showCancelButton: true,
-                        confirmButtonText: '<i class="bi bi-check-circle me-1"></i> ยืนยันปรับยอด',
-                        cancelButtonText: 'ยกเลิก',
+                        confirmButtonText: '<i class="bi bi-check-circle me-1"></i> ' + stkL('ยืนยันปรับยอด', 'Confirm'),
+                        cancelButtonText: stkL('ยกเลิก', 'Cancel'),
                         confirmButtonColor: '#198754'
                     });
 
                     if (!confirm.isConfirmed) return;
 
                     Swal.fire({
-                        title: 'กำลังบันทึก...',
+                        title: stkL('กำลังบันทึก...', 'Saving...'),
                         allowOutsideClick: false,
                         didOpen: () => Swal.showLoading()
                     });
@@ -62819,13 +62858,13 @@ window.pkFilter = window.pkFilter || 'all';
                         // ส่งข้อมูลลง Google Sheets
                         await callAppsScript('appendHistory', adjustmentEntry);
                         
-                        Swal.fire('สำเร็จ!', 'อัปเดตยอดสต็อกใหม่เรียบร้อยแล้ว', 'success');
+                        Swal.fire(stkL('สำเร็จ!', 'Done'), stkL('อัปเดตยอดสต็อกใหม่เรียบร้อยแล้ว', 'The stock total has been updated.'), 'success');
                     } catch (error) {
                         // หากมี Error จากเซิร์ฟเวอร์ ให้ดึงรายการที่ใส่ลงไปเมื่อกี้ออก
                         db.history.shift();
                         calculateStockFromHistory();
                         populateAll();
-                        Swal.fire('เกิดข้อผิดพลาด', error.message, 'error');
+                        Swal.fire(stkL('เกิดข้อผิดพลาด', 'Something went wrong'), error.message, 'error');
                     }
                 };
                 window.handleUserFormSubmit = async function (e) {
@@ -62911,6 +62950,7 @@ window.pkFilter = window.pkFilter || 'all';
     LABEL.canReverseHistory = 'ยกเลิกรายการในประวัติ';   // REVERSE-PERM
     LABEL.canAssyView = 'ดูหน้า Assy'; LABEL.canAssyKey = 'คีย์ยอดประกอบ (Assy)'; LABEL.canAssyEdit = 'แก้ยอดประกอบ (Assy)';   // ASSY-KEYIN
     LABEL.canEditDeliveryNo = 'แก้เลขที่ใบส่งของ';   // LG-DELIVERY-NO
+    LABEL.canApproveReprint = 'อนุมัติรีปริ้นแท็ก';   // REPRINT-APPROVE-PERM
     LABEL.canViewStock = 'ดูสต็อกคงเหลือ'; LABEL.canViewDashboard = 'ดูแดชบอร์ดงานขาย'; LABEL.canUseReminder = 'เตือนความจำ'; LABEL.printTags = 'ออกแท็ก BROSE / HANON';   // PERM-MORE
     LABEL.canLogLineStop = 'บันทึกจอดไลน์';   // LINESTOP-PERM
     LABEL.canApproveShortRecv = 'อนุมัติรับเข้าส่วนที่ขาด';   // SHORT-RECV
@@ -64530,6 +64570,206 @@ body:has(#anB-dr.open) #calc-toggle-btn,body:has(#anB-dr.open) #support-fab-btn,
     };
 })();
 /* ===== จบ LG-RACK-SCAN ===== */
+
+// ===== MAINTENANCE-MODE: โหมดปิดปรับปรุงระบบ (แอดมินกดปิด → ผู้ใช้ทั่วไปทุกเครื่องเข้าไม่ได้ · แอดมินยังเข้าได้) =====
+// สถานะเก็บส่วนกลางใน Apps Script (ScriptProperties) ส่งมากับ getData เป็น window.__maintenance
+// ปิดได้จากหน้า "จัดการผู้ใช้" (เห็นเฉพาะแอดมิน) · ผู้ใช้ทั่วไปจะเห็นหน้าปิดปรับปรุงเต็มจอ
+(function () {
+    if (window.__maintInit) return; window.__maintInit = true;
+    const L = (th, en) => (typeof currentLanguage !== 'undefined' && currentLanguage === 'en') ? en : th;
+    const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const DEF_TEL = '063-313-8036', DEF_EMAIL = 'konbannoksk@gmail.com';
+    const curUser = () => (typeof window.__maintUser === 'function') ? window.__maintUser() : null;
+    const isAdmin = () => { const u = curUser(); return !!(u && u.role === 'admin'); };
+
+    // ---------- CSS ----------
+    function ensureCss() {
+        if (document.getElementById('maint-style')) return;
+        const st = document.createElement('style');
+        st.id = 'maint-style';
+        st.textContent = `
+        #maint-lock{position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;text-align:center;padding:40px 24px;color:#fff;
+            background:radial-gradient(900px 500px at 50% -10%,#15325f,transparent),linear-gradient(180deg,#0b1b33,#132a52);font-family:inherit}
+        #maint-lock .mk-inner{max-width:460px}
+        #maint-lock .mk-gear{width:110px;height:110px;margin:0 auto 22px;position:relative}
+        #maint-lock .mk-gear i{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+        #maint-lock .mk-g1{font-size:84px;color:#fcd34d;animation:mkSpin 6s linear infinite}
+        #maint-lock .mk-g2{font-size:40px;left:46px;top:40px;inset:auto;color:#60a5fa;animation:mkSpinR 4s linear infinite}
+        @keyframes mkSpin{to{transform:rotate(360deg)}}
+        @keyframes mkSpinR{to{transform:rotate(-360deg)}}
+        #maint-lock h2{margin:0 0 10px;font-size:28px;font-weight:800}
+        #maint-lock .mk-msg{margin:0 auto;color:#aebfdc;font-size:15px;line-height:1.7;max-width:380px}
+        #maint-lock .mk-chip{display:inline-flex;align-items:center;gap:8px;margin-top:20px;background:rgba(252,211,77,.14);border:1px solid rgba(252,211,77,.35);color:#fcd34d;border-radius:999px;padding:8px 18px;font-weight:600;font-size:13.5px}
+        #maint-lock .mk-brand{position:absolute;top:20px;left:24px;display:flex;align-items:center;gap:9px;font-weight:700;letter-spacing:.3px}
+        #maint-lock .mk-brand .mk-lg{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#ef4444,#c8102e);display:flex;align-items:center;justify-content:center}
+        #maint-lock .mk-contact{margin-top:24px}
+        #maint-lock .mk-contact .mk-ch{font-size:12.5px;color:#7f93b5;margin-bottom:10px}
+        #maint-lock .mk-contact .mk-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+        #maint-lock .mk-contact a{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);color:#fff;border-radius:12px;padding:9px 16px;font-size:13.5px;font-weight:600;text-decoration:none}
+        #maint-lock .mk-contact a i{color:#60a5fa}
+        #maint-lock .mk-admin{position:absolute;bottom:18px;left:0;right:0;color:#64799f;font-size:12.5px}
+        #maint-lock .mk-admin b{color:#9fb3d1;cursor:pointer;text-decoration:underline}
+        /* การ์ดควบคุมของแอดมิน */
+        #maint-admin{background:#fff;border:1px solid #e8edf5;border-radius:16px;overflow:hidden;box-shadow:0 8px 22px rgba(15,27,51,.06);margin-bottom:16px;font-family:inherit}
+        #maint-admin .ma-head{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid #eef2f7}
+        #maint-admin .ma-head .ma-ic{width:42px;height:42px;border-radius:11px;background:#fff4e5;color:#f59e0b;display:flex;align-items:center;justify-content:center;font-size:1.35rem;flex:none}
+        #maint-admin .ma-head h5{margin:0;font-size:15.5px;font-weight:700}
+        #maint-admin .ma-head small{color:#64748b;font-size:12.5px}
+        #maint-admin .ma-body{padding:14px 16px}
+        #maint-admin .ma-stat{display:flex;align-items:center;gap:9px;font-size:13.5px;margin-bottom:12px}
+        #maint-admin .ma-badge{display:inline-flex;align-items:center;gap:6px;font-weight:700;border-radius:999px;padding:5px 12px;font-size:12.5px}
+        #maint-admin .ma-badge.on{background:#fde8ea;color:#c8102e}
+        #maint-admin .ma-badge.off{background:#e7f8ee;color:#16a34a}
+        #maint-admin .ma-badge .d{width:8px;height:8px;border-radius:50%;background:currentColor}
+        #maint-admin .ma-f{margin:10px 0}
+        #maint-admin .ma-f label{display:block;font-size:12px;font-weight:600;color:#475569;margin-bottom:4px}
+        #maint-admin .ma-f input{width:100%;border:1px solid #e8edf5;border-radius:10px;padding:9px 11px;font-family:inherit;font-size:13.5px;outline:none}
+        #maint-admin .ma-f input:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(59,130,246,.12)}
+        #maint-admin .ma-sw{display:flex;align-items:center;justify-content:space-between;gap:14px;background:#f8fafc;border:1px solid #e8edf5;border-radius:12px;padding:11px 14px;margin-top:8px}
+        #maint-admin .ma-sw .t{font-weight:700;font-size:14px}
+        #maint-admin .ma-sw .s{font-size:11.5px;color:#64748b}
+        #maint-admin .ma-toggle{position:relative;width:56px;height:30px;flex:none;cursor:pointer}
+        #maint-admin .ma-toggle input{display:none}
+        #maint-admin .ma-sl{position:absolute;inset:0;background:#cbd5e1;border-radius:999px;transition:.25s}
+        #maint-admin .ma-sl:before{content:'';position:absolute;width:24px;height:24px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.25s;box-shadow:0 2px 5px rgba(0,0,0,.25)}
+        #maint-admin .ma-toggle input:checked + .ma-sl{background:#c8102e}
+        #maint-admin .ma-toggle input:checked + .ma-sl:before{transform:translateX(26px)}
+        #maint-admin .ma-save{margin-top:10px;border:0;background:#eef2f7;color:#334155;border-radius:10px;padding:8px 14px;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer;display:none}
+        #maint-admin .ma-note{margin-top:12px;display:flex;gap:9px;background:#fffbeb;border:1px solid #fde7b0;color:#92400e;border-radius:11px;padding:9px 11px;font-size:12px;line-height:1.5}`;
+        document.head.appendChild(st);
+    }
+
+    // ---------- หน้าจอปิดปรับปรุง (ผู้ใช้ทั่วไปเห็น) ----------
+    function showLock(m) {
+        ensureCss();
+        let el = document.getElementById('maint-lock');
+        if (!el) { el = document.createElement('div'); el.id = 'maint-lock'; document.body.appendChild(el); }
+        const msg = esc(m.message || L('ปิดเพื่ออัปเดตระบบ ขออภัยในความไม่สะดวก', 'The system is closed for an update. Sorry for the inconvenience.'));
+        const tel = esc((m.tel || '').trim()), email = esc((m.email || '').trim());
+        const telRaw = tel.replace(/[^0-9+]/g, '');
+        const sub = L('กรุณากลับมาใหม่อีกครั้งในภายหลัง', 'Please check back again later.');
+        let contact = '';
+        if (tel || email) {
+            contact = `<div class="mk-contact"><div class="mk-ch">${L('ต้องการความช่วยเหลือ ติดต่อ', 'Need help? Contact us')}</div><div class="mk-row">`
+                + (tel ? `<a href="tel:${telRaw}"><i class="bi bi-telephone-fill"></i> <span>${tel}</span></a>` : '')
+                + (email ? `<a href="${email.indexOf('@') > -1 ? 'mailto:' + email : '#'}"><i class="bi bi-envelope-fill"></i> <span>${email}</span></a>` : '')
+                + `</div></div>`;
+        }
+        el.innerHTML = `
+            <div class="mk-brand"><span class="mk-lg"><i class="bi bi-box-seam-fill"></i></span> ATECH FG STOCK</div>
+            <div class="mk-inner">
+                <div class="mk-gear"><i class="mk-g1 bi bi-gear-fill"></i><i class="mk-g2 bi bi-gear-fill"></i></div>
+                <h2>${L('ระบบกำลังปรับปรุง', 'System under maintenance')}</h2>
+                <p class="mk-msg">${msg}<br>${sub}</p>
+                <div class="mk-chip"><i class="bi bi-clock-history"></i> ${L('ระบบจะกลับมาให้บริการเร็ว ๆ นี้', 'We will be back online soon')}</div>
+                ${contact}
+            </div>
+            <div class="mk-admin">${L('เป็นแอดมิน?', 'Are you an admin?')} <b id="mk-admin-link">${L('เข้าสู่ระบบที่นี่', 'Sign in here')}</b></div>`;
+        el.style.display = 'flex';
+        document.documentElement.style.overflow = 'hidden';
+        const link = document.getElementById('mk-admin-link');
+        if (link) link.onclick = function () {
+            hideLock();
+            if (typeof window.__maintLogout === 'function') window.__maintLogout();
+            else location.reload();
+        };
+    }
+    function hideLock() {
+        const el = document.getElementById('maint-lock');
+        if (el) el.style.display = 'none';
+        document.documentElement.style.overflow = '';
+    }
+
+    // ---------- การ์ดควบคุมของแอดมิน (ในหน้าจัดการผู้ใช้) ----------
+    function renderAdminCard() {
+        const pane = document.getElementById('pills-users');
+        if (!pane) return;
+        let card = document.getElementById('maint-admin');
+        if (!isAdmin()) { if (card) card.remove(); return; }
+        ensureCss();
+        const m = window.__maintenance || { enabled: false };
+        if (!card) {
+            card = document.createElement('div');
+            card.id = 'maint-admin';
+            pane.insertBefore(card, pane.firstChild);
+        }
+        const on = !!m.enabled;
+        card.innerHTML = `
+            <div class="ma-head"><div class="ma-ic"><i class="bi bi-tools"></i></div>
+                <div><h5>${L('โหมดปิดปรับปรุงระบบ', 'Maintenance mode')}</h5><small>${L('ปิดการใช้งานชั่วคราวระหว่างอัปเดตระบบ', 'Temporarily close the system during updates')}</small></div></div>
+            <div class="ma-body">
+                <div class="ma-stat"><span>${L('สถานะ:', 'Status:')}</span>
+                    <span class="ma-badge ${on ? 'on' : 'off'}"><span class="d"></span> ${on ? L('ปิดปรับปรุงอยู่', 'Under maintenance') : L('เปิดใช้งานปกติ', 'Online')}</span></div>
+                <div class="ma-f"><label>${L('ข้อความแจ้งผู้ใช้', 'Message to users')}</label><input id="ma-msg" value="${esc(m.message || L('ปิดเพื่ออัปเดตระบบ ขออภัยในความไม่สะดวก', 'The system is closed for an update. Sorry for the inconvenience.'))}"></div>
+                <div class="ma-f"><label>${L('ช่องทางติดต่อ — เบอร์โทร', 'Contact — phone')}</label><input id="ma-tel" value="${esc(m.tel || DEF_TEL)}"></div>
+                <div class="ma-f"><label>${L('ช่องทางติดต่อ — อีเมล/LINE', 'Contact — email/LINE')}</label><input id="ma-email" value="${esc(m.email || DEF_EMAIL)}"></div>
+                <div class="ma-sw"><div><div class="t">${L('เปิดโหมดปิดปรับปรุง', 'Enable maintenance mode')}</div><div class="s">${L('สลับเพื่อปิด/เปิดระบบสำหรับผู้ใช้ทั่วไป', 'Toggle to block / unblock regular users')}</div></div>
+                    <label class="ma-toggle"><input type="checkbox" id="ma-toggle" ${on ? 'checked' : ''}><span class="ma-sl"></span></label></div>
+                <button type="button" class="ma-save" id="ma-save" style="${on ? 'display:inline-block' : ''}"><i class="bi bi-save me-1"></i>${L('บันทึกข้อความ/ช่องทางติดต่อ', 'Save message / contact')}</button>
+                <div class="ma-note"><i class="bi bi-info-circle-fill"></i><div>${L('เมื่อเปิดโหมดนี้ ผู้ใช้ทั่วไปทุกเครื่องจะเข้าใช้งานไม่ได้ (ภายใน ~30 วินาที) · แอดมินยังเข้าได้เพื่อกดเปิดระบบคืน', 'When enabled, regular users on all devices are blocked (within ~30s). Admins keep access to turn it back on.')}</div></div>
+            </div>`;
+        const fields = () => ({
+            message: (document.getElementById('ma-msg') || {}).value || '',
+            tel: (document.getElementById('ma-tel') || {}).value || '',
+            email: (document.getElementById('ma-email') || {}).value || '',
+            by: (function () { const u = curUser(); return u ? (u.fullname || u.username || '') : ''; })()
+        });
+        async function save(enabled) {
+            const payload = Object.assign({ enabled: enabled }, fields());
+            const res = await window.__maintCall('setMaintenance', payload);
+            window.__maintenance = (res && res.maintenance) ? res.maintenance : payload;
+            apply();
+        }
+        const toggle = document.getElementById('ma-toggle');
+        if (toggle) toggle.addEventListener('change', async function () {
+            const wantOn = toggle.checked;
+            const ok = await Swal.fire({
+                icon: 'warning',
+                title: wantOn ? L('ยืนยันปิดระบบเพื่อปรับปรุง?', 'Close system for maintenance?') : L('เปิดระบบให้ใช้งานปกติ?', 'Bring the system back online?'),
+                html: wantOn
+                    ? L('ผู้ใช้ทั่วไปทุกคนจะเข้าใช้งานระบบไม่ได้ จนกว่าจะกดเปิดระบบคืน<br><small style="color:#92400e">คุณ (แอดมิน) ยังเข้าใช้งานได้ตามปกติ</small>', 'All regular users will be blocked until you turn it back on.<br><small style="color:#92400e">You (admin) keep normal access.</small>')
+                    : L('ผู้ใช้ทั่วไปจะกลับมาใช้งานระบบได้ตามปกติ', 'Regular users will be able to use the system again.'),
+                showCancelButton: true,
+                confirmButtonText: wantOn ? L('ปิดระบบเลย', 'Close now') : L('เปิดระบบ', 'Reopen'),
+                cancelButtonText: L('ยกเลิก', 'Cancel'),
+                confirmButtonColor: wantOn ? '#c8102e' : '#16a34a'
+            });
+            if (!ok.isConfirmed) { toggle.checked = !wantOn; return; }
+            try {
+                Swal.showLoading && Swal.fire({ title: L('กำลังบันทึก…', 'Saving…'), allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+                await save(wantOn);
+                Swal.fire({ icon: 'success', title: wantOn ? L('ปิดระบบแล้ว', 'System closed') : L('เปิดระบบแล้ว', 'System reopened'), timer: 1400, showConfirmButton: false });
+            } catch (e) {
+                toggle.checked = !wantOn;
+                Swal.fire({ icon: 'error', title: L('บันทึกไม่สำเร็จ', 'Save failed'), text: String(e && e.message || e) });
+            }
+        });
+        const saveBtn = document.getElementById('ma-save');
+        if (saveBtn) saveBtn.addEventListener('click', async function () {
+            try {
+                await save(!!(window.__maintenance && window.__maintenance.enabled));
+                Swal.fire({ icon: 'success', title: L('บันทึกแล้ว', 'Saved'), timer: 1200, showConfirmButton: false });
+            } catch (e) { Swal.fire({ icon: 'error', title: L('บันทึกไม่สำเร็จ', 'Save failed'), text: String(e && e.message || e) }); }
+        });
+    }
+
+    // ---------- บังคับใช้สถานะ ----------
+    function apply() {
+        const m = window.__maintenance || { enabled: false };
+        const u = curUser();
+        if (m.enabled && u && !isAdmin()) showLock(m);
+        else hideLock();
+        renderAdminCard();
+    }
+    window.__applyMaintenance = apply;
+
+    // แสดงการ์ดแอดมินเมื่อเปิดแท็บจัดการผู้ใช้ (เผื่อ apply ยังไม่เคยถูกเรียก)
+    document.addEventListener('shown.bs.tab', function (e) {
+        const t = e && e.target && e.target.getAttribute('data-bs-target');
+        if (t === '#pills-users') renderAdminCard();
+    });
+})();
+/* ===== จบ MAINTENANCE-MODE ===== */
 </script>
 </body>
 </html>
